@@ -84,11 +84,15 @@ use App\Http\Controllers\Admin\UserReminderController;
 use App\Http\Controllers\Admin\SendScheduledNotificationsController;
 use App\Http\Controllers\Admin\AdminGetTDSCommissionController;
 
-if (Schema::hasTable('systemflag')) {
-    $professionTitle = DB::table('systemflag')
-        ->where('name', 'professionTitle')
-        ->value('value');
-} else {
+try {
+    if (Schema::hasTable('systemflag')) {
+        $professionTitle = DB::table('systemflag')
+            ->where('name', 'professionTitle')
+            ->value('value');
+    } else {
+        $professionTitle = null;
+    }
+} catch (\Throwable $e) {
     $professionTitle = null;
 }
 

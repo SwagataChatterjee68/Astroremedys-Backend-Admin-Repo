@@ -33,11 +33,15 @@ use App\Http\Controllers\API\Astrologer\LiveAstroController;
 
 
 
-if (Schema::hasTable('systemflag')) {
-    $professionTitle = DB::table('systemflag')
-        ->where('name', 'professionTitle')
-        ->value('value'); // you can use value() directly instead of select()->first()
-} else {
+try {
+    if (Schema::hasTable('systemflag')) {
+        $professionTitle = DB::table('systemflag')
+            ->where('name', 'professionTitle')
+            ->value('value'); // you can use value() directly instead of select()->first()
+    } else {
+        $professionTitle = null;
+    }
+} catch (\Throwable $e) {
     $professionTitle = null;
 }
 
