@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 210" width="160" height="210">
+  <defs>
+    <linearGradient id="coverGrad4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fffef0" />
+      <stop offset="50%" stop-color="#fdf4d0" />
+      <stop offset="100%" stop-color="#f5e197" />
+    </linearGradient>
+    <linearGradient id="spineGrad4" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#b8860b" />
+      <stop offset="100%" stop-color="#e6b800" />
+    </linearGradient>
+    <radialGradient id="shadowGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="rgba(0,0,0,0.4)" />
+      <stop offset="100%" stop-color="rgba(0,0,0,0)" />
+    </radialGradient>
+  </defs>
+
+  <!-- 3D Book Shadow Effect -->
+  <ellipse cx="85" cy="198" rx="60" ry="8" fill="url(#shadowGrad)" />
+
+  <!-- 3D Book Spine -->
+  <path d="M15 20 L28 12 L28 185 L15 192 Z" fill="url(#spineGrad4)" />
+
+  <!-- 3D Book Front Cover -->
+  <path d="M28 12 L145 12 C148 12 150 14 150 17 L150 180 C150 183 148 185 145 185 L28 185 Z" fill="url(#coverGrad4)" stroke="#d32f2f" stroke-width="1.5" />
+
+  <!-- Book Pages Bottom Rim -->
+  <path d="M15 192 L28 185 L145 185 L135 192 Z" fill="#d0d0d0" />
+
+  <!-- Cover Inner Border -->
+  <rect x="36" y="22" width="102" height="152" rx="4" fill="none" stroke="#d32f2f" stroke-width="1.2" />
+  <rect x="40" y="26" width="94" height="144" rx="3" fill="none" stroke="#b71c1c" stroke-width="0.8" stroke-dasharray="4,2" />
+
+  <!-- Couple Icon Emblem -->
+  <circle cx="87" cy="52" r="16" fill="#b71c1c" />
+  <!-- Two overlapping hearts -->
+  <path d="M81 48 C79 45 75 45 73 48 C71 51 73 55 81 60 C89 55 91 51 89 48 C87 45 83 45 81 48 Z" fill="#ffffff" />
+  <path d="M91 52 C89 49 85 49 83 52 C81 55 83 59 91 64 C99 59 101 55 99 52 C97 49 93 49 91 52 Z" fill="#ffd700" opacity="0.8" />
+
+  <!-- Title Text -->
+  <text x="87" y="84" font-family="Arial, sans-serif" font-weight="900" font-size="9" fill="#b71c1c" text-anchor="middle" letter-spacing="1">COUPLE MATCH</text>
+  <text x="87" y="96" font-family="Arial, sans-serif" font-weight="900" font-size="9" fill="#b71c1c" text-anchor="middle" letter-spacing="0.5">MAKING KUNDLI</text>
+  <text x="87" y="116" font-family="Arial, sans-serif" font-weight="900" font-size="13" fill="#d32f2f" text-anchor="middle" letter-spacing="1">MILAN REPORT</text>
+
+  <!-- Decorative Wedding Couple Hand Illustration Box -->
+  <rect x="52" y="126" width="70" height="34" rx="4" fill="#fff" stroke="#b71c1c" stroke-width="0.8" />
+  <circle cx="87" cy="143" r="11" fill="#fffef0" stroke="#d32f2f" stroke-width="1" />
+  <!-- Ganesha motif -->
+  <path d="M87 135 C84 135 82 138 84 142 C85 144 87 146 87 149" stroke="#b71c1c" stroke-width="1.2" fill="none" />
+  <circle cx="85" cy="138" r="1" fill="#b71c1c" />
+</svg>

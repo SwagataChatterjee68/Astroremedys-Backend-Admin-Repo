@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 210" width="160" height="210">
+  <defs>
+    <linearGradient id="coverGrad3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4a000b" />
+      <stop offset="50%" stop-color="#2c0006" />
+      <stop offset="100%" stop-color="#140003" />
+    </linearGradient>
+    <linearGradient id="spineGrad3" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1c0004" />
+      <stop offset="100%" stop-color="#4a000b" />
+    </linearGradient>
+    <radialGradient id="shadowGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="rgba(0,0,0,0.5)" />
+      <stop offset="100%" stop-color="rgba(0,0,0,0)" />
+    </radialGradient>
+  </defs>
+
+  <!-- 3D Book Shadow Effect -->
+  <ellipse cx="85" cy="198" rx="60" ry="8" fill="url(#shadowGrad)" />
+
+  <!-- 3D Book Spine -->
+  <path d="M15 20 L28 12 L28 185 L15 192 Z" fill="url(#spineGrad3)" />
+
+  <!-- 3D Book Front Cover -->
+  <path d="M28 12 L145 12 C148 12 150 14 150 17 L150 180 C150 183 148 185 145 185 L28 185 Z" fill="url(#coverGrad3)" stroke="#ffb703" stroke-width="1.5" />
+
+  <!-- Book Pages Bottom Rim -->
+  <path d="M15 192 L28 185 L145 185 L135 192 Z" fill="#999999" />
+
+  <!-- Cover Inner Border -->
+  <rect x="36" y="22" width="102" height="152" rx="4" fill="none" stroke="#ffb703" stroke-width="1.2" />
+  <rect x="40" y="26" width="94" height="144" rx="3" fill="none" stroke="#fb8500" stroke-width="0.8" stroke-dasharray="3,3" />
+
+  <!-- Top Emblem -->
+  <circle cx="87" cy="50" r="16" fill="none" stroke="#ffb703" stroke-width="1.5" />
+  <circle cx="87" cy="50" r="12" fill="#4a000b" stroke="#ffb703" stroke-width="1" />
+  <polygon points="87,40 90,47 97,47 92,52 94,59 87,55 80,59 82,52 77,47 84,47" fill="#ffb703" />
+
+  <!-- Title Text -->
+  <text x="87" y="80" font-family="Arial, sans-serif" font-weight="900" font-size="8" fill="#ffb703" text-anchor="middle" letter-spacing="1">PREMIUM</text>
+  <text x="87" y="92" font-family="Arial, sans-serif" font-weight="900" font-size="8" fill="#ffb703" text-anchor="middle" letter-spacing="0.5">PERSONALISED</text>
+  <text x="87" y="108" font-family="Arial, sans-serif" font-weight="900" font-size="13" fill="#ffffff" text-anchor="middle" letter-spacing="1">KUNDLI</text>
+
+  <!-- Golden Tag Ribbon -->
+  <rect x="48" y="118" width="78" height="16" rx="3" fill="#ffb703" />
+  <text x="87" y="129" font-family="Arial, sans-serif" font-weight="900" font-size="7.5" fill="#4a000b" text-anchor="middle">LIFETIME NAKSHATRA</text>
+
+  <!-- Kundli Chart Pattern -->
+  <rect x="71" y="142" width="32" height="28" fill="none" stroke="#ffb703" stroke-width="1" />
+  <line x1="71" y1="142" x2="103" y2="170" stroke="#ffb703" stroke-width="0.8" />
+  <line x1="103" y1="142" x2="71" y2="170" stroke="#ffb703" stroke-width="0.8" />
+  <polygon points="87,142 103,156 87,170 71,156" fill="none" stroke="#ffffff" stroke-width="0.8" />
+</svg>
