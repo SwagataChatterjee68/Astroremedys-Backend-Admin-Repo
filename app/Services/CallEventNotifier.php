@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\services\FCMService;
+use App\Services\FCMService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 

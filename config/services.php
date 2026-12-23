@@ -43,6 +43,8 @@ return [
         // FCM HTTP v1 (server side) — used by App\Services\FCMService.
         // Project ID falls back to the service account's project_id when unset.
         'fcm_project_id' => env('FIREBASE_PROJECT_ID'),
+        // Service account JSON (raw or base64) for hosts without the credentials file; used before the file.
+        'fcm_credentials_json' => env('FIREBASE_CREDENTIALS_JSON'),
         'fcm_credentials' => env('FIREBASE_CREDENTIALS', storage_path('firebase-service-account.json')),
     ],
     'zego' => [

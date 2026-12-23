@@ -196,7 +196,7 @@ class AstrologerOnlineNotifier
             ]);
             $result = self::$topicSender
                 ? call_user_func(self::$topicSender, $topic, $notification)
-                : \App\services\FCMService::sendToTopic($topic, $notification);
+                : \App\Services\FCMService::sendToTopic($topic, $notification);
             self::fanoutToCustomerDevices($notification, $astrologerId);
             self::debug('FCM response', [
                 'astrologerId' => $astrologerId,
@@ -281,7 +281,7 @@ class AstrologerOnlineNotifier
 
             $result = self::$topicSender
                 ? call_user_func(self::$topicSender, $topic, $notification)
-                : \App\services\FCMService::sendToTopic($topic, $notification);
+                : \App\Services\FCMService::sendToTopic($topic, $notification);
             self::fanoutToCustomerDevices($notification, $astrologerId);
 
             if (!empty($result['ok'])) {
@@ -339,7 +339,7 @@ class AstrologerOnlineNotifier
                 foreach ($devices->chunk(100) as $chunk) {
                     self::$deviceSender
                         ? call_user_func(self::$deviceSender, $chunk, $notification)
-                        : \App\services\FCMService::send($chunk, $notification);
+                        : \App\Services\FCMService::send($chunk, $notification);
                 }
                 Log::log(self::successLevel(), 'Astrologer push sent to customer devices', [
                     'astrologerId' => $astrologerId,

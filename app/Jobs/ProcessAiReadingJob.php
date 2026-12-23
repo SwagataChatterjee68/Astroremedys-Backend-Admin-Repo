@@ -6,7 +6,7 @@ use App\Models\UserModel\AiReadingOrder;
 use App\Models\UserModel\UserWallet;
 use App\Models\WalletTransaction;
 use App\Services\AiVisionService;
-use App\services\OneSignalService;
+use App\Services\OneSignalService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;

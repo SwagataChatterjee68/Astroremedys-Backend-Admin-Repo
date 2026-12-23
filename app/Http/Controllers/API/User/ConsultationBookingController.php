@@ -966,7 +966,7 @@ class ConsultationBookingController extends Controller
                         ->where('fcmToken', '!=', '')
                         ->get();
                     if ($devices->isNotEmpty()) {
-                        \App\services\FCMService::send($devices, [
+                        \App\Services\FCMService::send($devices, [
                             'title' => $title,
                             'body' => array_merge(['description' => $description], $extraData),
                         ]);

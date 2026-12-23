@@ -24,8 +24,12 @@ class FirebaseIdTokenVerifier
         }
 
         try {
-            $credentials = config('services.firebase.fcm_credentials') ?: storage_path('firebase-service-account.json');
-            $projectId = json_decode((string) file_get_contents($credentials), true)['project_id'] ?? null;
+            $credentials = FirebaseCredentials::fromConfig();
+            if (!$credentials) {
+                $path = config('services.firebase.fcm_credentials') ?: storage_path('firebase-service-account.json');
+                $credentials = json_decode((string) file_get_contents($path), true);
+            }
+            $projectId = $credentials['project_id'] ?? null;
             if (!$projectId) {
                 Log::error('Firebase ID token check: project id unavailable');
                 return null;

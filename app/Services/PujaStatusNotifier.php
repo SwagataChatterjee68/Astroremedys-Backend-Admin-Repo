@@ -111,7 +111,7 @@ class PujaStatusNotifier
         } else {
             $responses = self::$fcmSender
                 ? call_user_func(self::$fcmSender, $devices, $notification)
-                : \App\services\FCMService::send($devices, $notification);
+                : \App\Services\FCMService::send($devices, $notification);
             $sent = collect((array) $responses)->filter(fn ($r) => is_array($r) && !empty($r['name']))->count();
             if ($sent < $devices->count()) {
                 Log::warning('Puja status FCM push: some devices failed', ['orderId' => $orderId, 'action' => $action, 'sent' => $sent, 'failed' => $devices->count() - $sent]);
@@ -132,7 +132,7 @@ class PujaStatusNotifier
             if (empty($playerIds)) {
                 return;
             }
-            $result = (new \App\services\OneSignalService())->sendNotification($playerIds, [
+            $result = (new \App\Services\OneSignalService())->sendNotification($playerIds, [
                 'title' => $title,
                 'body' => ['description' => $description],
             ]);

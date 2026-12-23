@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use App\Models\UserModel\AstrotalkInNews;
 use App\Models\UserModel\ProductCategory;
 use Illuminate\Support\Facades\Auth;
-use App\services\OneSignalService;
+use App\Services\OneSignalService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;

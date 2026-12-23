@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\services\FCMService;
+use App\Services\FCMService;
 use Carbon\Carbon;
 use Google\Cloud\Firestore\FirestoreClient;
 use Illuminate\Http\Request;

@@ -178,7 +178,7 @@ class ConsultationNotifier
         $notification = self::build($booking, $event, $recipient, $extra, $options);
         $responses = self::$fcmSender
             ? call_user_func(self::$fcmSender, $devices, $notification)
-            : \App\services\FCMService::send($devices, $notification);
+            : \App\Services\FCMService::send($devices, $notification);
         $sent = collect((array) $responses)->filter(fn ($r) => is_array($r) && !empty($r['name']))->count();
         if ($sent < $devices->count()) {
             Log::warning('Consultation push: some devices failed', ['bookingId' => $bookingId, 'event' => $event, 'sent' => $sent, 'failed' => $devices->count() - $sent]);

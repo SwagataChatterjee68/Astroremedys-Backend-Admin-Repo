@@ -234,6 +234,10 @@ class FCMService
      */
     private function loadServiceAccount(): ?array
     {
+        if ($fromEnv = FirebaseCredentials::fromConfig()) {
+            return $fromEnv;
+        }
+
         $candidates = [
             config('services.firebase.fcm_credentials') ?: storage_path('firebase-service-account.json'),
             storage_path(self::LEGACY_CREDENTIALS),

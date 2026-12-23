@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\services\FCMService;
+use App\Services\FCMService;
 
 class Notification extends Model
 {

@@ -5,7 +5,7 @@ namespace App\Http\Controllers\API\User;
 use App\Http\Controllers\Controller;
 use App\Models\AstrologerModel\Astrologer;
 use App\Models\UserModel\CallRequest;
-use App\services\FCMService;
+use App\Services\FCMService;
 use Carbon\Carbon;
 use Google\Cloud\Storage\StorageClient;
 use Illuminate\Http\Request;
@@ -13,13 +13,13 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\ProfileBoost;
 use App\Models\ProfileBoosted;
 use App\Models\UserModel\User;
-use App\services\OneSignalService;
+use App\Services\OneSignalService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Http;
 use App\Models\UserModel\ChatRequest;
-use App\services\HundredMsService;
-use App\services\ZegoCloudService;
+use App\Services\HundredMsService;
+use App\Services\ZegoCloudService;
 use Aws\S3\S3Client;
 use Aws\Exception\AwsException;
 use Illuminate\Support\Facades\Storage;
@@ -611,7 +611,7 @@ public function addCallRequest(Request $req)
                 ->get();
 
             if ($userDeviceDetail && count($userDeviceDetail) > 0) {
-                $oneSignalService = new \App\services\OneSignalService();
+                $oneSignalService = new \App\Services\OneSignalService();
                 $userPlayerIds = $userDeviceDetail->pluck('subscription_id')
                     ->merge($userDeviceDetail->pluck('subscription_id_web'))
                     ->values()->toArray();

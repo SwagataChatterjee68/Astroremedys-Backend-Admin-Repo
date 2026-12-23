@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AstrologerModel\Astrologer;
 use App\Models\UserModel\CallRequest;
 use App\Models\UserModel\ChatRequest;
-use App\services\FCMService;
+use App\Services\FCMService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\ProfileBoost;
 use App\Models\ProfileBoosted;
 use App\Models\UserModel\User;
-use App\services\OneSignalService;
+use App\Services\OneSignalService;
 use Illuminate\Support\Facades\Validator;
 use GuzzleHttp\Client;
 use App\Models\Chat;
@@ -234,7 +234,7 @@ class ChatRequestController extends Controller
             if ($userDeviceDetail && count($userDeviceDetail) > 0) {
 
                         try {
-                            $oneSignalService = new \App\services\OneSignalService();
+                            $oneSignalService = new \App\Services\OneSignalService();
                             $userPlayerIds = $userDeviceDetail->pluck('subscription_id')
                                 ->merge($userDeviceDetail->pluck('subscription_id_web'))
                                 ->filter()

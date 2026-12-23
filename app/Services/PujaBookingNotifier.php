@@ -124,7 +124,7 @@ class PujaBookingNotifier
             $notification = self::buildFcmNotification($orderId, $pujaId, $pujaName, $bookingDate);
             $responses = self::$fcmSender
                 ? call_user_func(self::$fcmSender, $devices, $notification)
-                : \App\services\FCMService::send($devices, $notification);
+                : \App\Services\FCMService::send($devices, $notification);
 
             $sent = collect((array) $responses)->filter(fn ($r) => is_array($r) && !empty($r['name']))->count();
             $failed = $devices->count() - $sent;
@@ -150,7 +150,7 @@ class PujaBookingNotifier
                 return;
             }
 
-            $result = (new \App\services\OneSignalService())->sendNotification($playerIds, [
+            $result = (new \App\Services\OneSignalService())->sendNotification($playerIds, [
                 'title' => $title,
                 'body' => ['description' => $description],
                 'data' => $data,

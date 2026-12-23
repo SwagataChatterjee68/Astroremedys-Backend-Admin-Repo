@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Models\UserModel\ChatRequest;
-use App\services\FCMService;
+use App\Services\FCMService;
 use Illuminate\Support\Facades\Log;
 
 /**

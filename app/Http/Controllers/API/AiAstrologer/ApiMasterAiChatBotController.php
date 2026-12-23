@@ -4,7 +4,7 @@ namespace App\Http\Controllers\API\AiAstrologer;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\services\OpenAIService;
+use App\Services\OpenAIService;
 use Auth;
 
 use App\Models\AiAstrologerModel\AiAstrologer;

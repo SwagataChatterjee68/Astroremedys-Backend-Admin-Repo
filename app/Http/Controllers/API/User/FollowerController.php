@@ -7,8 +7,8 @@ use App\Models\AstrologerModel\AstrologerFollowers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use App\services\FCMService;
-use App\services\OneSignalService;
+use App\Services\FCMService;
+use App\Services\OneSignalService;
 use Illuminate\Support\Facades\Validator;
 use Carbon\Carbon;
 

@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use App\services\FCMService;
-use App\services\OneSignalService;
+use App\Services\FCMService;
+use App\Services\OneSignalService;
 
 class GiftController extends Controller
 {

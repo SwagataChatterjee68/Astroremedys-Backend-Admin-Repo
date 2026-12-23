@@ -1,5 +1,5 @@
 <?php
-namespace App\services\Agora;
+namespace App\Services\Agora;
 use DateTime;
 use DateTimeZone;
 

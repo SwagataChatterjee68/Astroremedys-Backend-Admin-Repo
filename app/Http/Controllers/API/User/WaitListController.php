@@ -7,8 +7,8 @@ use App\Models\UserModel\WaitList;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
-use App\services\FCMService;
-use App\services\OneSignalService;
+use App\Services\FCMService;
+use App\Services\OneSignalService;
 
 class WaitListController extends Controller
 {

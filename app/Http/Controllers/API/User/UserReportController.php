@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AstrologerModel\Astrologer;
 use App\Models\UserModel\User;
 use App\Models\UserModel\UserReport;
-use App\services\FCMService;
+use App\Services\FCMService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use App\services\OneSignalService;
+use App\Services\OneSignalService;
 
 class UserReportController extends Controller
 {

@@ -5,7 +5,7 @@ namespace App\Jobs;
 use App\Models\AstrologerModel\Astrologer;
 use App\Models\AstrologerModel\AstrologerFollowers;
 use App\Models\AstrologerModel\LiveAstro;
-use App\services\OneSignalService;
+use App\Services\OneSignalService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 use Auth;
-use App\services\ApiOpenAIService;
+use App\Services\ApiOpenAIService;
 use Illuminate\Http\Request;
 
 class ApiChatGPTController extends Controller

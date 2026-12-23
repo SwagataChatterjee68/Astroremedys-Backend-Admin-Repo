@@ -1,7 +1,7 @@
 <?php
 namespace App\Services;
 
-use App\services\AccessToken;
+use App\Services\AccessToken;
 
 
 class RtmTokenBuilder

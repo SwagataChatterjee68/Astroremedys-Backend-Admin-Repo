@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\API\Astrologer;
 
 use App\Http\Controllers\Controller;
-use App\services\FCMService;
-use App\services\OneSignalService;
+use App\Services\FCMService;
+use App\Services\OneSignalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;

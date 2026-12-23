@@ -7,13 +7,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\JsonResponse;
-use App\services\Agora\RtcTokenBuilder;
+use App\Services\Agora\RtcTokenBuilder;
 
 use App\Models\UserModel\User;
 use App\Models\AstrologerModel\Astrologer;
 use App\Models\UserModel\UserWallet;
 use App\Models\UserModel\Call;
-use App\services\FCMService;
+use App\Services\FCMService;
 
 class AgoraController extends Controller
 {

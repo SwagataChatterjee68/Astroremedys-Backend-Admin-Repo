@@ -21,7 +21,7 @@ use App\Models\ProfileBoosted;
 use App\Models\PujaOrder;
 use App\Models\PujaOrderHistory;
 use App\Models\UserModel\User;
-use App\services\OneSignalService;
+use App\Services\OneSignalService;
 use Illuminate\Support\Str;
 
 class PujaController extends Controller

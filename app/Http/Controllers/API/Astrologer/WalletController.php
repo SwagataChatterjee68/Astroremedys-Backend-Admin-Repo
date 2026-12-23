@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\API\Astrologer;
 
 use App\Http\Controllers\Controller;
-use App\Models\AstrologerModel\WithDrawRequest;
+use App\Models\AstrologerModel\WithdrawRequest;
 use App\Models\AstrologerModel\Astrologer;
 use App\Models\UserModel\UserWallet;
 use App\Models\AdminModel\SystemFlag;

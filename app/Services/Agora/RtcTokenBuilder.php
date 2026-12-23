@@ -1,5 +1,5 @@
 <?php
-namespace App\services\Agora;
+namespace App\Services\Agora;
 
 require_once "AccessToken.php";
 
