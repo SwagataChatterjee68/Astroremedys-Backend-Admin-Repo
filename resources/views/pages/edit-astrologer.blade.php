@@ -374,7 +374,10 @@
                                 } elseif (!$existingImage && $inputName === 'aadhar_card_back_page') {
                                     $existingImage = $astrologer['aadhar_card_back'] ?? null;
                                 }
-                                $existingImage = \App\Helpers\StorageHelper::resolveMediaUrl($existingImage, true);
+                                // full links are kept; saved files open through the admin-only document route
+                                if ($existingImage && !Str::startsWith($existingImage, ['http://', 'https://'])) {
+                                    $existingImage = route('admin.astrologer-document', ['filename' => basename($existingImage)]);
+                                }
                             @endphp
 
                                 <div class="intro-y col-span-6 md:col-span-6">

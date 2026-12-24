@@ -102,6 +102,55 @@ class MediaStorageTest extends TestCase
         $this->assertStringNotContainsString('secret', (string) $this->get($path)->getContent());
     }
 
+    public function test_gallery_photos_are_public_but_identity_documents_are_not(): void
+    {
+        foreach (['other_134_1766576470_0_Ab1Z.jpg', 'other_118_1796282153_2.png'] as $name) {
+            $this->get('/public/storage/documents/' . $name)->assertRedirect('https://signed.test/documents/' . $name);
+        }
+        foreach (['pan_card_134_1766576470.png', 'other_134_1766576470.png', 'x/other_1_2_3.png/pan.png'] as $name) {
+            $this->get('/public/storage/documents/' . $name)->assertStatus(404);
+        }
+    }
+
+    public function test_saved_document_links_are_not_treated_as_images(): void
+    {
+        $controller = app(\App\Http\Controllers\API\Astrologer\AstrologerController::class);
+        $binary = (new \ReflectionMethod($controller, 'documentBinary'));
+        foreach (['https://site.test/public/storage/documents/pan.png', 'public/storage/documents/pan.png', '/storage/a.png', '', null] as $value) {
+            $this->assertNull($binary->invoke($controller, $value));
+        }
+        $this->assertSame('image-bytes', $binary->invoke($controller, 'data:image/png;base64,' . base64_encode('image-bytes')));
+    }
+
+    public function test_only_the_owner_gets_document_links(): void
+    {
+        \Illuminate\Support\Facades\Schema::create('astrologer_documents', function ($t) { $t->id(); $t->string('name'); $t->timestamps(); });
+        \Illuminate\Support\Facades\Schema::create('astrologers', function ($t) { $t->id(); $t->string('pan_card')->nullable(); });
+        \Illuminate\Support\Facades\DB::table('astrologer_documents')->insert(['name' => 'Pan Card']);
+        config(['jwt.secret' => str_repeat('k', 64)]);
+        $controller = app(\App\Http\Controllers\API\Astrologer\AstrologerController::class);
+        $apply = new \ReflectionMethod($controller, 'applyDocumentAccess');
+        $result = function (?int $tokenUser) use ($controller, $apply) {
+            $astrologer = (object) ['userId' => 7, 'pan_card' => 'public/storage/documents/pan_card_1_2.png'];
+            $request = \Illuminate\Http\Request::create('/', 'POST');
+            if ($tokenUser) {
+                $user = new \App\Models\User();
+                $user->id = $tokenUser;
+                $request->headers->set('Authorization', 'Bearer ' . \Tymon\JWTAuth\Facades\JWTAuth::fromUser($user));
+            }
+            $apply->invoke($controller, $astrologer, $request);
+
+            return $astrologer;
+        };
+
+        $this->assertStringContainsString('signature=', $result(7)->pan_card);
+        $this->assertStringContainsString('signature=', $result(7)->documentMap['pan_card']);
+        foreach ([null, 8] as $other) {
+            $this->assertNull($result($other)->pan_card);
+            $this->assertObjectNotHasProperty('documentMap', $result($other));
+        }
+    }
+
     public function test_without_r2_files_stay_local(): void
     {
         config(['filesystems.r2_enabled' => false]);

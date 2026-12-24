@@ -51,6 +51,11 @@ use App\Helpers\StorageHelper;
 
 class AstrologerController extends Controller
 {
+    private const DOCUMENT_FIELDS = [
+        'aadhar_card', 'aadhar_card_front', 'aadhar_card_front_page', 'aadhar_card_back', 'aadhar_card_back_page',
+        'pan_card', 'certificate', 'certificate_test',
+    ];
+
     private function documentColumnName(string $name): string
     {
         return Str::snake(preg_replace('/[^a-zA-Z0-9]+/', ' ', $name));
@@ -82,9 +87,38 @@ class AstrologerController extends Controller
         return \App\Helpers\StorageHelper::resolveMediaUrl($path);
     }
 
+    /** Identity documents go only to the astrologer they belong to; everyone else gets null. */
+    private function applyDocumentAccess($astrologer, Request $req): void
+    {
+        $isOwner = $astrologer->userId && (int) $astrologer->userId === $this->tokenUserId($req);
+        $documentMap = $isOwner ? $this->buildDocumentMap($astrologer) : null;
+
+        foreach (self::DOCUMENT_FIELDS as $field) {
+            $astrologer->$field = $isOwner ? $this->documentUrl($astrologer->$field ?? null) : null;
+        }
+        if ($isOwner) {
+            $astrologer->documentMap = $documentMap;
+        }
+    }
+
+    private function tokenUserId(Request $req): ?int
+    {
+        try {
+            $token = $req->bearerToken() ?: $req->input('token');
+            if (!is_string($token) || $token === '' || !\Tymon\JWTAuth\Facades\JWTAuth::setToken($token)->check()) {
+                return null;
+            }
+
+            return (int) \Tymon\JWTAuth\Facades\JWTAuth::setToken($token)->getPayload()->get('sub') ?: null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** Decoded image, or null when the app sent back the link of the document that is already saved. */
     private function documentBinary($value): ?string
     {
-        if (!is_string($value) || trim($value) === '' || Str::startsWith($value, ['http://', 'https://'])) {
+        if (!is_string($value) || trim($value) === '' || preg_match('#^\s*(https?://|/?(public/)?storage/)#i', $value)) {
             return null;
         }
 
@@ -415,9 +449,7 @@ class AstrologerController extends Controller
                         $imageName = $columnName . '_' . $req->id . '_' . $time;
                         $docPath = $destinationpath . $imageName . '.png';
 
-                        $binary = !$docIsBinary && is_string($docImage) && !Str::startsWith($docImage, ['http://', 'https://'])
-                            ? $this->documentBinary($docImage)
-                            : $docImage;
+                        $binary = $docIsBinary ? $docImage : $this->documentBinary($docImage);
                         if ($binary === null) {
                             continue;
                         }
@@ -998,9 +1030,9 @@ class AstrologerController extends Controller
                 // $astro['courseBadges'] = $course;
 
                 $astro->profileImage = $astro->profileImage ? asset($astro->profileImage) : null;
-                $astro->aadhar_card = $this->documentUrl($astro->aadhar_card);
-                $astro->pan_card = $this->documentUrl($astro->pan_card);
-                $astro->certificate = $this->documentUrl($astro->certificate);
+                foreach (self::DOCUMENT_FIELDS as $field) {
+                    $astro->$field = null; // public list: identity documents are never included
+                }
 
                 $astro->chat_discounted_rate = $astro->isDiscountedPrice
                     ? ($astro->reportRate - ($astro->reportRate * $astro->chat_discount / 100))
@@ -1887,9 +1919,7 @@ class AstrologerController extends Controller
                             $imageName = $columnName . '_' . $req->id . '_' . $time . '.png';
 
                             try {
-                                $binary = !$docIsBinary && is_string($docImage) && !Str::startsWith($docImage, ['http://', 'https://'])
-                                    ? $this->documentBinary($docImage)
-                                    : $docImage;
+                                $binary = $docIsBinary ? $docImage : $this->documentBinary($docImage);
                                 if ($binary === null) {
                                     continue;
                                 }
@@ -2754,7 +2784,8 @@ class AstrologerController extends Controller
             };
 
             // Convert astrologer image fields
-            $fieldsToConvert = ['profileImage', 'aadhar_card', 'pan_card', 'certificate', 'profile', 'astro_video'];
+            $this->applyDocumentAccess($astrologer[0], $req);
+            $fieldsToConvert = ['profileImage', 'profile', 'astro_video'];
             foreach ($fieldsToConvert as $field) {
                 if (isset($astrologer[0]->$field)) {
                     $astrologer[0]->$field = $convertToAsset($astrologer[0]->$field);
@@ -3047,7 +3078,8 @@ class AstrologerController extends Controller
                 };
 
                 // Convert astrologer image fields
-                $fieldsToConvert = ['profileImage', 'aadhar_card', 'pan_card', 'certificate', 'astro_video'];
+                $this->applyDocumentAccess($astrologer[0], $req);
+                $fieldsToConvert = ['profileImage', 'astro_video'];
                 foreach ($fieldsToConvert as $field) {
                     if (isset($astrologer[0]->$field)) {
                         $astrologer[0]->$field = $convertToAsset($astrologer[0]->$field);

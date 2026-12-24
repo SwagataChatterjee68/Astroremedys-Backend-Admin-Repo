@@ -20,8 +20,11 @@ class MediaStorage
     /** Folders outside public/storage that also receive uploads. */
     private const EXTRA_FOLDERS = ['assets/images/aiastrologer-profile/'];
 
-    /** Any folder with this name holds identity documents: admin access only. */
+    /** Any folder with this name holds identity documents: no public access. */
     private const DOCUMENT_PATTERN = '#(^|/)documents/#i';
+
+    /** Public gallery photos saved in the same folder: other_{astrologer}_{time}_{index}[_{random}].{ext} */
+    private const GALLERY_PATTERN = '#(^|/)documents/other_\d+_\d+_\d+(_[a-z0-9]{4})?\.[a-z0-9]+$#i';
 
     public static function enabled(): bool
     {
@@ -77,7 +80,7 @@ class MediaStorage
 
     public static function isDocument(string $key): bool
     {
-        return (bool) preg_match(self::DOCUMENT_PATTERN, $key);
+        return preg_match(self::DOCUMENT_PATTERN, $key) && !preg_match(self::GALLERY_PATTERN, $key);
     }
 
     /** Customer files: never cached by browsers or proxies. */
