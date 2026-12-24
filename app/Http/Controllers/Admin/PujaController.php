@@ -328,16 +328,7 @@ public function store(Request $request)
                             // }
                              foreach ($image as $img) {
 
-        // Remove domain part from URL
-        $path = str_replace(
-            url('/storage') . '/',
-            '',
-            $img
-        );
-
-        if (Storage::disk('public')->exists($path)) {
-            Storage::disk('public')->delete($path);
-        }
+        \App\Helpers\MediaStorage::delete($img);
     }
                         }
 

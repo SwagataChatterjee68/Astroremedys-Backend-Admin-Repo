@@ -771,6 +771,8 @@
                                 }
                                 if (Str::startsWith($documentPath, ['http://', 'https://'])) {
                                     $documentUrl = $documentPath;
+                                } elseif (Str::contains((string) $documentPath, 'documents/')) {
+                                    $documentUrl = route('admin.astrologer-document', ['filename' => basename($documentPath)]);
                                 } elseif (Str::startsWith($documentPath, 'public/storage/')) {
                                     $documentUrl = asset($documentPath);
                                 } elseif (Str::startsWith($documentPath, 'storage/uploads/')) {

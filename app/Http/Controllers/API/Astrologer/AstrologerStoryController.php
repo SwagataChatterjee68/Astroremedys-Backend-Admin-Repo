@@ -367,8 +367,8 @@ public function getStory(Request $req)
                 } elseif ($story->media_typeype === 'video') {
                     $path = $story->media_path;
                 }
-                if (File::exists($path)) {
-                    File::delete($path);
+                if (\App\Helpers\MediaStorage::has($path)) {
+                    \App\Helpers\MediaStorage::delete($path);
                 }
 
                 $story->delete();

@@ -83,8 +83,8 @@ class AstrologerAssistantController extends Controller
                     $destinationpath = 'storage/uploads/';
                     $imageName = 'astrologerAssistant_' . $astrologerAssistant->id . $time;
                     $path = $destinationpath . $imageName . '.png';
-                    File::delete($path);
-                    file_put_contents($path, base64_decode($req->profile));
+                    \App\Helpers\MediaStorage::delete($path);
+                    \App\Helpers\MediaStorage::put($path, base64_decode($req->profile));
                 }
             } else {
                 $path = null;
@@ -222,8 +222,8 @@ class AstrologerAssistantController extends Controller
                     $destinationpath = 'storage/uploads/';
                     $imageName = 'astrologerAssistant_' . $req->id . $time;
                     $path = $destinationpath . $imageName . '.png';
-                    File::delete($astrologerAssistant->profile);
-                    file_put_contents($path, base64_decode($req->profile));
+                    \App\Helpers\MediaStorage::delete($astrologerAssistant->profile);
+                    \App\Helpers\MediaStorage::put($path, base64_decode($req->profile));
                 }
             } else {
                 $path = null;

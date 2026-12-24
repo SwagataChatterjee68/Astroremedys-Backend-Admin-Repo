@@ -93,6 +93,12 @@ class FileController extends Controller
                 }
             }
 
+            // Fetch a local copy from R2 when this server does not have the file
+            $mediaKey = \App\Helpers\MediaStorage::key($path);
+            if ($mediaKey !== null && !\App\Helpers\MediaStorage::isDocument($mediaKey)) {
+                \App\Helpers\MediaStorage::ensureLocal($path);
+            }
+
             // Fallback: Local Storage
             $publicRoot = realpath(public_path());
             $fullPath = realpath(public_path(str_replace('public/', '', $path)));

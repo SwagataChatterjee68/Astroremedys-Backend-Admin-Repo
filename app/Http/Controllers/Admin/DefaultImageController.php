@@ -128,8 +128,8 @@ public function updateDefaultImage(Request $req)
                 // Delete old file from local if it existed
                 if ($default->profile && Str::contains($default->profile, 'storage')) {
                     $oldPath = public_path(str_replace('public/', '', $default->profile));
-                    if (File::exists($oldPath)) {
-                        File::delete($oldPath);
+                    if (\App\Helpers\MediaStorage::has($oldPath)) {
+                        \App\Helpers\MediaStorage::delete($oldPath);
                     }
                 }
 

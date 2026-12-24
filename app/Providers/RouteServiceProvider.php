@@ -29,6 +29,13 @@ class RouteServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
 
         $this->routes(function () {
+            // Uploaded files that are not on this server's disk (Cloudflare R2)
+            Route::get('media/document/{key}', [\App\Http\Controllers\MediaController::class, 'document'])
+                ->where('key', '.*')->middleware('signed:relative')->name('media.document');
+            foreach (['storage/{path}', 'public/storage/{path}', 'assets/images/aiastrologer-profile/{path}', 'public/assets/images/aiastrologer-profile/{path}'] as $uri) {
+                Route::get($uri, [\App\Http\Controllers\MediaController::class, 'show'])->where('path', '.*');
+            }
+
             Route::middleware('api')
                 ->prefix('api')
                 ->namespace($this->namespace)

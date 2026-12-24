@@ -307,7 +307,7 @@ class UserController extends Controller
                     $imageName = 'user_' . $user->id . '_' . $time . '.png';
                     try {
                         $path = StorageHelper::uploadToActiveStorage(base64_decode($req->profile), $imageName, 'profile');
-                        File::delete($user->profile);
+                        \App\Helpers\MediaStorage::delete($user->profile);
                     } catch (Exception $ex) {
                         return response()->json(['error' => $ex->getMessage(), 'status' => 500], 500);
                     }

@@ -151,7 +151,7 @@ public function editReportApi(Request $req)
 
                 // Delete old image if exists
                 if ($reportType->reportImage && Str::contains($reportType->reportImage, 'storage')) {
-                    @unlink($reportType->reportImage);
+                    \App\Helpers\MediaStorage::delete($reportType->reportImage);
                 }
             } catch (Exception $ex) {
                 return response()->json(['error' => $ex->getMessage()]);
@@ -165,7 +165,7 @@ public function editReportApi(Request $req)
                 $imagePath = StorageHelper::uploadToActiveStorage($imageContent, $imageName, 'report');
 
                 if ($reportType->reportImage && Str::contains($reportType->reportImage, 'storage')) {
-                    @unlink($reportType->reportImage);
+                    \App\Helpers\MediaStorage::delete($reportType->reportImage);
                 }
             } catch (Exception $ex) {
                 return response()->json(['error' => $ex->getMessage()]);

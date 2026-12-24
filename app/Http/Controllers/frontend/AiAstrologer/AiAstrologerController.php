@@ -142,7 +142,7 @@ class AiAstrologerController extends Controller
                 if ($request->hasFile('image')) {
                     $file                   = $request->file('image');
                     $extension              = time() . '.' . $file->getClientOriginalExtension();
-                    $file                   ->move(public_path('assets/images/aiastrologer-profile'), $extension);
+                    \App\Helpers\MediaStorage::move($file, public_path('assets/images/aiastrologer-profile'), $extension);
                     $logoPath               = 'public/assets/images/aiastrologer-profile/' . $extension;
                 }
                 $astrologerCategoryId       = $request->input('astrologerCategoryId', []);
@@ -205,14 +205,14 @@ class AiAstrologerController extends Controller
 
                     if ($astrologer->image) {
                         $oldImagePath = public_path($astrologer->image);
-                        if (file_exists($oldImagePath)) {
-                            unlink($oldImagePath);
+                        if (\App\Helpers\MediaStorage::has($oldImagePath)) {
+                            \App\Helpers\MediaStorage::delete($oldImagePath);
                         }
                     }
                     $file = $request->file('image');
                     $extension = time() . '.' . $file->getClientOriginalExtension();
                     $imagePath = 'public/assets/images/aiastrologer-profile/' . $extension;
-                    $file->move(public_path('assets/images/aiastrologer-profile'), $extension);
+                    \App\Helpers\MediaStorage::move($file, public_path('assets/images/aiastrologer-profile'), $extension);
                     $astrologer->image = $imagePath;
                 }
 
@@ -243,8 +243,8 @@ class AiAstrologerController extends Controller
 
                 if ($astrologer->image) {
                     $oldImagePath = public_path($astrologer->image);
-                    if (file_exists($oldImagePath)) {
-                        unlink($oldImagePath);
+                    if (\App\Helpers\MediaStorage::has($oldImagePath)) {
+                        \App\Helpers\MediaStorage::delete($oldImagePath);
                     }
                 }
 

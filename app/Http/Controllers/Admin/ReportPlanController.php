@@ -93,7 +93,7 @@ class ReportPlanController extends Controller
                         File::makeDirectory($docDir, 0755, true);
                     }
                     $name = 'report_plan_pdf_' . time() . '_' . rand(100,999) . '.' . $file->getClientOriginalExtension();
-                    $file->move($docDir, $name);
+                    \App\Helpers\MediaStorage::move($file, $docDir, $name);
                     $pdfPath = 'public/storage/uploads/report_plans_pdf/' . $name;
                 }
 
@@ -143,8 +143,8 @@ class ReportPlanController extends Controller
                 $pdfPath = $plan->pdf_file;
 
                 if ($req->hasFile('pdf_file')) {
-                    if ($pdfPath && File::exists(public_path($pdfPath))) {
-                        File::delete(public_path($pdfPath));
+                    if ($pdfPath && \App\Helpers\MediaStorage::has(public_path($pdfPath))) {
+                        \App\Helpers\MediaStorage::delete(public_path($pdfPath));
                     }
                     $file = $req->file('pdf_file');
                     $docDir = public_path('storage/uploads/report_plans_pdf');
@@ -152,7 +152,7 @@ class ReportPlanController extends Controller
                         File::makeDirectory($docDir, 0755, true);
                     }
                     $name = 'report_plan_pdf_' . time() . '_' . rand(100,999) . '.' . $file->getClientOriginalExtension();
-                    $file->move($docDir, $name);
+                    \App\Helpers\MediaStorage::move($file, $docDir, $name);
                     $pdfPath = 'public/storage/uploads/report_plans_pdf/' . $name;
                 }
 
@@ -164,8 +164,8 @@ class ReportPlanController extends Controller
 
                     if ($plan->image && Str::contains($plan->image, 'storage')) {
                         $oldPath = public_path(str_replace('public/', '', $plan->image));
-                        if (File::exists($oldPath)) {
-                            File::delete($oldPath);
+                        if (\App\Helpers\MediaStorage::has($oldPath)) {
+                            \App\Helpers\MediaStorage::delete($oldPath);
                         }
                     }
                     $path = StorageHelper::uploadToActiveStorage($fileContent, $fileName, 'report_plans');
@@ -215,12 +215,12 @@ class ReportPlanController extends Controller
                 if ($plan) {
                     if ($plan->image && Str::contains($plan->image, 'storage')) {
                         $oldPath = public_path(str_replace('public/', '', $plan->image));
-                        if (File::exists($oldPath)) {
-                            File::delete($oldPath);
+                        if (\App\Helpers\MediaStorage::has($oldPath)) {
+                            \App\Helpers\MediaStorage::delete($oldPath);
                         }
                     }
-                    if ($plan->pdf_file && File::exists(public_path($plan->pdf_file))) {
-                        File::delete(public_path($plan->pdf_file));
+                    if ($plan->pdf_file && \App\Helpers\MediaStorage::has(public_path($plan->pdf_file))) {
+                        \App\Helpers\MediaStorage::delete(public_path($plan->pdf_file));
                     }
                     $plan->delete();
                 }

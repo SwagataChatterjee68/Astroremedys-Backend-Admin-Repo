@@ -1117,7 +1117,7 @@ class AstrologerController extends Controller
                         $destinationpath = 'public/storage/images/documents/';
                         $imageName = $inputName . '_' . $astrologer->id . $time;
                         $docPath = $destinationpath . $imageName . '.png';
-                        file_put_contents($docPath, base64_decode($docImage));
+                        \App\Helpers\MediaStorage::put($docPath, base64_decode($docImage));
                         $astrologer->$inputName = $docPath;
                         if ($inputName === 'aadhar_card_front_page') {
                             $astrologer->aadhar_card = $docPath;
@@ -1535,7 +1535,7 @@ class AstrologerController extends Controller
                         $imageName = $columnName . '_' . $req->id . '_' . $time;
                         $docPath = $destinationpath . $imageName . '.png';
                         if (!file_exists($docPath)) {
-                            file_put_contents($docPath, base64_decode($docImage));
+                            \App\Helpers\MediaStorage::put($docPath, base64_decode($docImage));
                         }
                         $astrologer->$columnName = $docPath;
                         if ($columnName === 'aadhar_card_front_page') {
@@ -1729,8 +1729,8 @@ class AstrologerController extends Controller
                      if ($assistant->profile) {
                          $path = $assistant->profile;
 
-                         if (File::exists($path)) {
-                             File::delete($path);
+                         if (\App\Helpers\MediaStorage::has($path)) {
+                             \App\Helpers\MediaStorage::delete($path);
                          }
                      }
                      $assistant->delete();

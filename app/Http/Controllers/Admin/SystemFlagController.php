@@ -102,8 +102,8 @@ class SystemFlagController extends Controller
                                         $destinationpath = 'storage/uploads';
                                         $imageName = $flagvalue['name'];
                                         $path = $destinationpath . $imageName . $time . '.png';
-                                        File::delete($sysFile->value);
-                                        file_put_contents($path, base64_decode($flagvalue['value']));
+                                        \App\Helpers\MediaStorage::delete($sysFile->value);
+                                        \App\Helpers\MediaStorage::put($path, base64_decode($flagvalue['value']));
                                         $flagvalue['value'] = $path;
                                     }
                                     if ($flagvalue['valueType'] == 'MultiSelect') {
@@ -120,8 +120,8 @@ class SystemFlagController extends Controller
                                             $destinationpath = 'storage/uploads';
                                             $imageName = $flagvalue['name'];
                                             $path = $destinationpath . $imageName . $time . '.mp4';
-                                            File::delete(optional($sysFile)->value); // Use optional() to avoid errors if file doesn't exist
-                                            file_put_contents($path, base64_decode($flagvalue['value']));
+                                            \App\Helpers\MediaStorage::delete(optional($sysFile)->value); // Use optional() to avoid errors if file doesn't exist
+                                            \App\Helpers\MediaStorage::put($path, base64_decode($flagvalue['value']));
                                             $flagvalue['value'] = $path;
                                         }
                                     }
@@ -148,8 +148,8 @@ class SystemFlagController extends Controller
                                             $destinationpath = 'storage/uploads';
                                             $imageName = $sys['name'];
                                             $path = $destinationpath . $imageName . $time . '.png';
-                                            File::delete($sysFile->value);
-                                            file_put_contents($path, base64_decode($sys['value']));
+                                            \App\Helpers\MediaStorage::delete($sysFile->value);
+                                            \App\Helpers\MediaStorage::put($path, base64_decode($sys['value']));
                                             $sys['value'] = $path;
                                         }
                                         if ($sys['valueType'] == 'MultiSelect') {
@@ -166,8 +166,8 @@ class SystemFlagController extends Controller
                                                 $destinationpath = 'storage/uploads';
                                                 $imageName = $flagvalue['name'];
                                                 $path = $destinationpath . $imageName . $time . '.mp4';
-                                                File::delete(optional($sysFile)->value); // Use optional() to avoid errors if file doesn't exist
-                                                file_put_contents($path, base64_decode($flagvalue['value']));
+                                                \App\Helpers\MediaStorage::delete(optional($sysFile)->value); // Use optional() to avoid errors if file doesn't exist
+                                                \App\Helpers\MediaStorage::put($path, base64_decode($flagvalue['value']));
                                                 $flagvalue['value'] = $path;
                                             }
                                         }

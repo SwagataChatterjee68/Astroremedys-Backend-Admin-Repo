@@ -103,8 +103,8 @@ class ReikiServiceController extends Controller
 
                     if ($service->image && Str::contains($service->image, 'storage')) {
                         $oldPath = public_path(str_replace('public/', '', $service->image));
-                        if (File::exists($oldPath)) {
-                            File::delete($oldPath);
+                        if (\App\Helpers\MediaStorage::has($oldPath)) {
+                            \App\Helpers\MediaStorage::delete($oldPath);
                         }
                     }
                     $path = StorageHelper::uploadToActiveStorage($fileContent, $fileName, 'reiki_services');

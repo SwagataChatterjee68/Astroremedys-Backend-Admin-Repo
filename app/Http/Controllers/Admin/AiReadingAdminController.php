@@ -62,6 +62,7 @@ class AiReadingAdminController extends Controller
 
         $filename = basename(parse_url($order->pdf_url, PHP_URL_PATH));
         $filePath = public_path('storage/reports/' . $filename);
+        \App\Helpers\MediaStorage::ensureLocal($filePath);
         if (!File::exists($filePath)) {
             $filePath = public_path($order->pdf_url);
         }
@@ -144,18 +145,18 @@ class AiReadingAdminController extends Controller
             // Delete PDF file if exists
             if ($order->pdf_url) {
                 $pdfName = basename(parse_url($order->pdf_url, PHP_URL_PATH));
-                @unlink(public_path('storage/reports/' . $pdfName));
+                \App\Helpers\MediaStorage::delete(public_path('storage/reports/' . $pdfName));
             }
 
             // Delete uploaded photos if exists
             if ($order->right_hand_image) {
-                @unlink(public_path($order->right_hand_image));
+                \App\Helpers\MediaStorage::delete(public_path($order->right_hand_image));
             }
             if ($order->left_hand_image) {
-                @unlink(public_path($order->left_hand_image));
+                \App\Helpers\MediaStorage::delete(public_path($order->left_hand_image));
             }
             if ($order->face_image) {
-                @unlink(public_path($order->face_image));
+                \App\Helpers\MediaStorage::delete(public_path($order->face_image));
             }
 
             $order->delete();
@@ -242,13 +243,13 @@ class AiReadingAdminController extends Controller
             if ($file && $file->isValid()) {
                 $ext = $file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'png';
                 $fileName = 'palm_profile_' . time() . '_' . uniqid() . '.' . $ext;
-                $file->move($profileDir, $fileName);
+                \App\Helpers\MediaStorage::move($file, $profileDir, $fileName);
                 @chmod($profileDir . '/' . $fileName, 0664);
                 $relPath = 'public/storage/uploads/ai_reading/profiles/' . $fileName;
 
                 $oldPath = DB::table('systemflag')->where('name', 'palmReadingProfileImage')->value('value');
-                if ($oldPath && File::exists(public_path($oldPath))) {
-                    @File::delete(public_path($oldPath));
+                if ($oldPath && \App\Helpers\MediaStorage::has(public_path($oldPath))) {
+                    \App\Helpers\MediaStorage::delete(public_path($oldPath));
                 }
 
                 DB::table('systemflag')->updateOrInsert(
@@ -264,13 +265,13 @@ class AiReadingAdminController extends Controller
             if ($file && $file->isValid()) {
                 $ext = $file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'png';
                 $fileName = 'face_profile_' . time() . '_' . uniqid() . '.' . $ext;
-                $file->move($profileDir, $fileName);
+                \App\Helpers\MediaStorage::move($file, $profileDir, $fileName);
                 @chmod($profileDir . '/' . $fileName, 0664);
                 $relPath = 'public/storage/uploads/ai_reading/profiles/' . $fileName;
 
                 $oldPath = DB::table('systemflag')->where('name', 'faceReadingProfileImage')->value('value');
-                if ($oldPath && File::exists(public_path($oldPath))) {
-                    @File::delete(public_path($oldPath));
+                if ($oldPath && \App\Helpers\MediaStorage::has(public_path($oldPath))) {
+                    \App\Helpers\MediaStorage::delete(public_path($oldPath));
                 }
 
                 DB::table('systemflag')->updateOrInsert(
@@ -294,7 +295,7 @@ class AiReadingAdminController extends Controller
                 $currentOrder++;
                 $ext = $file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'jpg';
                 $fileName = 'palm_banner_' . time() . '_' . uniqid() . '.' . $ext;
-                $file->move($uploadDir, $fileName);
+                \App\Helpers\MediaStorage::move($file, $uploadDir, $fileName);
                 @chmod($uploadDir . '/' . $fileName, 0664);
                 $relPath = 'public/storage/uploads/ai_reading/banners/' . $fileName;
 
@@ -321,7 +322,7 @@ class AiReadingAdminController extends Controller
                 $currentOrder++;
                 $ext = $file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'jpg';
                 $fileName = 'face_banner_' . time() . '_' . uniqid() . '.' . $ext;
-                $file->move($uploadDir, $fileName);
+                \App\Helpers\MediaStorage::move($file, $uploadDir, $fileName);
                 @chmod($uploadDir . '/' . $fileName, 0664);
                 $relPath = 'public/storage/uploads/ai_reading/banners/' . $fileName;
 
@@ -354,8 +355,8 @@ class AiReadingAdminController extends Controller
     public function deleteBanner($id)
     {
         $banner = AiReadingBanner::findOrFail($id);
-        if ($banner->image && File::exists(public_path($banner->image))) {
-            File::delete(public_path($banner->image));
+        if ($banner->image && \App\Helpers\MediaStorage::has(public_path($banner->image))) {
+            \App\Helpers\MediaStorage::delete(public_path($banner->image));
         }
         $banner->delete();
 
@@ -369,8 +370,8 @@ class AiReadingAdminController extends Controller
     {
         $flagName = $type === 'face' ? 'faceReadingProfileImage' : 'palmReadingProfileImage';
         $oldPath = DB::table('systemflag')->where('name', $flagName)->value('value');
-        if ($oldPath && File::exists(public_path($oldPath))) {
-            @File::delete(public_path($oldPath));
+        if ($oldPath && \App\Helpers\MediaStorage::has(public_path($oldPath))) {
+            \App\Helpers\MediaStorage::delete(public_path($oldPath));
         }
         DB::table('systemflag')->updateOrInsert(['name' => $flagName], ['value' => '', 'updated_at' => now()]);
 

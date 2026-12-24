@@ -57,6 +57,11 @@ class ProcessAiReadingJob implements ShouldQueue
         ];
 
         try {
+            // The photos may only exist in R2 (new container, or regeneration by an admin)
+            foreach ([$order->face_image, $order->right_hand_image, $order->left_hand_image] as $photo) {
+                \App\Helpers\MediaStorage::ensureLocal($photo);
+            }
+
             // 1. Perform Multimodal Vision AI Analysis
             if ($order->reading_type === 'face') {
                 $facePath = public_path($order->face_image);
@@ -120,6 +125,7 @@ class ProcessAiReadingJob implements ShouldQueue
             ])->setPaper('a4', 'portrait');
 
             $pdf->save($pdfFullPath);
+            \App\Helpers\MediaStorage::persist($pdfFullPath);
 
             $pdfUrl = asset('public/storage/reports/' . $pdfFileName);
             // In case public symlink points to storage/reports

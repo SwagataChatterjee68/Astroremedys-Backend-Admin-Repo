@@ -315,7 +315,7 @@ class CourseController extends Controller
             }
 
             $imageName = 'course_' . time() . rand(100,999) . '.' . $file->getClientOriginalExtension();
-            $file->move($uploadDir, $imageName);
+            \App\Helpers\MediaStorage::move($file, $uploadDir, $imageName);
 
             // store relative path in DB
             $path = 'public/storage/uploads/' . $imageName;
@@ -379,10 +379,10 @@ class CourseController extends Controller
                         // $path = $destinationpath . $imageName;
 
                         // delete old image if exists
-                        if ($course->image && File::exists(public_path($course->image))) {
-                            File::delete(public_path($course->image));
+                        if ($course->image && \App\Helpers\MediaStorage::has(public_path($course->image))) {
+                            \App\Helpers\MediaStorage::delete(public_path($course->image));
                         }
-                            $file->move($destinationpath, $imageName);
+                            \App\Helpers\MediaStorage::move($file, $destinationpath, $imageName);
                             $path = 'public/storage/uploads/' . $imageName;
                     }
                 } else {
@@ -440,8 +440,8 @@ class CourseController extends Controller
 
                 if ($course) {
                     $image = $course->image;
-                    if (file_exists($image)) {
-                        unlink($image);
+                    if (\App\Helpers\MediaStorage::has($image)) {
+                        \App\Helpers\MediaStorage::delete($image);
                     }
                     $course->delete();
                     return redirect()->route('CourseList-list');
@@ -545,7 +545,7 @@ class CourseController extends Controller
         if ($request->hasFile('chapter_images')) {
             foreach ($request->file('chapter_images') as $file) {
                 $name = 'chapter_' . time() . rand(100,999) . '.' . $file->getClientOriginalExtension();
-                $file->move($imageDir, $name);
+                \App\Helpers\MediaStorage::move($file, $imageDir, $name);
 
                 // save relative path
                 $imagePaths[] = 'public/storage/uploads/' . $name;
@@ -564,7 +564,7 @@ class CourseController extends Controller
         if ($request->hasFile('chapter_document')) {
             $file = $request->file('chapter_document');
             $name = 'chapter_doc_' . time() . rand(100,999) . '.' . $file->getClientOriginalExtension();
-            $file->move($docDir, $name);
+            \App\Helpers\MediaStorage::move($file, $docDir, $name);
 
             $document = 'public/storage/uploads/' . $name;
         }
@@ -581,7 +581,7 @@ class CourseController extends Controller
         if ($request->hasFile('chapter_video')) {
             $file = $request->file('chapter_video');
             $name = 'chapter_video_' . time() . rand(100,999) . '.' . $file->getClientOriginalExtension();
-            $file->move($videoDir, $name);
+            \App\Helpers\MediaStorage::move($file, $videoDir, $name);
 
             $video = 'public/storage/uploads/' . $name;
         }
@@ -745,7 +745,7 @@ class CourseController extends Controller
             foreach ($request->file('chapter_images') as $file) {
 
                 $name = 'chapter_' . time() . rand(100,999) . '.' . $file->getClientOriginalExtension();
-                $file->move($imageDir, $name);
+                \App\Helpers\MediaStorage::move($file, $imageDir, $name);
 
                 // store relative path
                 $imagePaths[] = 'public/storage/uploads/' . $name;
@@ -764,13 +764,13 @@ class CourseController extends Controller
         if ($request->hasFile('chapter_document')) {
 
             // delete old doc
-            if ($document && File::exists(public_path($document))) {
-                File::delete(public_path($document));
+            if ($document && \App\Helpers\MediaStorage::has(public_path($document))) {
+                \App\Helpers\MediaStorage::delete(public_path($document));
             }
 
             $file = $request->file('chapter_document');
             $name = 'chapter_doc_' . time() . rand(100,999) . '.' . $file->getClientOriginalExtension();
-            $file->move($docDir, $name);
+            \App\Helpers\MediaStorage::move($file, $docDir, $name);
 
             $document = 'public/storage/uploads/' . $name;
         }
@@ -787,13 +787,13 @@ class CourseController extends Controller
         if ($request->hasFile('chapter_video')) {
 
             // delete old video
-            if ($video && File::exists(public_path($video))) {
-                File::delete(public_path($video));
+            if ($video && \App\Helpers\MediaStorage::has(public_path($video))) {
+                \App\Helpers\MediaStorage::delete(public_path($video));
             }
 
             $file = $request->file('chapter_video');
             $name = 'chapter_video_' . time() . rand(100,999) . '.' . $file->getClientOriginalExtension();
-            $file->move($videoDir, $name);
+            \App\Helpers\MediaStorage::move($file, $videoDir, $name);
 
             $video = 'public/storage/uploads/' . $name;
         }

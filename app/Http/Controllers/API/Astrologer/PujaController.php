@@ -164,8 +164,8 @@ class PujaController extends Controller
                     $existingPuja = Puja::find($request->puja_id);
                     if ($existingPuja && $existingPuja->puja_images) {
                         foreach ($existingPuja->puja_images as $oldImage) {
-                            if (file_exists(public_path($oldImage))) {
-                                unlink(public_path($oldImage));
+                            if (\App\Helpers\MediaStorage::has(public_path($oldImage))) {
+                                \App\Helpers\MediaStorage::delete(public_path($oldImage));
                             }
                         }
                     }
@@ -188,16 +188,13 @@ class PujaController extends Controller
 
                         
 
-                        if (!file_exists($destinationPath)) {
-                            Log::error('Directory does not exist', ['path' => $destinationPath]);
-                            throw new \Exception('Upload directory missing');
-                        }
+                        \Illuminate\Support\Facades\File::ensureDirectoryExists($destinationPath);
 
                         if (!is_writable($destinationPath)) {
                             throw new \Exception('Upload directory not writable');
                         }
 
-                        $path = $file->move($destinationPath, $name);
+                        $path = \App\Helpers\MediaStorage::move($file, $destinationPath, $name);
 
                         if (!$path) {
                             Log::error('File move returned false');
@@ -1140,7 +1137,7 @@ class PujaController extends Controller
                 foreach ($files as $file) {
                     if ($file->isValid()) {
                         $filename = 'proof_' . $order->id . '_' . time() . '_' . Str::random(6) . '.' . $file->getClientOriginalExtension();
-                        $file->move($destinationPath, $filename);
+                        \App\Helpers\MediaStorage::move($file, $destinationPath, $filename);
                         $uploadedPhotos[] = 'public/storage/uploads/puja_proofs/' . $filename;
                     }
                 }
@@ -1154,7 +1151,7 @@ class PujaController extends Controller
                     if (!empty($b64)) {
                         $clean = preg_replace('#^data:image/\w+;base64,#i', '', $b64);
                         $filename = 'proof_' . $order->id . '_' . time() . '_' . Str::random(6) . '.png';
-                        file_put_contents($destinationPath . '/' . $filename, base64_decode($clean));
+                        \App\Helpers\MediaStorage::put($destinationPath . '/' . $filename, base64_decode($clean));
                         $uploadedPhotos[] = 'public/storage/uploads/puja_proofs/' . $filename;
                     }
                 }
@@ -1167,7 +1164,7 @@ class PujaController extends Controller
                 foreach ($vFiles as $vFile) {
                     if ($vFile->isValid()) {
                         $vname = 'proof_vid_' . $order->id . '_' . time() . '_' . Str::random(6) . '.' . $vFile->getClientOriginalExtension();
-                        $vFile->move($destinationPath, $vname);
+                        \App\Helpers\MediaStorage::move($vFile, $destinationPath, $vname);
                         $uploadedVideos[] = 'public/storage/uploads/puja_proofs/' . $vname;
                     }
                 }

@@ -6,6 +6,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.1",
+        "ext-redis": "*",
         "barryvdh/laravel-dompdf": "^2.1",
         "barryvdh/laravel-ide-helper": "2.13.0",
         "google/auth": "*",

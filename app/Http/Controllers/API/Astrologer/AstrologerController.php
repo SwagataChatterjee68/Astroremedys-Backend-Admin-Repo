@@ -422,7 +422,7 @@ class AstrologerController extends Controller
                             continue;
                         }
                         if (!file_exists(public_path($docPath))) {
-                            file_put_contents(public_path($docPath), $binary);
+                            \App\Helpers\MediaStorage::put(public_path($docPath), $binary);
                         }
 
                         $astrologer->$columnName = $docPath;
@@ -443,7 +443,7 @@ class AstrologerController extends Controller
                 }
                 $imageName = 'astrologer_' . $user->id . $time;
                 $path = $destinationpath . $imageName . '.png';
-                file_put_contents($path, base64_decode($req->profileImage));
+                \App\Helpers\MediaStorage::put($path, base64_decode($req->profileImage));
             } else {
                 $path = null;
             }
@@ -1721,7 +1721,7 @@ class AstrologerController extends Controller
                         $imageName = 'astrologer_' . $user->id . '_' . $time . '.png';
                         try {
                             $path = StorageHelper::uploadToActiveStorage(base64_decode($req->profileImage), $imageName, 'profile');
-                            File::delete($user->profileImage);
+                            \App\Helpers\MediaStorage::delete($user->profileImage);
                         } catch (Exception $ex) {
                             return response()->json(['error' => $ex->getMessage(), 'status' => 500], 500);
                         }

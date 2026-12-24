@@ -126,8 +126,8 @@ class HororScopeSignController extends Controller
                 $path = \App\Helpers\StorageHelper::uploadToActiveStorage($imageContent, $imageName, 'horoscope_signs');
 
                 // Delete old image if exists and stored locally
-                if ($hororScopeSign->image && file_exists(public_path($hororScopeSign->image))) {
-                    @unlink(public_path($hororScopeSign->image));
+                if ($hororScopeSign->image && \App\Helpers\MediaStorage::has(public_path($hororScopeSign->image))) {
+                    \App\Helpers\MediaStorage::delete(public_path($hororScopeSign->image));
                 }
             }
 

@@ -403,6 +403,9 @@ class AccountDeletionService
         if (is_string($fullPath) && is_file($fullPath) && str_starts_with(realpath($fullPath) ?: '', realpath(public_path('storage')) ?: public_path('storage'))) {
             @unlink($fullPath);
         }
+        if (\App\Helpers\MediaStorage::key($clean) !== null) {
+            \App\Helpers\MediaStorage::delete($clean);
+        }
     }
 }
 

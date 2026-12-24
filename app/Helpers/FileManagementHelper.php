@@ -70,10 +70,7 @@ class FileManagementHelper
                     }
                 } else {
                     // Local deletion
-                    $localPath = public_path(str_replace('public/', '', $path));
-                    if (File::exists($localPath)) {
-                        File::delete($localPath);
-                    }
+                    MediaStorage::delete($path);
                 }
             } catch (Exception $e) {
                 Log::error("Failed to delete file during rollback: " . $path . " Error: " . $e->getMessage());

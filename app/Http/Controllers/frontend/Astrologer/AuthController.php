@@ -221,7 +221,7 @@ class AuthController extends Controller
                     $path = $destinationpath . $imageName . '.png';
                     $isFile = explode('.', $path);
                     if (!(file_exists($path) && count($isFile) > 1)) {
-                        file_put_contents($path, base64_decode($profileImage));
+                        \App\Helpers\MediaStorage::put($path, base64_decode($profileImage));
                     }
                 }
             } else {
@@ -347,7 +347,7 @@ class AuthController extends Controller
                         $imageName = $columnName . '_' . $request->id . '_' . $time;
                         $docPath = $destinationpath . $imageName . '.png';
                         if (!file_exists($docPath)) {
-                            file_put_contents($docPath, base64_decode($docImage));
+                            \App\Helpers\MediaStorage::put($docPath, base64_decode($docImage));
                         }
                         $astrologer->$columnName = $docPath;
                         if ($columnName === 'aadhar_card_front_page') {

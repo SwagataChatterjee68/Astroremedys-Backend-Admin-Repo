@@ -197,13 +197,15 @@ class AstrologerController extends Controller
 
                     $isFile = explode('.', $path);
                     if (!(file_exists($path) && count($isFile) > 1)) {
-                        file_put_contents($path, base64_decode($profileImage));
+                        \App\Helpers\MediaStorage::put($path, base64_decode($profileImage));
                     }
 
                     if (request('oldProfileImage')) {
                         $oldImagePath = request('oldProfileImage');
-                        if (file_exists($oldImagePath)) {
-                            unlink($oldImagePath);
+                        // The path comes from the form: only delete it when it is this astrologer's current photo
+                        $currentImage = DB::table('astrologers')->where('id', astroauthcheck()['astrologerId'] ?? 0)->value('profileImage');
+                        if ($currentImage && $currentImage === $oldImagePath && \App\Helpers\MediaStorage::has($oldImagePath)) {
+                            \App\Helpers\MediaStorage::delete($oldImagePath);
                         }
                     }
                 }
@@ -319,7 +321,7 @@ class AstrologerController extends Controller
                         $destinationpath = 'public/storage/images/documents/';
                         $imageName = $inputName . '_' . $astrologer->id . $time;
                         $docPath = $destinationpath . $imageName . '.png';
-                        file_put_contents($docPath, base64_decode($docImage));
+                        \App\Helpers\MediaStorage::put($docPath, base64_decode($docImage));
                         $astrologer->$inputName = $docPath;
                         if ($inputName === 'aadhar_card_front_page') {
                             $astrologer->aadhar_card = $docPath;

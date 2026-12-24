@@ -1104,7 +1104,7 @@ public function getKundaliPrice(Request $req)
     // Download PDF
     $pdfContent = file_get_contents($pdfUrl);
 
-    file_put_contents($filePath,$pdfContent);
+    \App\Helpers\MediaStorage::put($filePath,$pdfContent);
 
 
         return $response->response;
@@ -3316,6 +3316,7 @@ public function getKundaliPrice(Request $req)
             $filePath = $folder.'/'.$fileName;
 
             $pdf->save($filePath);
+            \App\Helpers\MediaStorage::persist($filePath);
 
             $url = url('/public/storage/uploads/'.$fileName);
 

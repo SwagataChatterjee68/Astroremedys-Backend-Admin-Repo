@@ -153,8 +153,8 @@ class BannerController extends Controller
                 // Delete old local file if existed
                 if ($banner->bannerImage && Str::contains($banner->bannerImage, 'storage')) {
                     $oldPath = public_path(str_replace('public/', '', $banner->bannerImage));
-                    if (File::exists($oldPath)) {
-                        File::delete($oldPath);
+                    if (\App\Helpers\MediaStorage::has($oldPath)) {
+                        \App\Helpers\MediaStorage::delete($oldPath);
                     }
                 }
 

@@ -82,7 +82,7 @@ class ReportProductController extends Controller
                 }
                 
                 $name = 'report_product_img_' . time() . '_' . rand(100,999) . '.' . $file->getClientOriginalExtension();
-                $file->move($docDir, $name);
+                \App\Helpers\MediaStorage::move($file, $docDir, $name);
                 $imagePath = 'public/storage/uploads/report_products/' . $name;
             }
 
@@ -97,7 +97,7 @@ class ReportProductController extends Controller
                 foreach ($files as $file) {
                     if ($file && $file->isValid()) {
                         $name = 'report_product_' . time() . '_' . rand(100,999) . '.' . $file->getClientOriginalExtension();
-                        $file->move($docDir, $name);
+                        \App\Helpers\MediaStorage::move($file, $docDir, $name);
                         $pdfPaths[] = 'public/storage/uploads/report_products/' . $name;
                     }
                 }
@@ -157,8 +157,8 @@ class ReportProductController extends Controller
 
             if ($request->hasFile('image')) {
                 $oldDiskPath = $this->getDiskPath($imagePath);
-                if ($oldDiskPath && File::exists($oldDiskPath)) {
-                    File::delete($oldDiskPath);
+                if ($oldDiskPath && \App\Helpers\MediaStorage::has($oldDiskPath)) {
+                    \App\Helpers\MediaStorage::delete($oldDiskPath);
                 }
 
                 $file = $request->file('image');
@@ -168,7 +168,7 @@ class ReportProductController extends Controller
                 }
                 
                 $name = 'report_product_img_' . time() . '_' . rand(100,999) . '.' . $file->getClientOriginalExtension();
-                $file->move($docDir, $name);
+                \App\Helpers\MediaStorage::move($file, $docDir, $name);
                 $imagePath = 'public/storage/uploads/report_products/' . $name;
             }
 
@@ -181,8 +181,8 @@ class ReportProductController extends Controller
                 foreach ($existingPdfs as $idx => $p) {
                     if (in_array((string)$idx, $request->remove_existing_pdfs) || in_array((int)$idx, $request->remove_existing_pdfs)) {
                         $diskPath = $this->getDiskPath($p);
-                        if ($diskPath && File::exists($diskPath)) {
-                            File::delete($diskPath);
+                        if ($diskPath && \App\Helpers\MediaStorage::has($diskPath)) {
+                            \App\Helpers\MediaStorage::delete($diskPath);
                         }
                     } else {
                         $remaining[] = $p;
@@ -202,7 +202,7 @@ class ReportProductController extends Controller
                 foreach ($files as $file) {
                     if ($file && $file->isValid()) {
                         $name = 'report_product_' . time() . '_' . rand(100,999) . '.' . $file->getClientOriginalExtension();
-                        $file->move($docDir, $name);
+                        \App\Helpers\MediaStorage::move($file, $docDir, $name);
                         $existingPdfs[] = 'public/storage/uploads/report_products/' . $name;
                     }
                 }
@@ -249,20 +249,20 @@ class ReportProductController extends Controller
                     if ($product->pdf_file_path && is_array($product->pdf_file_path)) {
                         foreach ($product->pdf_file_path as $oldFile) {
                             $diskPath = $this->getDiskPath($oldFile);
-                            if ($diskPath && File::exists($diskPath)) {
-                                File::delete($diskPath);
+                            if ($diskPath && \App\Helpers\MediaStorage::has($diskPath)) {
+                                \App\Helpers\MediaStorage::delete($diskPath);
                             }
                         }
                     } elseif ($product->pdf_file_path && is_string($product->pdf_file_path)) {
                         $diskPath = $this->getDiskPath($product->pdf_file_path);
-                        if ($diskPath && File::exists($diskPath)) {
-                            File::delete($diskPath);
+                        if ($diskPath && \App\Helpers\MediaStorage::has($diskPath)) {
+                            \App\Helpers\MediaStorage::delete($diskPath);
                         }
                     }
                     if ($product->image) {
                         $diskPath = $this->getDiskPath($product->image);
-                        if ($diskPath && File::exists($diskPath)) {
-                            File::delete($diskPath);
+                        if ($diskPath && \App\Helpers\MediaStorage::has($diskPath)) {
+                            \App\Helpers\MediaStorage::delete($diskPath);
                         }
                     }
                     $product->delete();
@@ -287,8 +287,8 @@ class ReportProductController extends Controller
                     if (isset($pdfs[$index])) {
                         $pdfToDelete = $pdfs[$index];
                         $diskPath = $this->getDiskPath($pdfToDelete);
-                        if ($diskPath && File::exists($diskPath)) {
-                            File::delete($diskPath);
+                        if ($diskPath && \App\Helpers\MediaStorage::has($diskPath)) {
+                            \App\Helpers\MediaStorage::delete($diskPath);
                         }
                         unset($pdfs[$index]);
                         $product->pdf_file_path = empty($pdfs) ? null : array_values($pdfs);

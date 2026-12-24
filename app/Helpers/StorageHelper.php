@@ -22,6 +22,13 @@ class StorageHelper
      */
     public static function uploadToActiveStorage($fileContent, $fileName, $type = 'uploads')
     {
+        // R2 (or its local fallback path) keeps the same relative path in the database.
+        if (MediaStorage::enabled()) {
+            $relativePath = "public/storage/{$type}/" . $fileName;
+            MediaStorage::put($relativePath, $fileContent);
+            return $relativePath;
+        }
+
         try {
             // Check for first active storage provider from systemflag
             $activeStorageFlag = DB::table('systemflag')
@@ -138,6 +145,12 @@ class StorageHelper
 
         if (Str::startsWith($path, ['http://', 'https://'])) {
             return $path;
+        }
+
+        // Identity documents have no public URL: return a link that expires.
+        $key = MediaStorage::key($path);
+        if (!$relativeOnly && $key !== null && MediaStorage::isDocument($key)) {
+            return url(\Illuminate\Support\Facades\URL::temporarySignedRoute('media.document', now()->addHour(), ['key' => $key], false));
         }
 
         $clean = ltrim($path, '/');

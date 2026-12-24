@@ -134,12 +134,12 @@ class AuthController extends Controller
                 $path = $destinationPath . $imageName;
 
                 // Delete old profile if exists
-                if ($user->profile && File::exists($user->profile)) {
-                    File::delete($user->profile);
+                if ($user->profile && \App\Helpers\MediaStorage::has($user->profile)) {
+                    \App\Helpers\MediaStorage::delete($user->profile);
                 }
 
                 // Save new profile
-                file_put_contents($path, base64_decode($imageContent));
+                \App\Helpers\MediaStorage::put($path, base64_decode($imageContent));
                 $image = $path;
             } elseif ($user->profile) {
                 $image = $user->profile;

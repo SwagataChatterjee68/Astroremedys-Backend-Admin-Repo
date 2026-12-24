@@ -217,14 +217,14 @@ class AiReadingController extends Controller
                 if ($request->hasFile('right_hand_image')) {
                     $file = $request->file('right_hand_image');
                     $filename = 'palm_right_' . $user->id . '_' . time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-                    $file->move($uploadDir, $filename);
+                    \App\Helpers\MediaStorage::move($file, $uploadDir, $filename);
                     @chmod($uploadDir . '/' . $filename, 0664);
                     $rightHandPath = 'storage/uploads/ai_reading/' . $filename;
                 }
                 if ($request->hasFile('left_hand_image')) {
                     $file = $request->file('left_hand_image');
                     $filename = 'palm_left_' . $user->id . '_' . time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-                    $file->move($uploadDir, $filename);
+                    \App\Helpers\MediaStorage::move($file, $uploadDir, $filename);
                     @chmod($uploadDir . '/' . $filename, 0664);
                     $leftHandPath = 'storage/uploads/ai_reading/' . $filename;
                 }
@@ -232,7 +232,7 @@ class AiReadingController extends Controller
                 if ($request->hasFile('face_image')) {
                     $file = $request->file('face_image');
                     $filename = 'face_' . $user->id . '_' . time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-                    $file->move($uploadDir, $filename);
+                    \App\Helpers\MediaStorage::move($file, $uploadDir, $filename);
                     @chmod($uploadDir . '/' . $filename, 0664);
                     $facePath = 'storage/uploads/ai_reading/' . $filename;
                 }

@@ -146,8 +146,8 @@ class AdsVideoController extends Controller
                 // Delete old file from local if it existed and was stored locally
                 if ($adsVideo->coverImage && Str::contains($adsVideo->coverImage, 'storage')) {
                     $oldPath = public_path(str_replace('public/', '', $adsVideo->coverImage));
-                    if (File::exists($oldPath)) {
-                        File::delete($oldPath);
+                    if (\App\Helpers\MediaStorage::has($oldPath)) {
+                        \App\Helpers\MediaStorage::delete($oldPath);
                     }
                 }
 

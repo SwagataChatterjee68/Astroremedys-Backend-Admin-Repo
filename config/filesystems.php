@@ -15,6 +15,11 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    // Uploads use R2 whenever its credentials are set; R2_ENABLED=false switches back to local disk.
+    'r2_enabled' => env('R2_ENABLED', true),
+    // Optional public domain for a bucket that holds NO personal files. Empty = short-lived signed links.
+    'r2_public_url' => env('R2_PUBLIC_URL'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks
@@ -55,6 +60,22 @@ return [
             'url' => env('APP_URL').'/storage',
             'visibility' => 'public',
             'throw' => false,
+        ],
+
+        // Cloudflare R2: all uploads go here when the R2_* variables are set (see App\Helpers\MediaStorage).
+        // Keep the bucket private: it also holds identity documents and customer reports.
+        'r2' => [
+            'driver' => 's3',
+            'key' => env('R2_ACCESS_KEY_ID'),
+            'secret' => env('R2_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('R2_BUCKET'),
+            'endpoint' => env('R2_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            // R2 does not support the SDK's default extra checksums.
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
+            'throw' => true,
         ],
 
         's3' => [

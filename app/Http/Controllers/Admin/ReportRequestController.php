@@ -187,8 +187,8 @@ class ReportRequestController extends Controller
             if ($id) {
                 $report = UserReport::find($id);
                 if ($report) {
-                    if (!empty($report->reportFile) && file_exists(public_path($report->reportFile))) {
-                        @unlink(public_path($report->reportFile));
+                    if (!empty($report->reportFile) && \App\Helpers\MediaStorage::has(public_path($report->reportFile))) {
+                        \App\Helpers\MediaStorage::delete(public_path($report->reportFile));
                     }
                     $report->delete();
                 }

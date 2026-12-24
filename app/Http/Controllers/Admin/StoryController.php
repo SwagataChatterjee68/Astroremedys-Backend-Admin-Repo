@@ -44,7 +44,7 @@ public function addStory(Request $request)
         if ($request->hasFile('media')) {
             $file = $request->file('media');
             $fileName = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('storage/uploads/'), $fileName);
+            \App\Helpers\MediaStorage::move($file, public_path('storage/uploads/'), $fileName);
 
             $story->media = 'storage/uploads/' . $fileName;
         }
@@ -124,8 +124,8 @@ public function addStory(Request $request)
                     } elseif ($story->mediaType === 'video') {
                         $path = $story->media;
                     }
-                    if (File::exists($path)) {
-                        File::delete($path);
+                    if (\App\Helpers\MediaStorage::has($path)) {
+                        \App\Helpers\MediaStorage::delete($path);
                     }
 
                     $story->delete();

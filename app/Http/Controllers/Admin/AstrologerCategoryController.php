@@ -346,8 +346,8 @@ public function addPujaCategory(Request $req)
                             $destinationpath = 'storage/uploads/';
                             $imageName = 'pujaCategory_' . $request->filed_id;
                             $path = $destinationpath . $imageName . $time . '.png';
-                            File::delete($pujaCategory->image);
-                            file_put_contents($path, base64_decode($image));
+                            \App\Helpers\MediaStorage::delete($pujaCategory->image);
+                            \App\Helpers\MediaStorage::put($path, base64_decode($image));
                         }
                     } else {
                         $path = null;

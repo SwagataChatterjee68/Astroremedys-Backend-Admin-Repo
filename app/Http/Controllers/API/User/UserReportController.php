@@ -838,18 +838,13 @@ class UserReportController extends Controller
                     } else {
                         $destinationpath = 'public/storage/reports/';
                         
-                        // Ensure directory exists
-                        if (!File::isDirectory($destinationpath)) {
-                            File::makeDirectory($destinationpath, 0755, true);
-                        }
-                        
                         $time = Carbon::now()->timestamp;
                         $imageName = 'report_' . $req->id;
                         $path = $destinationpath . $imageName . $time . '.pdf';
                         
                         // Delete old file if exists
-                        if (File::exists($path)) {
-                            File::delete($path);
+                        if (\App\Helpers\MediaStorage::has($path)) {
+                            \App\Helpers\MediaStorage::delete($path);
                         }
                         
                         // Decode and save the PDF
@@ -871,7 +866,7 @@ class UserReportController extends Controller
                             ], 400);
                         }
                         
-                        $saved = File::put($path, $pdfContent);
+                        $saved = \App\Helpers\MediaStorage::put($path, $pdfContent);
                         if (!$saved) {
                             return response()->json([
                                 'error' => 'Failed to save PDF file',

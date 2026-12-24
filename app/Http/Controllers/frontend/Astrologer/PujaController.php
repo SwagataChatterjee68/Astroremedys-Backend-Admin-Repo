@@ -134,9 +134,12 @@ class PujaController extends Controller
                 // Remove images marked for deletion
                 if ($request->has('images_to_delete')) {
                     foreach ($request->images_to_delete as $imageToDelete) {
+                        if (!in_array($imageToDelete, $imagePaths, true)) {
+                            continue; // never delete files that do not belong to this puja
+                        }
                         // Remove from storage
-                        if (file_exists(public_path($imageToDelete))) {
-                            unlink(public_path($imageToDelete));
+                        if (\App\Helpers\MediaStorage::has(public_path($imageToDelete))) {
+                            \App\Helpers\MediaStorage::delete(public_path($imageToDelete));
                         }
                         // Remove from array
                         $imagePaths = array_filter($imagePaths, function($path) use ($imageToDelete) {
@@ -151,7 +154,7 @@ class PujaController extends Controller
             if ($request->hasFile('puja_images')) {
                 foreach ($request->file('puja_images') as $file) {
                     $name = time().rand().'.'.$file->getClientOriginalExtension();
-                    $path = $file->move('public/storage/images/puja_images', $name);
+                    $path = \App\Helpers\MediaStorage::move($file, 'public/storage/images/puja_images', $name);
                     $imagePaths[] = 'public/storage/images/puja_images/'.$name;
                 }
             }

@@ -181,14 +181,14 @@ class AstroAiAdminController extends Controller
 
                 $ext = $file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'png';
                 $fileName = 'astro_ai_avatar_' . time() . '_' . uniqid() . '.' . $ext;
-                $file->move($profileDir, $fileName);
+                \App\Helpers\MediaStorage::move($file, $profileDir, $fileName);
                 @chmod($profileDir . '/' . $fileName, 0664);
 
                 $relPath = 'public/storage/uploads/astro_ai/profiles/' . $fileName;
 
                 // Delete old uploaded image if it was in storage
-                if ($astroAi->image && Str::contains($astroAi->image, 'uploads/astro_ai/profiles') && File::exists(public_path($astroAi->image))) {
-                    @File::delete(public_path($astroAi->image));
+                if ($astroAi->image && Str::contains($astroAi->image, 'uploads/astro_ai/profiles') && \App\Helpers\MediaStorage::has(public_path($astroAi->image))) {
+                    \App\Helpers\MediaStorage::delete(public_path($astroAi->image));
                 }
 
                 $astroAi->image = $relPath;
@@ -220,7 +220,7 @@ class AstroAiAdminController extends Controller
                 $currentOrder++;
                 $ext = $file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'jpg';
                 $fileName = 'astro_ai_banner_' . time() . '_' . uniqid() . '.' . $ext;
-                $file->move($uploadDir, $fileName);
+                \App\Helpers\MediaStorage::move($file, $uploadDir, $fileName);
                 @chmod($uploadDir . '/' . $fileName, 0664);
 
                 $relPath = 'public/storage/uploads/astro_ai/banners/' . $fileName;
@@ -248,8 +248,8 @@ class AstroAiAdminController extends Controller
     public function deleteBanner($id)
     {
         $banner = AstroAiBanner::findOrFail($id);
-        if ($banner->image && File::exists(public_path($banner->image))) {
-            @File::delete(public_path($banner->image));
+        if ($banner->image && \App\Helpers\MediaStorage::has(public_path($banner->image))) {
+            \App\Helpers\MediaStorage::delete(public_path($banner->image));
         }
         $banner->delete();
 
@@ -262,8 +262,8 @@ class AstroAiAdminController extends Controller
     public function deleteProfileImage()
     {
         $astroAi = $this->getAstroAiRecord();
-        if ($astroAi->image && Str::contains($astroAi->image, 'uploads/astro_ai/profiles') && File::exists(public_path($astroAi->image))) {
-            @File::delete(public_path($astroAi->image));
+        if ($astroAi->image && Str::contains($astroAi->image, 'uploads/astro_ai/profiles') && \App\Helpers\MediaStorage::has(public_path($astroAi->image))) {
+            \App\Helpers\MediaStorage::delete(public_path($astroAi->image));
         }
 
         // Reset to default image or empty

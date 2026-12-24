@@ -123,8 +123,17 @@ class AstrologerDocumentController extends Controller
         if (!File::isFile($path)) {
             $path = storage_path('uploads/documents/' . $safeFilename);
         }
-        abort_unless(File::isFile($path), 404);
+        if (File::isFile($path)) {
+            return response()->file($path);
+        }
 
-        return response()->file($path);
+        // Every folder that upload code has used for identity documents
+        foreach (['uploads/documents/', 'documents/', 'images/documents/'] as $folder) {
+            $response = \App\Http\Controllers\MediaController::privateFile($folder . $safeFilename);
+            if ($response) {
+                return $response;
+            }
+        }
+        abort(404);
     }
 }

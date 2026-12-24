@@ -1233,6 +1233,7 @@ class KundaliMatchingController extends Controller
         $fileName = 'kundali_matching_' . ($matchingId ?: $user->id) . '_' . time() . '.pdf';
         $filePath = $folder . '/' . $fileName;
         $pdf->save($filePath);
+        \App\Helpers\MediaStorage::persist($filePath);
         $url = url('/public/storage/uploads/' . $fileName);
 
         try {
@@ -1262,8 +1263,8 @@ class KundaliMatchingController extends Controller
                 return (float) ($debit['wallet_balance'] ?? 0);
             });
         } catch (\RuntimeException $e) {
-            if (File::exists($filePath)) {
-                @unlink($filePath);
+            if (\App\Helpers\MediaStorage::has($filePath)) {
+                \App\Helpers\MediaStorage::delete($filePath);
             }
             return response()->json([
                 'status' => 400,
