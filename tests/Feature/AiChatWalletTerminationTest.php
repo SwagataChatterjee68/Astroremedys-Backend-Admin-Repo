@@ -162,6 +162,31 @@ class AiChatWalletTerminationTest extends TestCase
         $this->app->instance(AiChatService::class, $svc);
     }
 
+    public function test_ai_chat_charge_reaches_the_balance_shown_in_the_app(): void
+    {
+        (require base_path('database/migrations/2026_12_05_214000_create_cashback_wallet_tables.php'))->up();
+        $id = $this->customer->id;
+        DB::table('user_wallets')->where('userId', $id)
+            ->update(['amount' => 69, 'customer_funded_balance' => 64, 'cashback_balance' => 5]);
+
+        $start = Carbon::create(2026, 12, 26, 11, 52, 0);
+        Carbon::setTestNow($start);
+        $session = AiChatBillingService::startSession($id, 41, 10, 360, 69);
+        Carbon::setTestNow($start->copy()->addSeconds(196));
+
+        $end = AiChatBillingService::finalizeAndDeduct($id, 41, 196, $session['session_id']);
+        $this->assertEquals([40, 29], [$end['deduction'], $end['walletAmount']]);
+
+        $shown = \App\Services\WalletBalanceService::getBalances($id);
+        $this->assertSame([29.0, 29.0, 0.0], [$shown['wallet_balance'], $shown['customer_funded_balance'], $shown['cashback_balance']]);
+        $this->assertEquals(40, DB::table('wallet_ledger')->where('user_id', $id)->where('service_type', 'ai_chat')->sum('amount'));
+
+        // Ending the same chat again charges nothing
+        AiChatBillingService::finalizeAndDeduct($id, 41, 196, $session['session_id']);
+        $this->assertEquals(29, DB::table('user_wallets')->where('userId', $id)->value('amount'));
+        Carbon::setTestNow();
+    }
+
     public function test_wallet_affordability_matrix_at_rate_10_per_minute(): void
     {
         $btnCtrl = app(ApiAiAstrologerController::class);

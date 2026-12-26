@@ -29,6 +29,33 @@ class WalletBalanceService
         return round($paise / 100, 2);
     }
 
+    /**
+     * [customer-funded, cashback] in paise for a user_wallets row; they always add up to `amount`.
+     *
+     * Many flows (admin recharge, refunds, bookings, ...) change only `amount`. It is therefore the
+     * real balance, and a difference is settled here: money taken out came from cashback first,
+     * money added is customer-funded. Writers below store the corrected parts.
+     */
+    public static function bucketsInPaise(object $wallet): array
+    {
+        $cust = self::toPaise((float) ($wallet->customer_funded_balance ?? 0));
+        $cb = self::toPaise((float) ($wallet->cashback_balance ?? 0));
+        if (!isset($wallet->amount)) {
+            return [$cust, $cb];
+        }
+
+        $difference = self::toPaise((float) $wallet->amount) - ($cust + $cb);
+        if ($difference > 0) {
+            $cust += $difference;
+        } elseif ($difference < 0) {
+            $fromCashback = min($cb, -$difference);
+            $cb -= $fromCashback;
+            $cust -= -$difference - $fromCashback;
+        }
+
+        return [$cust, $cb];
+    }
+
     public static function getBalances(int $userId): array
     {
         $wallet = DB::table('user_wallets')->where('userId', $userId)->first();
@@ -51,13 +78,10 @@ class WalletBalanceService
             ];
         }
 
-        $cust = round((float) ($wallet->customer_funded_balance ?? 0), 2);
-        $cb = round((float) ($wallet->cashback_balance ?? 0), 2);
+        [$custPaise, $cbPaise] = self::bucketsInPaise($wallet);
+        $cust = self::toRupees($custPaise);
+        $cb = self::toRupees($cbPaise);
         $rec = round((float) ($wallet->pending_cashback_recovery ?? 0), 2);
-
-        if ($cust == 0.0 && $cb == 0.0 && $total > 0.0) {
-            $cust = $total;
-        }
 
         return [
             'wallet_balance' => round($cust + $cb, 2),
@@ -100,12 +124,8 @@ class WalletBalanceService
 
             $split = self::hasSplitColumns();
             $totalPaise = self::toPaise((float) ($wallet->amount ?? 0));
-            $custPaise = $split ? self::toPaise((float) ($wallet->customer_funded_balance ?? 0)) : $totalPaise;
-            $cbPaise = $split ? self::toPaise((float) ($wallet->cashback_balance ?? 0)) : 0;
+            [$custPaise, $cbPaise] = $split ? self::bucketsInPaise($wallet) : [$totalPaise, 0];
 
-            if ($split && $custPaise === 0 && $cbPaise === 0 && $totalPaise > 0) {
-                $custPaise = $totalPaise;
-            }
             $effectiveTotalPaise = $split ? ($custPaise + $cbPaise) : $totalPaise;
 
             if ($effectiveTotalPaise < $debitPaise) {
@@ -239,13 +259,9 @@ class WalletBalanceService
             }
 
             $totalPaise = self::toPaise((float) ($wallet->amount ?? 0));
-            $custPaise = $split ? self::toPaise((float) ($wallet->customer_funded_balance ?? 0)) : $totalPaise;
-            $cbPaise = $split ? self::toPaise((float) ($wallet->cashback_balance ?? 0)) : 0;
+            [$custPaise, $cbPaise] = $split ? self::bucketsInPaise($wallet) : [$totalPaise, 0];
             $recoveryPaise = $split ? self::toPaise((float) ($wallet->pending_cashback_recovery ?? 0)) : 0;
 
-            if ($split && $custPaise === 0 && $cbPaise === 0 && $totalPaise > 0) {
-                $custPaise = $totalPaise;
-            }
             $beforeTotalPaise = $split ? ($custPaise + $cbPaise) : $totalPaise;
 
             $recoveredPaise = 0;
@@ -323,13 +339,9 @@ class WalletBalanceService
 
             $split = self::hasSplitColumns();
             $totalPaise = self::toPaise((float) ($wallet->amount ?? 0));
-            $custPaise = $split ? self::toPaise((float) ($wallet->customer_funded_balance ?? 0)) : $totalPaise;
-            $cbPaise = $split ? self::toPaise((float) ($wallet->cashback_balance ?? 0)) : 0;
+            [$custPaise, $cbPaise] = $split ? self::bucketsInPaise($wallet) : [$totalPaise, 0];
             $recoveryPaise = $split ? self::toPaise((float) ($wallet->pending_cashback_recovery ?? 0)) : 0;
 
-            if ($split && $custPaise === 0 && $cbPaise === 0 && $totalPaise > 0) {
-                $custPaise = $totalPaise;
-            }
             $beforeTotalPaise = $custPaise + $cbPaise;
 
             $deductedPaise = min($cbPaise, $reversalPaise);
@@ -340,6 +352,7 @@ class WalletBalanceService
 
             $update = ['amount' => self::toRupees($newTotalPaise), 'modifiedBy' => $userId];
             if ($split) {
+                $update['customer_funded_balance'] = self::toRupees($custPaise);
                 $update['cashback_balance'] = self::toRupees($newCbPaise);
                 $update['pending_cashback_recovery'] = self::toRupees($newRecoveryPaise);
             }

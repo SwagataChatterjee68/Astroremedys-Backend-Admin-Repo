@@ -184,13 +184,8 @@ class CallBillingService
         $walletRow = DB::table('user_wallets')->where('userId', $callData->userId)->lockForUpdate()->first();
         $splitCols = WalletBalanceService::hasSplitColumns();
         $walletNow = $walletRow
-            ? ($splitCols
-                ? (float) ($walletRow->customer_funded_balance ?? 0) + (float) ($walletRow->cashback_balance ?? 0)
-                : (float) ($walletRow->amount ?? 0))
+            ? WalletBalanceService::toRupees(array_sum(WalletBalanceService::bucketsInPaise($walletRow)))
             : 0.0;
-        if ($splitCols && $walletRow && (float) ($walletRow->customer_funded_balance ?? 0) == 0.0 && (float) ($walletRow->cashback_balance ?? 0) == 0.0 && (float) ($walletRow->amount ?? 0) > 0) {
-            $walletNow = (float) $walletRow->amount;
-        }
 
         if ($walletNow + 0.00001 < $rate) {
             return ['billed' => false, 'duplicate' => false, 'insufficient' => true, 'amount' => 0.0, 'astrologer_amount' => 0.0, 'admin_amount' => 0.0];

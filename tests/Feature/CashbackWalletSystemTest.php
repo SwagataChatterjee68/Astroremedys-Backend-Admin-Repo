@@ -112,6 +112,46 @@ class CashbackWalletSystemTest extends TestCase
         }
     }
 
+    public function test_balance_follows_the_total_when_a_flow_changed_only_the_total(): void
+    {
+        $id = $this->customer->id;
+        $set = fn ($amount, $cust, $cb) => DB::table('user_wallets')->where('userId', $id)->update([
+            'amount' => $amount, 'customer_funded_balance' => $cust, 'cashback_balance' => $cb,
+        ]);
+        $parts = function () use ($id) {
+            $b = WalletBalanceService::getBalances($id);
+
+            return [$b['wallet_balance'], $b['customer_funded_balance'], $b['cashback_balance']];
+        };
+
+        $set(29, 69, 0); // 40 spent
+        $this->assertSame([29.0, 29.0, 0.0], $parts());
+        $set(29, 50, 19); // 40 spent: cashback goes first
+        $this->assertSame([29.0, 29.0, 0.0], $parts());
+        $set(60, 50, 50);
+        $this->assertSame([60.0, 50.0, 10.0], $parts());
+        $set(0, 50, 19);
+        $this->assertSame([0.0, 0.0, 0.0], $parts());
+        $set(120, 50, 20); // 50 recharged or refunded
+        $this->assertSame([120.0, 100.0, 20.0], $parts());
+
+        // The next payment must not bring spent money back, and stores the corrected parts
+        $set(29, 69, 0);
+        $this->assertFalse(WalletBalanceService::debitCashbackFirst($id, 30, 'puja')['ok']);
+        $this->assertTrue(WalletBalanceService::debitCashbackFirst($id, 9, 'puja')['ok']);
+        $row = DB::table('user_wallets')->where('userId', $id)->first();
+        $this->assertEquals([20, 20, 0], [$row->amount, $row->customer_funded_balance, $row->cashback_balance]);
+
+        $set(29, 69, 0);
+        WalletBalanceService::credit($id, 5, 'cashback', 'cashback_credit', 'puja', 1, 'Cashback', 'cb-1');
+        $this->assertSame([34.0, 29.0, 5.0], $parts());
+
+        $set(34, 74, 5);
+        WalletBalanceService::debitCashbackWithRecovery($id, 5, 'puja', 1, 'Reversal', 'rev-1');
+        $row = DB::table('user_wallets')->where('userId', $id)->first();
+        $this->assertEquals($row->amount, $row->customer_funded_balance + $row->cashback_balance);
+    }
+
     public function test_cashback_first_spending_priority_insufficient_and_idempotency(): void
     {
         WalletBalanceService::credit($this->customer->id, 200.00, 'cashback', 'cashback_credit', 'recharge', 1, 'Recharge CB', 'rcb:1');

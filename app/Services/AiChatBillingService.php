@@ -580,14 +580,34 @@ class AiChatBillingService
                 return ['wallet_missing' => true];
             }
 
+            // Another request may have ended and billed this chat while we waited for the wallet.
+            if ($hasSessionsTable && $resolvedSessionId) {
+                $sessionRow = AiChatSession::where('session_id', $resolvedSessionId)
+                    ->where('user_id', $userId)
+                    ->lockForUpdate()
+                    ->first();
+                if ($sessionRow && ($sessionRow->is_read_only || $sessionRow->status !== 'active')) {
+                    return ['already_billed' => true];
+                }
+            }
+
             $currentBalance = max(0.0, (float) $wallet->amount);
             $actualDeduction = min($currentBalance, $requestedDeduction);
-            $newBalance = max(0.0, round($currentBalance - $actualDeduction, 2));
-
-            DB::table('user_wallets')->where('id', $wallet->id)->update([
-                'amount' => $newBalance,
-                'modifiedBy' => $userId,
-            ]);
+            $newBalance = round($currentBalance, 2);
+            if ($actualDeduction > 0) {
+                $debit = WalletBalanceService::debitCashbackFirst(
+                    $userId,
+                    $actualDeduction,
+                    'ai_chat',
+                    $astrologerId,
+                    'Astro AI Chat (' . (int) ceil($seconds / 60) . ' min)',
+                    $resolvedSessionId ? 'ai_chat:' . $resolvedSessionId : null
+                );
+                if (empty($debit['ok'])) {
+                    throw new \RuntimeException('AI chat could not be charged.');
+                }
+                $newBalance = $debit['wallet_balance'];
+            }
 
             $now = Carbon::now();
             $historyData = [
@@ -660,6 +680,10 @@ class AiChatBillingService
 
         if (!empty($result['wallet_missing'])) {
             return $result;
+        }
+        if (!empty($result['already_billed'])) {
+            // The session row is closed now, so this returns the recorded result.
+            return self::finalizeAndDeduct($userId, $astrologerId, $actualDurationSeconds, $resolvedSessionId, $chatMin, $terminationReason);
         }
 
         if ($resolvedSessionId && !empty($result['history'])) {
