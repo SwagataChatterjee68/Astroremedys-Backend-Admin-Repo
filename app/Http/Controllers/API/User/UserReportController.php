@@ -70,8 +70,15 @@ class UserReportController extends Controller
                 ? Astrologer::where('id', '=', $req->astrologerId)->first()
                 : null;
 
+            // The Kundli / Match Making reports sold in the app are report plans, priced in INR by the admin.
+            $plan = !$astrologer && !empty($req->reportType)
+                ? \App\Models\ReportPlan::where('id', $req->reportType)->where('isActive', 1)->where('isDelete', 0)->first()
+                : null;
+
             $reportRate = 0.0;
-            if ($astrologer) {
+            if ($plan) {
+                $reportRate = (float) $plan->price;
+            } elseif ($astrologer) {
                 $reportRate = (float) ($astrologer->reportRate ?? 0);
             } else {
                 // No astrologer assigned: resolve authoritative rate from server configuration/report_types only (never client-supplied)
@@ -92,7 +99,7 @@ class UserReportController extends Controller
                 }
             }
 
-            $finalReportRate = $user_country ? $reportRate : convertusdtoinr($reportRate);
+            $finalReportRate = ($user_country || $plan) ? $reportRate : convertusdtoinr($reportRate);
 
             // Handle quantity (default 1); never allow client-supplied amount/rate to override server pricing
             $quantity = max(1, (int) ($req->quantity ?? 1));
@@ -122,6 +129,7 @@ class UserReportController extends Controller
                 'partnerBirthTime' => $req->partnerBirthTime ?? null,
                 'partnerBirthPlace' => $req->partnerBirthPlace ?? null,
                 'comments' => $req->comments,
+                'reportFile' => $plan?->pdf_file ?: null,
                 'createdBy' => $id,
                 'modifiedBy' => $id,
                 'reportType' => $req->reportType,
@@ -133,6 +141,13 @@ class UserReportController extends Controller
                 'updated_at' => Carbon::now(),
             ]);
 
+            // Without a valid payment there must be no report request.
+            $reject = function (string $message) use ($userReport) {
+                $userReport->delete();
+
+                return response()->json(['error' => true, 'message' => $message, 'status' => 400], 400);
+            };
+
             if ($totalCharge > 0) {
                 // Payment Method Handling (Default to 'wallet')
                 $paymentMethod = $req->paymentMethod ?? 'wallet';
@@ -140,11 +155,13 @@ class UserReportController extends Controller
                 if ($paymentMethod === 'razorpay') {
                     // Verify Razorpay Payment
                     if (empty($req->razorpay_payment_id)) {
-                        return response()->json([
-                            'error' => true,
-                            'message' => 'razorpay_payment_id is required when using razorpay payment method',
-                            'status' => 400,
-                        ], 400);
+                        return $reject('razorpay_payment_id is required when using razorpay payment method');
+                    }
+
+                    // One payment buys one order.
+                    $razorpayPaymentId = (string) $req->razorpay_payment_id;
+                    if (DB::table('payment')->where('paymentReference', $razorpayPaymentId)->exists()) {
+                        return $reject('This payment was already used for a report.');
                     }
 
                     try {
@@ -172,29 +189,33 @@ class UserReportController extends Controller
                         
                         // Check if payment is successful/captured
                         if ($payment->status !== 'captured' && $payment->status !== 'authorized') {
-                             return response()->json([
-                                'error' => true,
-                                'message' => 'Razorpay payment is not successful.',
-                                'status' => 400,
-                            ], 400);
+                             return $reject('Razorpay payment is not successful.');
                         }
                         
                         // Check amount (Razorpay uses paise, so divide by 100)
                         $paidAmount = $payment->amount / 100;
-                        if ((float)$paidAmount < $finalReportRate) {
-                             return response()->json([
-                                'error' => true,
-                                'message' => 'Paid amount is less than the report rate.',
-                                'status' => 400,
-                            ], 400);
+                        if (round((float) $paidAmount, 2) < $totalCharge) {
+                             return $reject('Paid amount is less than the report rate.');
                         }
 
+                        DB::table('payment')->insert([
+                            'paymentMode' => 'RazorPay',
+                            'payment_for' => 'report',
+                            'paymentReference' => $razorpayPaymentId,
+                            'inr_usd_conversion_rate' => $inr_usd_conv_rate,
+                            'amount' => $paidAmount,
+                            'userId' => $id,
+                            'paymentStatus' => 'success',
+                            'cashback_amount' => 0,
+                            'payment_order_info' => json_encode(['user_report_id' => $userReport->id, 'title' => $req->comments]),
+                            'created_at' => Carbon::now(),
+                            'updated_at' => Carbon::now(),
+                            'createdBy' => $id,
+                            'modifiedBy' => $id,
+                        ]);
+
                     } catch (\Exception $e) {
-                         return response()->json([
-                            'error' => true,
-                            'message' => 'Razorpay verification failed: ' . $e->getMessage(),
-                            'status' => 400,
-                        ], 400);
+                         return $reject('Razorpay verification failed: ' . $e->getMessage());
                     }
 
                 } else {
@@ -208,12 +229,7 @@ class UserReportController extends Controller
                         'report:' . $userReport->id
                     );
                     if (empty($debitRes['ok'])) {
-                        $userReport->delete();
-                        return response()->json([
-                            'error' => true,
-                            'message' => 'Insufficient wallet balance.',
-                            'status' => 400,
-                        ], 400);
+                        return $reject('Insufficient wallet balance.');
                     }
                 }
 
