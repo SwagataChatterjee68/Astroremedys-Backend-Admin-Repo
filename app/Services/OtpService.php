@@ -80,10 +80,11 @@ class OtpService
     }
 
     /**
-     * Send the OTP by Fast2SMS (DLT route, same payload as before).
+     * Send the OTP by Fast2SMS (DLT route). App logins use that app's autofill template when one is
+     * configured (config otp.sms_autofill); everything else uses the normal OTP template.
      * @return array{ok: bool, reason: ?string, error: ?string, data: mixed}
      */
-    public static function sendSms(string $number, string $otp): array
+    public static function sendSms(string $number, string $otp, ?string $purpose = null): array
     {
         if (self::isTestAccount($number)) {
             return ['ok' => true, 'reason' => null, 'error' => null, 'data' => ['return' => true, 'test_account' => true]];
@@ -95,6 +96,16 @@ class OtpService
             return ['ok' => false, 'reason' => 'config', 'error' => null, 'data' => null];
         }
 
+        $variables = $otp . '|';
+        $app = ['customer_login' => 'customer', 'astrologer_login' => 'astrologer', 'astrologer_register' => 'astrologer'][$purpose] ?? null;
+        $autofill = $app ? config('otp.sms_autofill.' . $app) : null;
+        if (!empty($autofill['template'])) {
+            $templateId = $autofill['template'];
+            if (!empty($autofill['hash'])) {
+                $variables .= $autofill['hash'] . '|';
+            }
+        }
+
         try {
             $response = Http::timeout(30)
                 ->withHeaders(['authorization' => $apiKey])
@@ -103,7 +114,7 @@ class OtpService
                     'route' => 'dlt',
                     'sender_id' => 'ASTREM',
                     'message' => $templateId,
-                    'variables_values' => $otp . '|',
+                    'variables_values' => $variables,
                     'flash' => 0,
                     'numbers' => $number,
                 ]);
@@ -124,6 +135,22 @@ class OtpService
             ]);
         }
         return ['ok' => $ok, 'reason' => $ok ? null : 'gateway', 'error' => null, 'data' => $data];
+    }
+
+    /**
+     * May the API reply contain the OTP? Never for a login the server verifies itself: the reply would
+     * hand the code to whoever typed the number. (Test accounts use a fixed, known OTP.)
+     */
+    public static function mayReturnOtp(?string $phone, array $purposes): bool
+    {
+        if (!config('otp.return_in_response', true)) {
+            return false;
+        }
+        $serverVerified = array_filter([
+            config('otp.customer_verify_mode', 'shadow') === 'enforce' ? 'customer_login' : null,
+            config('otp.astro_login_require_otp', false) ? 'astrologer_login' : null,
+        ]);
+        return self::isTestAccount($phone) || !array_intersect($purposes, $serverVerified);
     }
 
     public static function record(?string $phone, string $otp, string $purpose): void

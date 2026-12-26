@@ -2512,7 +2512,7 @@ class AstrologerController extends Controller
                     return $this->signupError(429, 'OTP_SEND_LIMIT', $limitMessage);
                 }
 
-                $sms = \App\Services\OtpService::sendSms($req->contactNo, $otp);
+                $sms = \App\Services\OtpService::sendSms($req->contactNo, $otp, $otpPurpose);
                 if ($otpFailure = $this->otpSendFailure($sms)) {
                     return $otpFailure;
                 }
@@ -2534,7 +2534,7 @@ class AstrologerController extends Controller
                 'message' => 'Contact Number is Not Registered',
                 'mobile' => $req->contactNo,
             ];
-            if (config('otp.return_in_response', true)) {
+            if (\App\Services\OtpService::mayReturnOtp($req->contactNo, [$otpPurposeHint])) {
                 // Phase 2A compatibility only (Astrologer app compares on device); removed in Phase 2C.
                 $payload['otp'] = !empty($req->fromWeb) ? base64_encode($otp) : $otp;
             }
@@ -4560,7 +4560,7 @@ class AstrologerController extends Controller
                 return $this->signupError(429, 'OTP_SEND_LIMIT', $limitMessage);
             }
 
-            $sms = \App\Services\OtpService::sendSms($mobile, $mobileOtp);
+            $sms = \App\Services\OtpService::sendSms($mobile, $mobileOtp, count($purposes) === 1 ? $purposes[0] : null);
             if ($sms['reason'] === 'config') {
                 return $this->otpSendFailure($sms);
             }
@@ -4576,7 +4576,7 @@ class AstrologerController extends Controller
                     'message' => 'OTP resend successfully!',
                     'status' => 200,
                 ];
-                if (config('otp.return_in_response', true)) {
+                if (\App\Services\OtpService::mayReturnOtp($mobile, $purposes)) {
                     $payload['mobile_otp'] = $mobileOtp; // Phase 2A compatibility only
                 }
                 return response()->json($payload, 200);

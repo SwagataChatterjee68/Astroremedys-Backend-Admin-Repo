@@ -1686,7 +1686,7 @@ return response()->json($data, 200);
 
             // ── Generate and send OTP (predefined test OTP for fixed test number; random otherwise) ──
             $otp = \App\Services\OtpService::generate($mobile, 'customer_login');
-            $sms = \App\Services\OtpService::sendSms($mobile, $otp);
+            $sms = \App\Services\OtpService::sendSms($mobile, $otp, 'customer_login');
 
             if ($sms['reason'] === 'config') {
                 return response()->json([
@@ -1722,7 +1722,7 @@ return response()->json($data, 200);
                 'status'  => 200,
                 'message' => 'OTP sent successfully',
             ];
-            if (config('otp.return_in_response', true)) {
+            if (\App\Services\OtpService::mayReturnOtp($mobile, ['customer_login'])) {
                 $payload['otp'] = $otp; // Phase 2A compatibility only; removed in Phase 2C
             }
             return response()->json($payload, 200);

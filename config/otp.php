@@ -40,6 +40,20 @@ return [
         'per_day' => 10,
     ],
 
+    // Android OTP autofill: the SMS must end with the app's 11-character hash (case-sensitive).
+    // template = Fast2SMS message id of a DLT-approved text for that app; empty = normal OTP SMS.
+    // hash     = sent as the template's 2nd variable; leave empty if the hash is fixed text in the template.
+    'sms_autofill' => [
+        'customer' => [
+            'template' => env('OTP_SMS_TEMPLATE_CUSTOMER'),
+            'hash' => env('OTP_SMS_HASH_CUSTOMER'),
+        ],
+        'astrologer' => [
+            'template' => env('OTP_SMS_TEMPLATE_ASTROLOGER'),
+            'hash' => env('OTP_SMS_HASH_ASTROLOGER'),
+        ],
+    ],
+
     // Purposes an OTP can be issued for; an OTP only verifies for the purpose it was sent for.
     'purposes' => ['customer_login', 'astrologer_login', 'astrologer_register', 'web_login', 'web_signup', 'public_account_deletion'],
 
