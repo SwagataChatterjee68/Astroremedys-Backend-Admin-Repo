@@ -1180,6 +1180,48 @@ class KundaliMatchingController extends Controller
     /**
      * Generate and download the paid Kundli Matching PDF (Rs 99 + 18% GST = Rs 116.82).
      */
+    /** Every matching report PDF the logged-in customer has paid for, newest first. */
+    public function myMatchingPdfs(Request $req)
+    {
+        $user = resolveUserAndToken($req)['user'] ?? null;
+        if (!$user) {
+            return response()->json(['message' => 'Unauthenticated', 'status' => 401], 401);
+        }
+
+        $payments = DB::table('wallet_ledger')
+            ->where('user_id', $user->id)
+            ->where('service_type', 'kundali_matching_pdf')
+            ->where('direction', 'debit')
+            ->orderByDesc('id')
+            ->get(['transaction_ref', 'reference_id', 'description', 'created_at']);
+        // reference_id comes from the app: only use names of the customer's own matchings.
+        $matchings = KundaliMatching::query()
+            ->whereIn('id', $payments->pluck('reference_id')->filter()->unique())
+            ->where('createdBy', $user->id)
+            ->get(['id', 'boyName', 'girlName'])
+            ->keyBy('id');
+
+        $pdfs = [];
+        foreach ($payments as $payment) {
+            // Payments made before the file name was part of the reference cannot be matched to a file.
+            if (!preg_match('/^kundali_matching_pdf_([0-9a-f]{40}):(?:cb|cust)$/', (string) $payment->transaction_ref, $ref)
+                || isset($pdfs[$ref[1]]) // one purchase paid partly with cashback has two rows
+            ) {
+                continue;
+            }
+            $matching = $matchings[$payment->reference_id] ?? null;
+
+            $pdfs[$ref[1]] = [
+                'name' => $matching ? implode(' & ', array_filter([$matching->boyName, $matching->girlName])) : null,
+                'language' => str_contains((string) $payment->description, '(HI)') ? 'hi' : 'en',
+                'pdf_url' => url('/public/storage/uploads/kundali_matching_' . $ref[1] . '.pdf'),
+                'purchased_at' => $payment->created_at ? Carbon::parse($payment->created_at)->toIso8601String() : null,
+            ];
+        }
+
+        return response()->json(['status' => 200, 'recordList' => array_values($pdfs)]);
+    }
+
     public function generateMatchingPdf(Request $req)
     {
         $auth = resolveUserAndToken($req);
@@ -1230,21 +1272,23 @@ class KundaliMatchingController extends Controller
             File::makeDirectory($folder, 0775, true);
         }
 
-        $fileName = 'kundali_matching_' . ($matchingId ?: $user->id) . '_' . time() . '.pdf';
+        // The payment reference carries the same key, so the customer's paid reports can be listed.
+        $reportKey = bin2hex(random_bytes(20));
+        $fileName = 'kundali_matching_' . $reportKey . '.pdf';
         $filePath = $folder . '/' . $fileName;
         $pdf->save($filePath);
         \App\Helpers\MediaStorage::persist($filePath);
         $url = url('/public/storage/uploads/' . $fileName);
 
         try {
-            $newWalletBalance = DB::transaction(function () use ($user, $totalPayable, $matchingId, $language) {
+            $newWalletBalance = DB::transaction(function () use ($user, $totalPayable, $matchingId, $language, $reportKey) {
                 $debit = WalletBalanceService::debitCashbackFirst(
                     (int) $user->id,
                     $totalPayable,
                     'kundali_matching_pdf',
                     $matchingId ?: null,
                     'Kundli Matching Report PDF (' . strtoupper($language) . ')',
-                    'kundali_matching_pdf_' . ($matchingId ?: $user->id) . '_' . uniqid('', true)
+                    'kundali_matching_pdf_' . $reportKey
                 );
 
                 if (empty($debit['ok'])) {
