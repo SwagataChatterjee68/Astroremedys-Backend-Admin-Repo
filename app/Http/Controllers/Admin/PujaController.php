@@ -28,6 +28,12 @@ define('LOGINPATH', '/admin/login');
 
 class PujaController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware(\App\Http\Middleware\EnsureAdminPanelLogin::class)
+            ->only(['PujaOrderupdate', 'confirmOrder', 'rescheduleOrder', 'cancelOrder', 'getOrderDetails']);
+    }
+
 
     public $limit = 15;
     public $paginationStart;

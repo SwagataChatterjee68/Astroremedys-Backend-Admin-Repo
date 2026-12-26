@@ -197,10 +197,6 @@ class ConsultationBookingController extends Controller
     // Reserve slot for concurrency protection
     public function reserveAppointmentSlot(Request $request)
     {
-        if (!$this->resolveAuthenticatedActor($request)['user']
-            && ($denied = $this->consultGuard('reserveAppointmentSlot', 'no token', 401))) {
-            return $denied;
-        }
         if ($request->has('astrologerId') && !$request->has('astrologer_id')) {
             $request->merge(['astrologer_id' => $request->astrologerId]);
         }
@@ -328,8 +324,8 @@ class ConsultationBookingController extends Controller
             $authUser = $authResult['user'] ?? null;
         }
 
-        // Support backward compatibility if user_id is passed, but enforce auth when token present
-        $userId = $authUser ? $authUser->id : $request->user_id;
+        // Never trust a user_id sent by the client: it would open another customer's wallet.
+        $userId = $authUser?->id;
 
         if (!$userId) {
             return response()->json([
@@ -408,7 +404,11 @@ class ConsultationBookingController extends Controller
 
         $serviceTypeId = $request->reiki_service_id ?? $request->astrologer_type_id ?? $request->consultation_service_id ?? $request->service_id ?? $request->serviceId;
 
-        if (!$isReiki && !empty($serviceTypeId) && \App\Models\ReikiService::where('id', $serviceTypeId)->exists()) {
+        // Consultation and Reiki services can share a number: only guess Reiki when this astrologer
+        // does not sell a consultation with it, otherwise the wrong price is charged.
+        if (!$isReiki && !empty($serviceTypeId) && \App\Models\ReikiService::where('id', $serviceTypeId)->exists()
+            && !AstrologerConsultationService::where('astrologer_id', $astrologerId)
+                ->where('consultation_service_id', $serviceTypeId)->where('is_active', 1)->exists()) {
             $isReiki = 1;
         }
 
@@ -614,10 +614,39 @@ class ConsultationBookingController extends Controller
         // 7. Atomic Concurrency Lock and Payment Processing
         $lockKey = "slot_book_{$astrologerId}_{$request->booking_date}_" . $slotStart->format('Hi');
 
-        DB::beginTransaction();
         $lockAcquired = false;
+        $paymentLockKey = null;
+        $paidOnline = 0.0;
 
         try {
+            // Online payment: ask Razorpay before anything is booked. The lock keeps one payment
+            // from paying two bookings sent at the same moment.
+            $onlinePaymentId = (string) ($request->razorpay_payment_id ?? $request->payment_id ?? $request->razorpayPaymentId ?? $request->transaction_id ?? '');
+            if ($request->payment_method !== 'wallet' && $finalPrice > 0 && $onlinePaymentId !== '') {
+                $paymentLockKey = \App\Services\OnlinePaymentService::lockKey($onlinePaymentId);
+                $paymentLock = DB::select('SELECT GET_LOCK(?, 5) as acquired', [$paymentLockKey]);
+                if ((int) ($paymentLock[0]->acquired ?? 0) !== 1) {
+                    $paymentLockKey = null;
+                    $releasePromo();
+                    return response()->json([
+                        'status' => 409,
+                        'message' => 'Payment verification is already in progress. Please retry shortly.'
+                    ], 409);
+                }
+
+                $paymentCheck = \App\Services\OnlinePaymentService::verify($promoServiceType, $onlinePaymentId);
+                if ($paymentCheck['ok'] && $finalPrice - $paymentCheck['paid'] > 1) { // up to Rs 1 is rounding
+                    \Illuminate\Support\Facades\Log::warning(ucfirst($promoServiceType) . ' payment refused', ['payment_id' => $onlinePaymentId, 'reason' => 'underpaid', 'paid' => $paymentCheck['paid'], 'price' => $finalPrice]);
+                    $paymentCheck = ['ok' => false, 'message' => "The paid amount is less than the price. If money was deducted, please contact support with payment ID {$onlinePaymentId}."];
+                }
+                if (!$paymentCheck['ok']) {
+                    $releasePromo();
+                    return response()->json(['status' => 400, 'message' => $paymentCheck['message']], 400);
+                }
+                $paidOnline = $paymentCheck['paid'];
+            }
+
+            DB::beginTransaction();
             $lockRes = DB::select("SELECT GET_LOCK(?, 5) as acquired", [$lockKey]);
             $lockAcquired = !empty($lockRes) && $lockRes[0]->acquired == 1;
 
@@ -767,6 +796,9 @@ class ConsultationBookingController extends Controller
                 $bookingAttrs['discount_amount'] = $couponDiscount;
             }
             $booking = ConsultationBooking::create($bookingAttrs);
+            if ($paidOnline > 0) {
+                \App\Services\OnlinePaymentService::record($promoServiceType, (int) $userId, $onlinePaymentId, $paidOnline, (int) $booking->id);
+            }
 
             // Single-use token enforcement: mark reservation as 'booked'
             if ($reservationToken) {
@@ -824,9 +856,9 @@ class ConsultationBookingController extends Controller
                 'message' => 'Failed to book appointment: ' . $e->getMessage()
             ], 500);
         } finally {
-            if ($lockAcquired) {
+            foreach (array_filter([$lockAcquired ? $lockKey : null, $paymentLockKey]) as $heldLock) {
                 try {
-                    DB::select("SELECT RELEASE_LOCK(?)", [$lockKey]);
+                    DB::select("SELECT RELEASE_LOCK(?)", [$heldLock]);
                 } catch (\Exception $e) {}
             }
         }
@@ -1002,19 +1034,17 @@ class ConsultationBookingController extends Controller
     }
 
     /**
-     * Security switch (config consultation.require_auth / CONSULT_REQUIRE_AUTH).
-     * Off: logs what would be refused and returns null (current app builds keep working).
-     * On: returns the error response (401 unauthenticated, 404 not a party to the booking).
+     * Refuse a request about somebody else's appointment
+     * (401 unauthenticated, 404 not a party to the booking).
      */
-    private function consultGuard(string $endpoint, string $reason, int $http): ?\Illuminate\Http\JsonResponse
+    private function consultGuard(string $endpoint, string $reason, int $http): \Illuminate\Http\JsonResponse
     {
-        if (config('consultation.require_auth', false)) {
-            \Illuminate\Support\Facades\Log::warning($endpoint . ' refused: ' . $reason);
-            $message = $http === 401 ? 'Authentication is required.' : ($http === 404 ? 'Booking not found.' : 'Unauthorized.');
-            return response()->json(['status' => $http, 'message' => $message], $http);
-        }
-        \Illuminate\Support\Facades\Log::warning($endpoint . ' would be refused when CONSULT_REQUIRE_AUTH=true: ' . $reason);
-        return null;
+        \Illuminate\Support\Facades\Log::warning($endpoint . ' refused: ' . $reason);
+
+        return response()->json([
+            'status' => $http,
+            'message' => $http === 401 ? 'Authentication is required.' : 'Booking not found.',
+        ], $http);
     }
 
     private function isBookingParty(ConsultationBooking $booking, array $actor): bool
@@ -1443,35 +1473,12 @@ class ConsultationBookingController extends Controller
             ]);
         }
 
-        $astrologerId = $request->astrologer_id ?? $request->astrologerId;
-        if (!$astrologerId) {
-            $authUser = Auth::guard('api')->user();
-            if ($authUser) {
-                $astro = Astrologer::where('userId', $authUser->id)->first();
-                $astrologerId = $astro ? $astro->id : $authUser->id;
-            }
-        }
-
+        // The astrologer comes from the login; astrologer_id in the request is not trusted.
         $authAstro = $this->resolveAuthenticatedAstrologer($request);
         if (!$authAstro) {
-            if ($denied = $this->consultGuard('getPractitionerAppointments', 'no astrologer token', 401)) {
-                return $denied;
-            }
-        } elseif ($astrologerId && (int) $astrologerId !== (int) $authAstro->id) {
-            if ($denied = $this->consultGuard('getPractitionerAppointments', 'astrologer_id in request differs from token', 404)) {
-                return $denied;
-            }
+            return $this->consultGuard('getPractitionerAppointments', 'no astrologer token', 401);
         }
-        if ($authAstro && config('consultation.require_auth', false)) {
-            $astrologerId = (int) $authAstro->id; // never trust the request when enforcing
-        }
-
-        if (!$astrologerId) {
-            return response()->json([
-                'status' => 400,
-                'message' => 'astrologer_id is required.'
-            ]);
-        }
+        $astrologerId = (int) $authAstro->id;
 
         $query = ConsultationBooking::with(['user', 'astrologer', 'histories'])
             ->where('astrologer_id', $astrologerId);
@@ -1597,16 +1604,10 @@ class ConsultationBookingController extends Controller
             $authUser = $authResult['user'] ?? null;
         }
 
-        if (!$authUser && ($denied = $this->consultGuard('getCustomerAppointments', 'no token (user_id taken from request)', 401))) {
-            return $denied;
+        if (!$authUser) {
+            return $this->consultGuard('getCustomerAppointments', 'no token', 401);
         }
-        $userId = $authUser ? $authUser->id : ($request->user_id ?? $request->userId);
-        if (!$userId) {
-            return response()->json([
-                'status' => 401,
-                'message' => 'Unauthenticated user or user_id is required.'
-            ], 401);
-        }
+        $userId = $authUser->id;
 
         $query = ConsultationBooking::with(['astrologer', 'histories'])
             ->where('user_id', (int) $userId);
@@ -1752,10 +1753,11 @@ class ConsultationBookingController extends Controller
         if (!$booking) {
             return response()->json(['status' => 404, 'message' => 'Booking not found.'], 404);
         }
-        if (!$this->isBookingParty($booking, $this->resolveAuthenticatedActor($request))
-            && ($denied = $this->consultGuard('rescheduleAppointment', 'caller is not a party to booking ' . $booking->id, 404))) {
-            return $denied;
+        $actor = $this->resolveAuthenticatedActor($request);
+        if (!$this->isBookingParty($booking, $actor)) {
+            return $this->consultGuard('rescheduleAppointment', 'caller is not a party to booking ' . $booking->id, $actor['user'] ? 404 : 401);
         }
+        $byCustomer = (int) $booking->user_id === (int) $actor['user_id'];
 
         if (in_array($booking->status, ['cancelled', 'completed', 'failed'])) {
             return response()->json([
@@ -1794,8 +1796,8 @@ class ConsultationBookingController extends Controller
 
         $booking->logHistory(
             'rescheduled',
-            $request->performed_by_type ?? 'user',
-            $request->performed_by_id ?? $booking->user_id,
+            $byCustomer ? 'user' : 'astrologer',
+            $byCustomer ? $booking->user_id : $booking->astrologer_id,
             'Appointment rescheduled from ' . $oldDate . ' ' . $oldTime . ' to ' . $request->new_date . ' ' . $request->new_time . ($request->reason ? '. Reason: ' . $request->reason : ''),
             $booking->status,
             [
@@ -1893,9 +1895,9 @@ class ConsultationBookingController extends Controller
         if (!$booking) {
             return response()->json(['status' => 404, 'message' => 'Booking not found.'], 404);
         }
-        if (!$this->isBookingParty($booking, $this->resolveAuthenticatedActor($request))
-            && ($denied = $this->consultGuard('getAppointmentDetails', 'caller is not a party to booking ' . $booking->id, 404))) {
-            return $denied;
+        $actor = $this->resolveAuthenticatedActor($request);
+        if (!$this->isBookingParty($booking, $actor)) {
+            return $this->consultGuard('getAppointmentDetails', 'caller is not a party to booking ' . $booking->id, $actor['user'] ? 404 : 401);
         }
 
         $booking->checkAndMarkMissed();
@@ -2004,10 +2006,10 @@ class ConsultationBookingController extends Controller
         }
 
         $actor = $this->resolveAuthenticatedActor($request);
-        if (!$actor['user'] && ($denied = $this->consultGuard('getSessionAvailability', 'no token', 404))) {
-            return $denied;
+        if (!$actor['user']) {
+            return $this->consultGuard('getSessionAvailability', 'no token', 401);
         }
-        if ($actor['user_id'] && (int)$booking->user_id !== $actor['user_id'] && (int)$booking->astrologer_id !== $actor['astrologer_id'] && $actor['role'] !== 'admin') {
+        if (!$this->isBookingParty($booking, $actor)) {
             return response()->json(['status' => 403, 'message' => 'Unauthorized to access this session availability.'], 403);
         }
 
@@ -3831,56 +3833,20 @@ class ConsultationBookingController extends Controller
             return response()->json(['status' => 400, 'message' => 'Cannot cancel an appointment that is already completed.'], 400);
         }
 
-        // Determine & verify caller identity
-        $authUser = Auth::guard('api')->user() ?? Auth::guard('web')->user();
-        if (!$authUser && ($denied = $this->consultGuard('cancelAppointment', 'no token (user_id/astrologer_id taken from request)', 401))) {
-            return $denied;
-        }
-        $callerUserId = $authUser ? $authUser->id : ($request->user_id ?? $request->userId);
-        $callerAstroId = $request->astrologer_id ?? $request->astrologerId;
-        if ($authUser && !$callerAstroId) {
-            $astroRec = Astrologer::where('userId', $authUser->id)->first();
-            if ($astroRec) {
-                $callerAstroId = $astroRec->id;
-            }
-        }
+        // Who is cancelling is decided by the login, never by cancelled_by / user_id / astrologer_id in the request.
+        // Only the admin panel (which has its own login) can mark the request as an admin cancellation.
+        $actor = $this->resolveAuthenticatedActor($request);
+        $callerUserId = $actor['user_id'];
+        $callerAstroId = $actor['astrologer_id'];
 
-        $requestedCancelledBy = strtolower((string)($request->cancelled_by ?? ''));
-        if ($requestedCancelledBy === 'customer') {
-            $requestedCancelledBy = 'user';
-        }
-
-        if ($requestedCancelledBy === 'admin') {
+        if ($request->attributes->get('consult_admin_cancel') === true) {
             $cancelledBy = 'admin';
-        } elseif ($requestedCancelledBy === 'astrologer') {
-            $cancelledBy = 'astrologer';
-        } elseif ($requestedCancelledBy === 'user') {
-            $cancelledBy = 'user';
+        } elseif (!$actor['user']) {
+            return $this->consultGuard('cancelAppointment', 'no token', 401);
+        } elseif (!$this->isBookingParty($booking, $actor)) {
+            return $this->consultGuard('cancelAppointment', 'caller is not a party to booking ' . $booking->id, 404);
         } else {
-            if ($callerUserId && (int)$callerUserId === (int)$booking->user_id) {
-                $cancelledBy = 'user';
-            } elseif ($callerAstroId && (int)$callerAstroId === (int)$booking->astrologer_id) {
-                $cancelledBy = 'astrologer';
-            } else {
-                $cancelledBy = 'user';
-            }
-        }
-
-        // Authorization check
-        if ($cancelledBy === 'user') {
-            if ($callerUserId && (int)$callerUserId !== (int)$booking->user_id) {
-                return response()->json([
-                    'status' => 403,
-                    'message' => 'Unauthorized: You can only cancel your own appointments.'
-                ], 403);
-            }
-        } elseif ($cancelledBy === 'astrologer') {
-            if ($callerAstroId && (int)$callerAstroId !== (int)$booking->astrologer_id) {
-                return response()->json([
-                    'status' => 403,
-                    'message' => 'Unauthorized: This appointment is not assigned to you.'
-                ], 403);
-            }
+            $cancelledBy = (int) $booking->user_id === (int) $callerUserId ? 'user' : 'astrologer';
         }
 
         if ($booking->session_status === 'in_progress' && $cancelledBy !== 'admin') {
@@ -4221,10 +4187,6 @@ class ConsultationBookingController extends Controller
 
     public function createRazorpayOrder(Request $request)
     {
-        if (!$this->resolveAuthenticatedActor($request)['user']
-            && ($denied = $this->consultGuard('createRazorpayOrder', 'no token', 401))) {
-            return $denied;
-        }
         \Illuminate\Support\Facades\Log::info('createRazorpayOrder hit:', $request->all());
 
         $payableAmount = $request->amount;
@@ -4246,6 +4208,17 @@ class ConsultationBookingController extends Controller
                     ->where('consultation_service_id', $typeId)
                     ->where('is_active', 1)
                     ->first();
+
+                // The app also pays pujas here, with the puja id as service id. The same number can be a
+                // consultation of this astrologer: the amount tells which of the two is being paid.
+                if ($service && !$request->filled('promo_code')
+                    && abs((float) $request->amount - (float) $service->price * 1.18) > 1) {
+                    $pujaPrice = \App\Services\PujaPriceService::price((int) $typeId, $astrologerId, 0);
+                    if ($pujaPrice['ok'] && abs((float) $request->amount - $pujaPrice['original_amount']) <= 1) {
+                        $payableAmount = $pujaPrice['original_amount'];
+                        $service = null;
+                    }
+                }
             }
 
             $promoMeta = [];
@@ -4255,7 +4228,7 @@ class ConsultationBookingController extends Controller
                 $couponDisc = 0;
                 if (\App\Services\PromoCodeService::isEnabled() && $request->filled('promo_code')) {
                     $actor = $this->resolveAuthenticatedActor($request);
-                    $uid = (int) ($actor['user_id'] ?? $request->user_id ?? 0);
+                    $uid = (int) ($actor['user_id'] ?? 0);
                     if ($uid <= 0) {
                         return response()->json(['status' => 401, 'message' => 'Unauthorized.'], 401);
                     }

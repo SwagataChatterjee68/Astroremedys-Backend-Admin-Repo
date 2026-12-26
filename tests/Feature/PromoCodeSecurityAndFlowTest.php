@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
+use WpOrg\Requests\Capability;
+use WpOrg\Requests\Requests;
+use WpOrg\Requests\Transport;
 
 class PromoCodeSecurityAndFlowTest extends TestCase
 {
@@ -67,7 +70,7 @@ class PromoCodeSecurityAndFlowTest extends TestCase
             ['userId' => $this->usdCustomer->id, 'amount' => 2000.00, 'createdBy' => 1, 'modifiedBy' => 1],
         ]);
 
-        DB::table('pujas')->insert(['id' => 1, 'puja_title' => 'Rudrabhishek', 'puja_price' => 1000.00]);
+        DB::table('pujas')->insert(['id' => 1, 'puja_title' => 'Rudrabhishek', 'puja_price' => 1000.00, 'package_id' => '["1"]']);
         DB::table('puja_package')->insert(['id' => 1, 'package_price' => 1000.00]);
 
         DB::table('astrologers')->insert(['id' => 10, 'userId' => 99, 'name' => 'Acharya', 'isActive' => 1, 'isVerified' => 1, 'isDelete' => 0]);
@@ -96,7 +99,20 @@ class PromoCodeSecurityAndFlowTest extends TestCase
             ['name' => 'Gst', 'value' => '0'],
             ['name' => 'currencySymbol', 'value' => '₹'],
             ['name' => 'pujaRefCommission', 'value' => '0'],
+            ['name' => 'razorpayLivekeyId', 'value' => 'rzp_key'],
+            ['name' => 'razorpayLiveSecretkey', 'value' => 'rzp_secret'],
         ]);
+
+        // The Razorpay library is answered by FakeBookingRazorpay, never by the internet.
+        Requests::$transport = [serialize([Capability::SSL => true]) => FakeBookingRazorpay::class];
+        FakeBookingRazorpay::$payments = [];
+        FakeBookingRazorpay::$ordersFail = false;
+    }
+
+    protected function tearDown(): void
+    {
+        Requests::$transport = [];
+        parent::tearDown();
     }
 
     private function createTestSchema(): void
@@ -139,6 +155,8 @@ class PromoCodeSecurityAndFlowTest extends TestCase
             $t->id();
             $t->string('puja_title')->nullable();
             $t->decimal('puja_price', 10, 2)->default(0);
+            $t->json('package_id')->nullable();
+            $t->unsignedBigInteger('astrologerId')->nullable();
             $t->timestamps();
         });
         Schema::create('puja_package', function (Blueprint $t) {
@@ -336,6 +354,8 @@ class PromoCodeSecurityAndFlowTest extends TestCase
             $t->decimal('amount', 10, 2)->default(0);
             $t->decimal('cashback_amount', 10, 2)->default(0);
             $t->unsignedBigInteger('userId');
+            $t->string('paymentMode')->nullable();
+            $t->decimal('inr_usd_conversion_rate', 10, 2)->nullable();
             $t->string('paymentStatus')->nullable();
             $t->string('paymentReference')->nullable();
             $t->string('payment_for')->nullable();
@@ -655,6 +675,7 @@ class PromoCodeSecurityAndFlowTest extends TestCase
         $this->assertEquals(5000.0, (float) DB::table('user_wallets')->where('userId', $this->customer->id)->value('amount'));
 
         // 3. Razorpay order creation exception in createRazorpayOrderForPuja releases reservation
+        FakeBookingRazorpay::$ordersFail = true;
         $rzpErr = $pujaCtrl->createRazorpayOrderForPuja(Request::create('/api/puja/create-razorpay-order', 'POST', [
             'amount' => 1000,
             'pujaId' => 1,
@@ -695,6 +716,314 @@ class PromoCodeSecurityAndFlowTest extends TestCase
         ]));
         $this->assertSame(400, $dupVerify->getStatusCode());
         $this->assertSame(1, DB::table('puja_orders')->where('payment_id', 'pay_dup_999')->count());
+    }
+
+    /** Puja 23 costs 500 + 18% GST = 590 with astrologer 10. */
+    private function createAstrologerPuja(): void
+    {
+        Schema::create('astrologer_pujas', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('astrologer_id');
+            $t->unsignedBigInteger('puja_id');
+            $t->decimal('price', 10, 2)->nullable();
+        });
+        Schema::table('astrologers', fn (Blueprint $t) => $t->string('displayName')->nullable());
+        Schema::create('user_pujarequest_by_astrologers', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('astrologerId')->nullable();
+            $t->unsignedBigInteger('userId')->nullable();
+            $t->unsignedBigInteger('puja_id')->nullable();
+        });
+        DB::table('pujas')->insert(['id' => 23, 'puja_title' => 'Dhan Akarshan Lakshmi Puja', 'puja_price' => 0]);
+        DB::table('astrologer_pujas')->insert(['astrologer_id' => 10, 'puja_id' => 23, 'price' => 500]);
+    }
+
+    public function test_promo_on_a_puja_priced_by_its_astrologer(): void
+    {
+        $this->createAstrologerPuja();
+        PromoCode::create([
+            'code' => 'WELCOME20',
+            'discount_percentage' => 20,
+            'applicable_services' => ['puja'],
+            'per_user_usage_limit' => 5,
+            'starts_at' => now()->subDay(),
+            'expires_at' => now()->addDay(),
+            'is_active' => true,
+        ]);
+        $this->actingAs($this->customer, 'api');
+        $svc = app(PromoCodeService::class);
+        $validate = fn (array $extra) => $this->postJson('/api/promo-codes/validate', $extra + [
+            'code' => 'WELCOME20', 'service_type' => 'puja', 'puja_id' => 23,
+        ]);
+
+        // 500 + 18% GST = 590, less 20% = 472. Also for app versions that do not send the astrologer.
+        foreach ([['astrologer_id' => 10], []] as $extra) {
+            $data = $validate($extra)->assertOk()->json('data');
+            $this->assertEquals([590, 118, 472], [$data['original_amount'], $data['discount_amount'], $data['final_amount']]);
+        }
+
+        // Wallet: exactly that amount is charged, whatever amount the app sends.
+        $ctrl = app(PujaController::class);
+        $wallet = $ctrl->verifyPujaPayment(Request::create('/api/verifyPujaPayment', 'POST', [
+            'pujaId' => 23, 'astrologer_id' => 10, 'payment_method' => 'wallet', 'payment_id' => 'WALLET',
+            'amount' => 472, 'promo_code' => 'WELCOME20',
+        ]));
+        $this->assertSame(200, $wallet->getStatusCode(), $wallet->getContent());
+        $this->assertEquals(5000 - 472, (float) DB::table('user_wallets')->where('userId', $this->customer->id)->value('amount'));
+
+        // Online: the app sends the discounted total with its reservation; a paid booking must go through.
+        $reserved = $svc->reserve('WELCOME20', 'puja', $this->customer->id, ['puja_id' => 23, 'astrologer_id' => 10]);
+        $online = $ctrl->verifyPujaPayment(Request::create('/api/verifyPujaPayment', 'POST', [
+            'pujaId' => 23, 'astrologer_id' => 10, 'payment_method' => 'gateway', 'razorpay_payment_id' => 'pay_23',
+            'amount' => 472, 'promo_usage_id' => $reserved['usage_id'],
+        ]));
+        $this->assertSame(200, $online->getStatusCode(), $online->getContent());
+        $this->assertSame(2, PromoCodeUsage::where('status', PromoCodeUsage::STATUS_USED)->count());
+
+        // Two astrologers, two prices: each their own; without the astrologer it cannot be known.
+        DB::table('astrologer_pujas')->insert(['astrologer_id' => 11, 'puja_id' => 23, 'price' => 1000]);
+        $this->assertEquals(1180, $validate(['astrologer_id' => 11])->json('data.original_amount'));
+        $validate([])->assertStatus(400)->assertJson(['message' => 'Please update the app to use a promo code for this puja.']);
+    }
+
+    public function test_puja_never_uses_a_wallet_without_login(): void
+    {
+        $body = ['pujaId' => 1, 'packageId' => 1, 'user_id' => $this->customer->id, 'payment_method' => 'wallet'];
+
+        $this->postJson('/api/verifyPujaPayment', $body)->assertStatus(401);
+        $this->postJson('/api/placedPujaOrder', $body)->assertStatus(401);
+
+        // Logged in as somebody else: the login pays, not the user_id.
+        $this->actingAs($this->usdCustomer, 'api');
+        $this->createAstrologerPuja();
+        $this->postJson('/api/verifyPujaPayment', ['pujaId' => 23, 'astrologer_id' => 10] + $body)->assertStatus(400); // package of another puja
+        $this->postJson('/api/verifyPujaPayment', ['pujaId' => 23, 'astrologer_id' => 10, 'packageId' => null] + $body)->assertOk();
+        $this->assertEquals([5000, 1410], [$this->walletOf($this->customer), $this->walletOf($this->usdCustomer)]);
+    }
+
+    public function test_puja_price_is_decided_by_the_server(): void
+    {
+        $this->createAstrologerPuja();
+        $this->actingAs($this->customer, 'api');
+
+        // One rupee sent for a 590 rupee puja: 590 is charged.
+        $this->postJson('/api/verifyPujaPayment', [
+            'pujaId' => 23, 'astrologer_id' => 10, 'payment_method' => 'wallet', 'amount' => 1, 'payableAmount' => 1,
+        ])->assertOk();
+        $this->assertEquals(4410, $this->walletOf($this->customer));
+
+        // Puja made by an astrologer (own price, no package) through the other endpoint.
+        $this->postJson('/api/placedPujaOrder', ['pujaId' => 1, 'astrologer_id' => 10, 'payableAmount' => 1])->assertOk();
+        $this->assertEquals(3410, $this->walletOf($this->customer));
+
+        // Online orders are created for the real price.
+        $order = app(PujaController::class)->createRazorpayOrderForPuja(Request::create('/', 'POST', ['pujaId' => 23, 'astrologer_id' => 10, 'amount' => 1]));
+        $this->assertSame(59000, $order->getData(true)['amount']);
+
+        // The app pays pujas at the consultation endpoint too. Same number, both sold by this astrologer.
+        DB::table('astrologer_consultation_services')->insert([
+            'astrologer_id' => 10, 'consultation_service_id' => 23, 'price' => 100, 'duration' => 30, 'is_active' => 1,
+        ]);
+        $create = fn ($amount) => app(ConsultationBookingController::class)->createRazorpayOrder(Request::create('/', 'POST', [
+            'astrologer_id' => 10, 'consultation_service_id' => 23, 'is_reiki' => 0, 'amount' => $amount,
+        ]))->getData(true)['amount'];
+        $this->assertSame([59000, 11800, 11800], [$create(590), $create(118), $create(1)]);
+    }
+
+    public function test_online_puja_needs_a_real_payment_of_the_full_price(): void
+    {
+        $this->createAstrologerPuja();
+        $this->actingAs($this->customer, 'api');
+        FakeBookingRazorpay::$payments = [
+            'pay_ok' => ['amount' => 59000, 'order_id' => 'order_ok'],
+            'pay_failed' => ['amount' => 59000, 'status' => 'failed'],
+            'pay_cheap' => ['amount' => 100],
+            'pay_old' => ['amount' => 59000, 'created_at' => time() - 3 * 86400],
+            'pay_usd' => ['amount' => 59000, 'currency' => 'USD'],
+            'pay_unknown' => null,
+            'pay_consultation' => ['amount' => 59000],
+            'pay_shop' => ['amount' => 59000, 'order_id' => 'order_shop'],
+            'pay_custom' => ['amount' => 100000],
+        ];
+        DB::table('consultation_bookings')->insert(['payment_id' => 'pay_consultation', 'user_id' => 1, 'astrologer_id' => 10, 'booking_date' => '2026-01-01', 'booking_time' => '10:00']);
+        DB::table('payment')->insert(['paymentReference' => 'order_shop', 'userId' => 1]);
+        $pay = fn (string $id, array $extra = []) => $this->postJson('/api/verifyPujaPayment', $extra + [
+            'pujaId' => 23, 'astrologer_id' => 10, 'payment_method' => 'gateway', 'payment_id' => $id, 'amount' => 590,
+        ]);
+
+        foreach (['made_up', 'pay_failed', 'pay_cheap', 'pay_old', 'pay_usd', 'pay_unknown', 'pay_consultation', 'pay_shop'] as $id) {
+            $this->assertSame(400, $pay($id)->getStatusCode(), $id);
+        }
+        $this->assertSame(0, DB::table('puja_orders')->count());
+
+        $pay('pay_ok')->assertOk();
+        $pay('pay_ok')->assertStatus(400);
+        $pay('pay_custom', ['pujaId' => 1, 'payableAmount' => 1000])->assertOk();
+
+        $this->assertSame(2, DB::table('puja_orders')->count());
+        $this->assertSame(['pay_ok', 'pay_custom'], DB::table('payment')->where('payment_for', 'puja')->orderBy('id')->pluck('paymentReference')->all());
+        $this->assertEquals(5000, $this->walletOf($this->customer));
+    }
+
+    public function test_package_puja_takes_the_part_not_paid_online_from_the_wallet(): void
+    {
+        FakeBookingRazorpay::$payments = [
+            'pay_part' => ['amount' => 97000], 'pay_little' => ['amount' => 90000], 'pay_abroad' => ['amount' => 118000],
+        ];
+        $pay = fn (string $id) => $this->postJson('/api/verifyPujaPayment', ['pujaId' => 1, 'packageId' => 1, 'payment_id' => $id]);
+
+        // 1000 rupee package, 50 rupees in the wallet.
+        $this->actingAs($this->customer2, 'api');
+        $this->postJson('/api/placedPujaOrder', ['pujaId' => 1, 'packageId' => 1])->assertJson(['message' => 'Pay Online.']);
+        $pay('pay_little')->assertStatus(400);
+        $this->assertEquals(50, $this->walletOf($this->customer2));
+        $pay('pay_part')->assertOk();
+        $this->assertEquals(20, $this->walletOf($this->customer2));
+        $this->assertSame(['success', 'pay_part'], array_values((array) DB::table('payment')->first(['paymentStatus', 'paymentReference'])));
+
+        // Customer abroad: the app charges the rupee price.
+        $this->actingAs($this->usdCustomer, 'api');
+        $pay('pay_abroad')->assertOk();
+        $this->assertEquals(2000, $this->walletOf($this->usdCustomer));
+    }
+
+    public function test_consultation_needs_a_login_and_a_real_payment_of_the_full_price(): void
+    {
+        // 500 + 18% GST = 590. Reiki service 1 has the same number but is not what is being booked.
+        DB::table('reiki_services')->insert(['id' => 1, 'name' => 'Healing', 'isActive' => 1]);
+        FakeBookingRazorpay::$payments = [
+            'pay_ok' => ['amount' => 59000], 'pay_again' => ['amount' => 59000], 'pay_cheap' => ['amount' => 100],
+            'pay_failed' => ['amount' => 59000, 'status' => 'failed'], 'pay_unknown' => null,
+        ];
+        $day = 1;
+        $book = function (array $extra) use (&$day) {
+            return $this->postJson('/api/bookConsultation', $extra + [
+                'astrologer_id' => 10, 'consultation_service_id' => 1, 'is_reiki' => 0, 'user_id' => $this->customer->id,
+                'booking_date' => now()->addDays(++$day)->format('Y-m-d'), 'booking_time' => '11:00', 'payment_method' => 'razorpay',
+            ]);
+        };
+
+        $book(['payment_method' => 'wallet'])->assertStatus(401);
+
+        $this->actingAs($this->customer, 'api');
+        $this->assertSame(400, $book([])->json('status'));
+        foreach (['made_up', 'pay_cheap', 'pay_failed', 'pay_unknown'] as $id) {
+            $this->assertSame(400, $book(['payment_id' => $id])->json('status'), $id);
+        }
+        $this->assertSame(0, DB::table('consultation_bookings')->count());
+
+        $ok = $book(['razorpay_payment_id' => 'pay_ok']);
+        $this->assertSame(200, $ok->json('status'), $ok->getContent());
+        $this->assertSame(400, $book(['razorpay_payment_id' => 'pay_ok'])->json('status'));
+        $this->assertSame(['pay_ok'], DB::table('payment')->where('payment_for', 'consultation')->pluck('paymentReference')->all());
+
+        // The same payment cannot buy a puja either.
+        $this->postJson('/api/verifyPujaPayment', ['pujaId' => 1, 'payment_id' => 'pay_ok'])->assertStatus(400);
+        $this->assertEquals(5000, $this->walletOf($this->customer));
+
+        $this->assertSame(200, $book(['payment_method' => 'wallet'])->json('status'));
+        $this->assertEquals(4410, $this->walletOf($this->customer));
+
+        // Paid with a promo code: 590 - 20% of 500 = 490.
+        PromoCode::create([
+            'code' => 'CON20', 'discount_percentage' => 20, 'applicable_services' => ['consultation'], 'per_user_usage_limit' => 5,
+            'starts_at' => now()->subDay(), 'expires_at' => now()->addDay(), 'is_active' => true,
+        ]);
+        FakeBookingRazorpay::$payments['pay_promo'] = ['amount' => 49000];
+        $order = $this->postJson('/api/createRazorpayOrder', [
+            'astrologer_id' => 10, 'consultation_service_id' => 1, 'is_reiki' => 0, 'amount' => 590, 'promo_code' => 'CON20',
+        ])->assertOk();
+        $this->assertSame(49000, $order->json('amount'));
+        $paid = $book(['payment_id' => 'pay_promo', 'promo_usage_id' => $order->json('promo_usage_id')]);
+        $this->assertSame(200, $paid->json('status'), $paid->getContent());
+        $this->assertSame(3, DB::table('consultation_bookings')->count());
+    }
+
+    public function test_appointments_belong_to_their_customer_and_astrologer(): void
+    {
+        Schema::table('consultation_bookings', function (Blueprint $t) {
+            foreach (['refund_status', 'refund_method', 'refund_txn_id', 'cancelled_by', 'cancellation_reason', 'cancelled_at'] as $column) {
+                $t->string($column)->nullable();
+            }
+            $t->decimal('refund_amount', 10, 2)->nullable();
+        });
+        Schema::table('wallettransaction', fn (Blueprint $t) => $t->integer('astrologerId')->nullable());
+        Schema::create('pages', fn (Blueprint $t) => [$t->id(), $t->boolean('isActive')->default(true)]);
+        Schema::create('consultation_call_attempts', fn (Blueprint $t) => [$t->id(), $t->integer('booking_id')]);
+        Schema::create('user_roles', fn (Blueprint $t) => [$t->id(), $t->integer('userId'), $t->integer('roleId')]);
+        Schema::create('teammember', fn (Blueprint $t) => [$t->id(), $t->integer('userId')]);
+        $astrologer = User::create(['name' => 'Acharya', 'contactNo' => '9800000009', 'countryCode' => '+91']);
+        DB::table('astrologers')->where('id', 10)->update(['userId' => $astrologer->id]);
+        $new = fn () => DB::table('consultation_bookings')->insertGetId([
+            'user_id' => $this->customer->id, 'astrologer_id' => 10, 'consultation_service_id' => 1, 'status' => 'confirmed',
+            'booking_date' => now()->addDays(3)->format('Y-m-d'), 'booking_time' => '11:00:00', 'end_time' => '11:30:00',
+            'payment_status' => 'paid', 'total_amount' => 590, 'practitioner_acceptance' => 'pending', 'session_status' => 'pending',
+        ]);
+        // The login exactly as the apps send it.
+        $as = fn (?User $user) => $user ? ['Authorization' => 'Bearer ' . \Tymon\JWTAuth\Facades\JWTAuth::fromUser($user)] : [];
+        $call = function (string $api, array $body, ?User $user) use ($as) {
+            $this->app['auth']->forgetGuards();
+            return $this->postJson('/api/' . $api, $body, $as($user));
+        };
+        $id = $new();
+        $claims = ['booking_id' => $id, 'reason' => 'not mine', 'new_date' => now()->addDays(5)->format('Y-m-d'), 'new_time' => '12:00',
+            'user_id' => $this->customer->id, 'astrologer_id' => 10, 'astrologerId' => 10];
+
+        // Nobody else can read, move or cancel it, whatever they claim to be.
+        foreach ([null, $this->customer2] as $stranger) {
+            foreach (['user', 'astrologer', 'admin'] as $role) {
+                $this->assertContains($call('cancelAppointment', $claims + ['cancelled_by' => $role], $stranger)->getStatusCode(), [401, 404], $role);
+            }
+            foreach (['rescheduleAppointment', 'getAppointmentDetails', 'getSessionAvailability'] as $api) {
+                $this->assertContains($call($api, $claims, $stranger)->getStatusCode(), [401, 403, 404], $api);
+            }
+            $call('getPractitionerAppointments', $claims, $stranger)->assertStatus(401);
+        }
+        $call('getCustomerAppointments', $claims, null)->assertStatus(401);
+        $this->assertSame('confirmed', DB::table('consultation_bookings')->where('id', $id)->value('status'));
+        $this->assertEquals(5000, $this->walletOf($this->customer));
+
+        // Admin panel: not without a staff login.
+        $this->app['auth']->forgetGuards();
+        $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
+        foreach (['consultation-booking/cancel', 'consultation-booking/reschedule', 'consultation-booking/reassign', 'puja-order/cancel', 'puja-order/confirm', 'puja-order/reschedule', 'update-puja-order'] as $url) {
+            $this->postJson('/admin/' . $url, $claims)->assertStatus(401);
+        }
+        $this->get("/admin/consultation-booking/{$id}/details")->assertRedirect('/admin/login');
+        $this->get('/admin/puja-order/1/details')->assertRedirect('/admin/login');
+        // Customer, astrologer, demo admin and team member are not admins.
+        DB::table('teammember')->insert(['userId' => $this->customer2->id]);
+        foreach ([3, 2, 5, 4] as $role) {
+            DB::table('user_roles')->updateOrInsert(['userId' => $this->customer2->id], ['roleId' => $role]);
+            $this->actingAs($this->customer2, 'web')->postJson('/admin/consultation-booking/cancel', $claims)->assertStatus(403);
+            $this->actingAs($this->customer2, 'web')->postJson('/admin/puja-order/cancel', $claims)->assertStatus(403);
+        }
+        $this->assertSame('confirmed', DB::table('consultation_bookings')->where('id', $id)->value('status'));
+
+        // The customer cancels: refunded once.
+        $done = $call('cancelAppointment', ['booking_id' => $id, 'reason' => 'change of plan', 'cancelled_by' => 'user'], $this->customer);
+        $this->assertSame(200, $done->getStatusCode(), $done->getContent());
+        $this->assertEquals(5590, $this->walletOf($this->customer));
+        $call('cancelAppointment', ['booking_id' => $id, 'reason' => 'again'], $this->customer)->assertStatus(400);
+
+        // The astrologer cancels, with the login of the astrologer app.
+        $id = $new();
+        $call('cancelAppointment', ['booking_id' => $id, 'reason' => 'not available', 'cancelled_by' => 'astrologer'], $astrologer)->assertOk();
+        $this->assertSame('astrologer', DB::table('consultation_bookings')->where('id', $id)->value('cancelled_by'));
+
+        // An admin cancels in the admin panel.
+        $id = $new();
+        $staff = User::create(['name' => 'Staff', 'contactNo' => '9800000008', 'countryCode' => '+91']);
+        DB::table('user_roles')->insert(['userId' => $staff->id, 'roleId' => 1]);
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($staff, 'web')->postJson('/admin/consultation-booking/cancel', ['booking_id' => $id, 'reason' => 'by phone'])->assertOk();
+        $this->assertSame('admin', DB::table('consultation_bookings')->where('id', $id)->value('cancelled_by'));
+        $this->assertEquals(6770, $this->walletOf($this->customer));
+    }
+
+    private function walletOf(User $user): float
+    {
+        return (float) DB::table('user_wallets')->where('userId', $user->id)->value('amount');
     }
 
     public function test_puja_rollback_on_exception_legacy_redirect_and_shop_delivery_tamper(): void
@@ -909,5 +1238,43 @@ class PromoCodeSecurityAndFlowTest extends TestCase
         $this->assertEquals($walletBefore, (float) DB::table('user_wallets')->where('userId', $this->customer->id)->value('amount'));
         $this->assertSame($ordersBefore, DB::table('puja_orders')->count());
         $this->assertSame(0, PromoCodeUsage::where('user_id', $this->customer->id)->where('status', PromoCodeUsage::STATUS_RESERVED)->count());
+    }
+}
+
+/** Razorpay's answers. Payments not listed are captured payments large enough for any test; null does not exist. */
+class FakeBookingRazorpay implements Transport
+{
+    public static array $payments = [];
+    public static bool $ordersFail = false;
+
+    public function request($url, $headers = [], $data = [], $options = [])
+    {
+        $id = basename($url);
+        if ($id === 'orders') {
+            $body = is_array($data) ? $data : (json_decode((string) $data, true) ?? []);
+            if (!$body) {
+                parse_str((string) $data, $body);
+            }
+            $answer = self::$ordersFail ? null : ['id' => 'order_new', 'entity' => 'order', 'amount' => (int) ($body['amount'] ?? 0)];
+        } else {
+            $answer = array_key_exists($id, self::$payments) ? self::$payments[$id] : [];
+            if ($answer !== null) {
+                $answer += ['id' => $id, 'entity' => 'payment', 'status' => 'captured', 'currency' => 'INR', 'amount' => 10000000, 'created_at' => time()];
+            }
+        }
+
+        return $answer === null
+            ? "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\n\r\n" . json_encode(['error' => ['code' => 'BAD_REQUEST_ERROR', 'description' => 'The id provided does not exist']])
+            : "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n" . json_encode($answer);
+    }
+
+    public function request_multiple($requests, $options)
+    {
+        return [];
+    }
+
+    public static function test($capabilities = [])
+    {
+        return true;
     }
 }

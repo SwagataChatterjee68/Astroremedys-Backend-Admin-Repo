@@ -31,7 +31,6 @@ return [
     // Reminders sent by consultation:send-reminders (needs the Laravel scheduler / cron).
     'reminder_minutes_before' => (int) env('CONSULT_REMINDER_MINUTES_BEFORE', 10),
 
-    // Security switches. false = log-only (current app builds keep working); true = enforce.
-    'require_auth'              => filter_var(env('CONSULT_REQUIRE_AUTH', false), FILTER_VALIDATE_BOOLEAN),
+    // Also require razorpay_order_id + razorpay_signature. The payment itself is always verified with Razorpay.
     'require_payment_signature' => filter_var(env('CONSULT_REQUIRE_PAYMENT_SIGNATURE', false), FILTER_VALIDATE_BOOLEAN),
 ];

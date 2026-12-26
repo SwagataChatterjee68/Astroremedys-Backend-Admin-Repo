@@ -80,11 +80,16 @@ class PromoCodeService
                 if (!$puja) {
                     return ['ok' => false, 'original_amount' => 0.0, 'message' => 'Puja not found.'];
                 }
+                // Pujas booked with an astrologer cost that astrologer's price (INR) + 18% GST.
+                $astrologerPrice = $this->astrologerPujaPrice((int) $puja->id, (int) ($context['astrologer_id'] ?? 0));
+                if ($astrologerPrice > 0) {
+                    return ['ok' => true, 'original_amount' => round($astrologerPrice + round($astrologerPrice * 0.18, 2), 2)];
+                }
+                // puja_price is in INR: the app and the website charge this figure to every customer.
                 $price = (float) ($puja->puja_price ?? 0);
-                $amount = $isIndia ? $price : (float) convertusdtoinr($price);
-                return $amount > 0
-                    ? ['ok' => true, 'original_amount' => round($amount, 2)]
-                    : ['ok' => false, 'original_amount' => 0.0, 'message' => 'Puja price is not configured.'];
+                return $price > 0
+                    ? ['ok' => true, 'original_amount' => round($price, 2)]
+                    : $this->resolveUnpricedPuja((int) $puja->id);
             }
             return ['ok' => false, 'original_amount' => 0.0, 'message' => 'Puja or package reference is required.'];
         }
@@ -167,6 +172,39 @@ class PromoCodeService
         }
 
         return ['ok' => false, 'original_amount' => 0.0, 'message' => 'Promo codes are not supported for this service.'];
+    }
+
+    private function astrologerPujaPrice(int $pujaId, int $astrologerId): float
+    {
+        if ($astrologerId <= 0 || !Schema::hasTable('astrologer_pujas')) {
+            return 0.0;
+        }
+
+        return (float) DB::table('astrologer_pujas')
+            ->where('puja_id', $pujaId)
+            ->where('astrologer_id', $astrologerId)
+            ->value('price');
+    }
+
+    /**
+     * App versions that do not send the astrologer with the promo code: the
+     * price is still certain when every astrologer of this puja charges the same.
+     */
+    private function resolveUnpricedPuja(int $pujaId): array
+    {
+        $prices = Schema::hasTable('astrologer_pujas')
+            ? DB::table('astrologer_pujas')->where('puja_id', $pujaId)->where('price', '>', 0)->distinct()->pluck('price')
+            : collect();
+
+        if ($prices->count() === 1) {
+            $price = (float) $prices->first();
+
+            return ['ok' => true, 'original_amount' => round($price + round($price * 0.18, 2), 2)];
+        }
+
+        return ['ok' => false, 'original_amount' => 0.0, 'message' => $prices->isEmpty()
+            ? 'Puja price is not configured.'
+            : 'Please update the app to use a promo code for this puja.'];
     }
 
     public function calculateDiscount(PromoCode $promo, float $originalAmount): array

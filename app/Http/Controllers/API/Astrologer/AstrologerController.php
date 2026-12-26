@@ -4857,22 +4857,14 @@ class AstrologerController extends Controller
                 return response()->json(['error' => $validator->messages(), 'status' => 400], 400);
             }
 
-            // Astrologer from the JWT (api.auth). The request astrologerId is used only while
-            // CONSULT_REQUIRE_AUTH=false, and a mismatch is logged.
+            // Astrologer from the JWT (api.auth); astrologerId in the request is not trusted.
             $authUser = $request->attributes->get('authenticated_user') ?? Auth::guard('api')->user();
             $authAstro = $authUser ? DB::table('astrologers')->where('userId', $authUser->id)->first(['id']) : null;
-            $listAstrologerId = $request->astrologerId;
-            if (!$authAstro || (int) $authAstro->id !== (int) $request->astrologerId) {
-                if (config('consultation.require_auth', false)) {
-                    Log::warning('getAstrologerConsultationBookings refused: astrologerId does not match token');
-                    if (!$authAstro) {
-                        return response()->json(['message' => 'Unauthorized', 'status' => 403], 403);
-                    }
-                    $listAstrologerId = (int) $authAstro->id;
-                } else {
-                    Log::warning('getAstrologerConsultationBookings would use the token astrologer when CONSULT_REQUIRE_AUTH=true');
-                }
+            if (!$authAstro) {
+                Log::warning('getAstrologerConsultationBookings refused: login is not an astrologer');
+                return response()->json(['message' => 'Unauthorized', 'status' => 403], 403);
             }
+            $listAstrologerId = (int) $authAstro->id;
 
             $bookings = \App\Models\ConsultationBooking::with('user')
                 ->where('astrologer_id', $listAstrologerId)

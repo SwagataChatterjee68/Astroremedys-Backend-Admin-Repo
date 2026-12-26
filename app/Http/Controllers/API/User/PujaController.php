@@ -23,6 +23,8 @@ use App\Models\PujaOrderHistory;
 use App\Models\UserModel\User;
 use App\Services\OneSignalService;
 use Illuminate\Support\Str;
+use App\Services\OnlinePaymentService;
+use App\Services\PujaPriceService;
 
 class PujaController extends Controller
 {
@@ -675,13 +677,11 @@ class PujaController extends Controller
                 }
             }
             
-            if (!$user && $req->has('user_id')) {
-                $id = $req->user_id;
-            } elseif (!$user) {
-                return response()->json(['error' => 'Unauthorized', 'status' => 401], 401);
-            } else {
-                $id = $user->id;
+            // Never trust a user_id sent by the client: it would open another customer's wallet.
+            if (!$user) {
+                return response()->json(['error' => 'Unauthorized', 'message' => 'Please login again to continue.', 'status' => 401], 401);
             }
+            $id = $user->id;
 
 
             $data = $req->only(
@@ -726,9 +726,15 @@ class PujaController extends Controller
                 $Pujapackage = Pujapackage::findOrFail($req->packageId);
                 $payableAmount = $Pujapackage->package_price;
                 $payableAmount = $user_country ? $payableAmount : convertusdtoinr($payableAmount);
+                if (!PujaPriceService::packageBelongsToPuja((int) $req->pujaId, (int) $req->packageId)) {
+                    return response()->json(['status' => 400, 'message' => 'This package is not available for this puja.'], 400);
+                }
             } else {
-                $payableAmount = $req->payableAmount;
-                $payableAmount = str_replace(',', '', $payableAmount);
+                $price = PujaPriceService::price((int) $req->pujaId, PujaPriceService::astrologerId($req), (int) $id);
+                if (!$price['ok']) {
+                    return response()->json(['status' => 400, 'message' => $price['message']], 400);
+                }
+                $payableAmount = $price['original_amount'];
             }
 
             $payableAmount = (float) str_replace(',', '', (string) $payableAmount);
@@ -758,6 +764,7 @@ class PujaController extends Controller
                     $res = $promoSvc->reserve((string) $req->promo_code, 'puja', (int) $id, [
                         'puja_id' => $req->pujaId,
                         'package_id' => $req->packageId,
+                        'astrologer_id' => PujaPriceService::astrologerId($req),
                         'amount' => (float) $payableAmount,
                     ]);
                     if (!$res['ok']) {
@@ -946,16 +953,12 @@ class PujaController extends Controller
                 }
             }
             
-            if (!$user && $req->has('user_id')) {
-                // Fallback to user_id provided in the body (safe because Razorpay signature is verified below)
-                $id = $req->user_id;
-                \Illuminate\Support\Facades\Log::info('verifyPujaPayment: Using user_id from body: ' . $id);
-            } elseif (!$user) {
-                \Illuminate\Support\Facades\Log::error('verifyPujaPayment Unauthorized. Headers: ' . json_encode($req->headers->all()));
-                return response()->json(['error' => 'Unauthorized', 'status' => 401], 401);
-            } else {
-                $id = $user->id;
+            // Never trust a user_id sent by the client: it would open another customer's wallet.
+            if (!$user) {
+                \Illuminate\Support\Facades\Log::warning('verifyPujaPayment Unauthorized');
+                return response()->json(['error' => 'Unauthorized', 'message' => 'Please login again to continue.', 'status' => 401], 401);
             }
+            $id = $user->id;
 
             $data = $req->only(
                 'pujaId',
@@ -987,9 +990,16 @@ class PujaController extends Controller
                 $Pujapackage = Pujapackage::findOrFail($req->packageId);
                 $payableAmount = $Pujapackage->package_price;
                 $payableAmount = $user_country ? $payableAmount : convertusdtoinr($payableAmount);
+                if (!PujaPriceService::packageBelongsToPuja((int) $req->pujaId, (int) $req->packageId)) {
+                    return response()->json(['status' => 400, 'message' => 'This package is not available for this puja.'], 400);
+                }
             } else {
-                $payableAmount = $req->payableAmount ?? $req->amount ?? 0;
-                $payableAmount = str_replace(',', '', (string)$payableAmount);
+                // The amount sent by the app is never charged or trusted, only the server's own price.
+                $price = PujaPriceService::price((int) $req->pujaId, PujaPriceService::astrologerId($req), (int) $id);
+                if (!$price['ok']) {
+                    return response()->json(['status' => 400, 'message' => $price['message']], 400);
+                }
+                $payableAmount = $price['original_amount'];
             }
 
             $payableAmount = (float)$payableAmount;
@@ -1020,6 +1030,7 @@ class PujaController extends Controller
                     $res = $promoSvc->reserve((string) $req->promo_code, 'puja', (int) $id, [
                         'puja_id' => $req->pujaId,
                         'package_id' => $req->packageId,
+                        'astrologer_id' => PujaPriceService::astrologerId($req),
                     ]);
                     if (!$res['ok']) {
                         return response()->json(['status' => 400, 'message' => $res['message']], 400);
@@ -1214,7 +1225,7 @@ class PujaController extends Controller
             }
 
             $onlineLockKey = (!$isWalletPayment && !empty($resolvedOnlinePaymentId))
-                ? 'puja_pay_' . md5((string) $resolvedOnlinePaymentId)
+                ? OnlinePaymentService::lockKey((string) $resolvedOnlinePaymentId)
                 : null;
             $onlineLockAcquired = false;
             if ($onlineLockKey) {
@@ -1238,6 +1249,7 @@ class PujaController extends Controller
                 }
             }
 
+            $paidAmount = 0.0;
             try {
                 if (!$isWalletPayment && !empty($resolvedOnlinePaymentId)) {
                     $existingPujaOrder = PujaOrder::where('payment_id', $resolvedOnlinePaymentId)->first();
@@ -1252,7 +1264,58 @@ class PujaController extends Controller
                     }
                 }
 
-                $order = PlacePujaOrder(['payment_type' => 'online', ...$req->all(), 'payment_id' => $resolvedOnlinePaymentId, 'payableAmount' => $payableAmount, 'totalPayable' => $totalPayable], $id);
+                $fromWallet = 0.0;
+                if ($payableAmount > 0) {
+                    $paymentCheck = OnlinePaymentService::verify('puja', (string) $resolvedOnlinePaymentId);
+                    if (!$paymentCheck['ok']) {
+                        if (!empty($promoResult['usage'])) {
+                            app(\App\Services\PromoCodeService::class)->releaseUsage((int) $promoResult['usage']->id);
+                        }
+                        return response()->json(['status' => 400, 'message' => $paymentCheck['message']], 400);
+                    }
+                    $paidAmount = $paymentCheck['paid'];
+
+                    // Customers abroad pay the package's rupee price, exactly as the app shows it.
+                    if (!empty($Pujapackage) && !$user_country) {
+                        $payableAmount = min($payableAmount, (float) $Pujapackage->getRawOriginal('package_price'));
+                        $totalPayable = number_format($payableAmount, 2, '.', '');
+                        $req['payableAmount'] = $payableAmount;
+                        $req['totalPayable'] = $totalPayable;
+                    }
+
+                    // For packages the app charges online only what the wallet does not cover:
+                    // the rest is taken from the wallet. Up to Rs 1 is rounding.
+                    $missing = round($payableAmount - $paidAmount, 2);
+                    if ($missing > 1) {
+                        $walletAmount = (float) DB::table('user_wallets')->where('userId', $id)->value('amount');
+                        if (!$req->packageId || $walletAmount < $missing) {
+                            \Illuminate\Support\Facades\Log::warning('Puja payment refused', ['payment_id' => $resolvedOnlinePaymentId, 'reason' => 'underpaid', 'paid' => $paidAmount, 'price' => $payableAmount]);
+                            if (!empty($promoResult['usage'])) {
+                                app(\App\Services\PromoCodeService::class)->releaseUsage((int) $promoResult['usage']->id);
+                            }
+                            return response()->json([
+                                'status' => 400,
+                                'message' => "The paid amount is less than the puja price. If money was deducted, please contact support with payment ID {$resolvedOnlinePaymentId}.",
+                            ], 400);
+                        }
+                        $fromWallet = $missing;
+                    }
+                }
+
+                $order = DB::transaction(function () use ($req, $id, $resolvedOnlinePaymentId, $payableAmount, $totalPayable, $fromWallet, $paidAmount) {
+                    $order = PlacePujaOrder(['payment_type' => 'online', ...$req->all(), 'payment_id' => $resolvedOnlinePaymentId, 'payableAmount' => $payableAmount, 'totalPayable' => $totalPayable], $id);
+                    if ($order && $fromWallet > 0) {
+                        $debit = \App\Services\WalletBalanceService::debitCashbackFirst((int) $id, $fromWallet, 'puja', (int) $order->id, 'Puja booking #' . $order->id, 'puja_debit:' . $order->id);
+                        if (empty($debit['ok'])) {
+                            throw new \RuntimeException('Insufficient wallet balance.');
+                        }
+                    }
+                    if ($order && $paidAmount > 0) {
+                        OnlinePaymentService::record('puja', (int) $id, (string) $resolvedOnlinePaymentId, $paidAmount, (int) $order->id);
+                    }
+
+                    return $order;
+                });
             } finally {
                 if ($onlineLockKey && $onlineLockAcquired) {
                     try {
@@ -1304,18 +1367,6 @@ class PujaController extends Controller
                     'inr_usd_conversion_rate' => $inr_usd_conv_rate->value,
                 ];
                 DB::table('wallettransaction')->insert($transactionData);
-
-                $lastPayment = Payment::where('userId', $id)
-                    ->where('payment_for', 'puja')
-                    ->where('paymentStatus', 'pending')
-                    ->latest()
-                    ->first();
-                    
-                if ($lastPayment) {
-                    $lastPayment->paymentStatus = 'success';
-                    $lastPayment->paymentId = $req->payment_id;
-                    $lastPayment->save();
-                }
 
                 $formattedOrder = $this->formatPujaOrderConfirmation($order);
 
@@ -2005,18 +2056,27 @@ class PujaController extends Controller
 
             $payableAmount = (float) $request->amount;
             $promoMeta = [];
+            $pujaId = (int) ($request->puja_id ?? $request->pujaId);
+            if ($pujaId > 0 && !($request->package_id ?? $request->packageId)) {
+                $price = PujaPriceService::price($pujaId, PujaPriceService::astrologerId($request), (int) (resolveUserAndToken($request)['user']->id ?? 0));
+                if (!$price['ok']) {
+                    return response()->json(['status' => 400, 'message' => $price['message']], 400);
+                }
+                $payableAmount = $price['original_amount'];
+            }
             if (\App\Services\PromoCodeService::isEnabled() && $request->filled('promo_code')) {
                 $authUser = $request->attributes->get('authenticated_user') ?? Auth::guard('api')->user();
                 if (!$authUser && function_exists('resolveUserAndToken')) {
                     $authUser = resolveUserAndToken($request)['user'] ?? null;
                 }
-                $uid = $authUser ? (int) $authUser->id : (int) ($request->user_id ?? 0);
+                $uid = (int) ($authUser->id ?? 0);
                 if ($uid <= 0) {
                     return response()->json(['status' => 401, 'message' => 'Unauthorized.'], 401);
                 }
                 $res = app(\App\Services\PromoCodeService::class)->reserve((string) $request->promo_code, 'puja', $uid, [
                     'puja_id' => $request->puja_id ?? $request->pujaId,
                     'package_id' => $request->package_id ?? $request->packageId,
+                    'astrologer_id' => PujaPriceService::astrologerId($request),
                 ]);
                 if (!$res['ok']) {
                     return response()->json(['status' => 400, 'message' => $res['message']], 400);

@@ -150,9 +150,15 @@ class PujaController extends Controller
                 $Pujapackage = Pujapackage::findOrFail($req->packageId);
                 $payableAmount=$Pujapackage->package_price;
                 $payableAmount=$user_country ? $payableAmount : convertusdtoinr($payableAmount);
+                if (!\App\Services\PujaPriceService::packageBelongsToPuja((int) $req->pujaId, (int) $req->packageId)) {
+                    return response()->json(['status' => 400, 'message' => 'This package is not available for this puja.'], 400);
+                }
             }else{
-                $payableAmount=$req->payableAmount;
-                $payableAmount = str_replace(',', '', $payableAmount);
+                // The page sells a puja without package for its own price; never trust the amount sent by the browser.
+                $payableAmount = (float) DB::table('pujas')->where('id', $req->pujaId)->value('puja_price');
+                if ($payableAmount <= 0) {
+                    return response()->json(['status' => 400, 'message' => 'Puja price is not configured.'], 400);
+                }
             }
            
 

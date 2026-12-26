@@ -14,6 +14,12 @@ class ConsultationBookingAdminController extends Controller
 {
     public $limit = 15;
 
+    public function __construct()
+    {
+        $this->middleware(\App\Http\Middleware\EnsureAdminPanelLogin::class)
+            ->except(['getConsultationBookings']); // the list checks the panel login itself
+    }
+
     public function getConsultationBookings(Request $request)
     {
         try {
@@ -277,6 +283,8 @@ class ConsultationBookingAdminController extends Controller
             'performed_by_id' => Auth::guard('web')->id() ?? 1,
         ]);
 
+        // Not a request field: a client of the public API cannot set it.
+        $request->attributes->set('consult_admin_cancel', true);
         $response = $apiController->cancelAppointment($request);
         $resData = json_decode($response->getContent(), true);
 
