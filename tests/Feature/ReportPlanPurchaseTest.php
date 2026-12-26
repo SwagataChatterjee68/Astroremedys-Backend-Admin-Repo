@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
+use App\Models\UserModel\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -46,7 +46,7 @@ class ReportPlanPurchaseTest extends TestCase
             Schema::create($table, function (Blueprint $t) use ($columns) {
                 $t->id();
                 foreach ($columns as $column) {
-                    $t->text($column)->nullable();
+                    $column === 'reportType' ? $t->integer($column)->nullable() : $t->text($column)->nullable();
                 }
                 $t->timestamps();
             });
@@ -120,6 +120,36 @@ class ReportPlanPurchaseTest extends TestCase
         DB::table('report_plans')->update(['isActive' => 0]);
         $this->buy()->assertStatus(400);
         $this->assertSame(115.0, $this->balance());
+    }
+
+    public function test_plan_list_tells_which_reports_the_customer_requested(): void
+    {
+        DB::table('report_plans')->insert(['id' => 7, 'title' => 'Travel', 'report_type' => 'kundli', 'price' => 51, 'isActive' => 1, 'isDelete' => 0]);
+        // Not this customer's request for plan 7, and an astrologer's report type 7.
+        DB::table('user_reports')->insert(['userId' => 2, 'reportType' => 7]);
+        DB::table('user_reports')->insert(['userId' => 1, 'reportType' => 7, 'astrologerId' => 3]);
+        $plans = function (array $headers) {
+            $this->app['auth']->forgetGuards();
+
+            return collect($this->postJson('/api/getReportPlans', ['report_type' => 'kundli'], $headers)
+                ->assertOk()->json('recordList'))->keyBy('id');
+        };
+
+        $this->assertNull($plans($this->headers)[6]['requestStatus']);
+
+        $this->buy()->assertOk();
+        $list = $plans($this->headers);
+        $this->assertSame('pending', $list[6]['requestStatus']);
+        $this->assertNull($list[7]['requestStatus']);
+
+        DB::table('user_reports')->where('reportType', 6)->update(['reportFile' => 'public/storage/reports/a.pdf']);
+        $list = $plans($this->headers);
+        $this->assertSame('completed', $list[6]['requestStatus']);
+        $this->assertSame('public/storage/reports/a.pdf', $list[6]['requestFile']);
+
+        // Not signed in: the list still works and shows nobody's request.
+        $this->flushHeaders();
+        $this->assertNull($plans([])[6]['requestStatus']);
     }
 
     public function test_a_razorpay_payment_buys_exactly_one_report(): void

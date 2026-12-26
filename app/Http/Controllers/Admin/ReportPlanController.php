@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ReportPlan;
+use App\Models\UserModel\UserReport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
@@ -233,6 +234,33 @@ class ReportPlanController extends Controller
         }
     }
 
+    /**
+     * Tells the signed-in customer which plans they already ordered:
+     * requestStatus is 'pending' until every ordered PDF is uploaded, then
+     * 'completed' (requestFile = the newest PDF), and null when never ordered.
+     */
+    private function addCustomerRequests($plans, $user): void
+    {
+        // With an astrologer, reportType is a report_types id, not a plan id.
+        $requests = $user
+            ? UserReport::where('userId', $user->id)
+                ->whereIn('reportType', $plans->pluck('id'))
+                ->where(fn ($q) => $q->whereNull('astrologerId')->orWhere('astrologerId', 0))
+                ->orderByDesc('id')
+                ->toBase()
+                ->get(['reportType', 'reportFile'])
+                ->groupBy('reportType')
+            : collect();
+
+        foreach ($plans as $plan) {
+            $files = $requests->get($plan->id)?->pluck('reportFile');
+            $pending = $files?->contains(fn ($file) => empty($file));
+
+            $plan->setAttribute('requestStatus', $files ? ($pending ? 'pending' : 'completed') : null);
+            $plan->setAttribute('requestFile', $files && !$pending ? $files->first() : null);
+        }
+    }
+
     // API to fetch active report plans for mobile/frontend
     public function getReportPlansApi(Request $request)
     {
@@ -246,6 +274,7 @@ class ReportPlanController extends Controller
             }
 
             $plans = $query->orderBy('id', 'ASC')->get();
+            $this->addCustomerRequests($plans, resolveUserAndToken($request)['user'] ?? null);
 
             return response()->json([
                 'status' => 200,
