@@ -3276,7 +3276,7 @@ public function getKundaliPrice(Request $req)
 
             if (!$alreadyPaid) {
                 try {
-                    $this->chargeForKundaliPdf($user, $kundali, $reportPrice, $pdfType, $paymentRef);
+                    $this->chargeForKundaliPdf($user, $kundali, $reportPrice, $pdfType, $language, $paymentRef);
                 } catch (\Throwable $e) {
                     if (!$this->kundaliPdfPaid($paymentRef)) {
                         \App\Helpers\MediaStorage::delete($filePath);
@@ -3303,6 +3303,7 @@ public function getKundaliPrice(Request $req)
                 "already_paid"=>$alreadyPaid,
                 "language"=>$language,
                 "pdf_type"=>$pdfType,
+                "name"=>$kundali->name,
                 "pdf_url"=>$url
             ]);
 
@@ -3334,6 +3335,47 @@ public function getKundaliPrice(Request $req)
         }
     }
 
+    /** Every Kundali PDF the logged-in customer has paid for, newest first. */
+    public function myKundaliPdfs(Request $request)
+    {
+        $user = resolveUserAndToken($request)['user'] ?? null;
+        if (!$user) {
+            return response()->json(['message' => 'Unauthenticated', 'status' => 401], 401);
+        }
+
+        $payments = DB::table('wallet_ledger')
+            ->where('user_id', $user->id)
+            ->where('service_type', 'kundali_pdf')
+            ->where('direction', 'debit')
+            ->orderByDesc('id')
+            ->get(['transaction_ref', 'reference_id', 'description', 'created_at']);
+        $names = Kundali::query()
+            ->whereIn('id', $payments->pluck('reference_id')->filter()->unique())
+            ->pluck('name', 'id');
+
+        $pdfs = [];
+        foreach ($payments as $payment) {
+            // Payments made before the file name was part of the reference cannot be matched to a file.
+            if (!preg_match('/^kundali_pdf_\d+_([0-9a-f]{40}):(?:cb|cust)$/', (string) $payment->transaction_ref, $ref)
+                || isset($pdfs[$ref[1]]) // one purchase paid partly with cashback has two rows
+            ) {
+                continue;
+            }
+            preg_match('/\((Small|Medium|Large)(?:, (English|Hindi))? - /', (string) $payment->description, $details);
+
+            $pdfs[$ref[1]] = [
+                'kundali_id' => (int) $payment->reference_id,
+                'name' => $names[$payment->reference_id] ?? null,
+                'pdf_type' => isset($details[1]) ? strtolower($details[1]) : null,
+                'language' => isset($details[2]) ? ($details[2] === 'Hindi' ? 'hi' : 'en') : null,
+                'pdf_url' => url('/public/storage/uploads/kundali_' . $ref[1] . '.pdf'),
+                'purchased_at' => $payment->created_at ? Carbon::parse($payment->created_at)->toIso8601String() : null,
+            ];
+        }
+
+        return response()->json(['status' => 200, 'recordList' => array_values($pdfs)]);
+    }
+
     private function kundaliPdfPaid(string $paymentRef): bool
     {
         return DB::table('wallet_ledger')
@@ -3341,15 +3383,15 @@ public function getKundaliPrice(Request $req)
             ->exists();
     }
 
-    private function chargeForKundaliPdf($user, $kundali, float $reportPrice, string $pdfType, string $paymentRef): void
+    private function chargeForKundaliPdf($user, $kundali, float $reportPrice, string $pdfType, string $language, string $paymentRef): void
     {
-        DB::transaction(function () use ($user, $reportPrice, $kundali, $pdfType, $paymentRef) {
+        DB::transaction(function () use ($user, $reportPrice, $kundali, $pdfType, $language, $paymentRef) {
             $debit = \App\Services\WalletBalanceService::debitCashbackFirst(
                 (int) $user->id,
                 (float) $reportPrice,
                 'kundali_pdf',
                 (int) $kundali->id,
-                'Kundali PDF (' . ucfirst($pdfType) . ' - Rs ' . $reportPrice . ')',
+                'Kundali PDF (' . ucfirst($pdfType) . ', ' . ($language === 'hi' ? 'Hindi' : 'English') . ' - Rs ' . $reportPrice . ')',
                 $paymentRef
             );
 

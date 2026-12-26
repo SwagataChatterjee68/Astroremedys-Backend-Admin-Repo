@@ -245,6 +245,36 @@ class KundaliPdfTest extends TestCase
         $this->assertCount(8, array_filter(array_column($this->pdfData['charts'], 'base64')));
     }
 
+    public function test_paid_pdfs_are_listed_once_for_their_owner_only(): void
+    {
+        $list = fn (int $userId) => $this->withHeaders(['Authorization' => 'Bearer ' . JWTAuth::fromUser(User::find($userId))])
+            ->postJson('/api/my-kundali-pdfs')->assertOk()->json('recordList');
+
+        // Paid partly with cashback: two ledger rows, one purchase
+        DB::table('user_wallets')->update(['amount' => 130, 'cashback_balance' => 10]);
+        $english = $this->buy()->json('pdf_url');
+        $hindi = $this->buy(['language' => 'hi', 'pdf_type' => 'small'])->json('pdf_url');
+        $this->assertSame(3, DB::table('wallet_ledger')->count());
+        // Old payment without a file reference, and one from before the language was noted
+        DB::table('wallet_ledger')->insert([
+            ['user_id' => 1, 'transaction_ref' => 'kundali_pdf_7_65a1b2c3:cust', 'direction' => 'debit', 'service_type' => 'kundali_pdf', 'reference_id' => 7, 'description' => 'Kundali PDF'],
+            ['user_id' => 1, 'transaction_ref' => 'kundali_pdf_7_' . str_repeat('a', 40) . ':cust', 'direction' => 'debit', 'service_type' => 'kundali_pdf', 'reference_id' => 7, 'description' => 'Kundali PDF (Large - Rs 51) (Recharge/Customer)'],
+        ]);
+
+        $pdfs = $list(1);
+        $this->assertCount(3, $pdfs);
+        $this->assertSame(['large', null], [$pdfs[0]['pdf_type'], $pdfs[0]['language']]);
+        $this->assertSame([$hindi, 'small', 'hi', 'Asha'], [$pdfs[1]['pdf_url'], $pdfs[1]['pdf_type'], $pdfs[1]['language'], $pdfs[1]['name']]);
+        $this->assertSame([$english, 'medium', 'en'], [$pdfs[2]['pdf_url'], $pdfs[2]['pdf_type'], $pdfs[2]['language']]);
+
+        $this->assertSame([], $list(2));
+    }
+
+    public function test_paid_pdf_list_needs_a_login(): void
+    {
+        $this->postJson('/api/my-kundali-pdfs')->assertStatus(401);
+    }
+
     public function test_other_customers_cannot_buy_or_read_it(): void
     {
         $this->buy([], 2)->assertStatus(404);

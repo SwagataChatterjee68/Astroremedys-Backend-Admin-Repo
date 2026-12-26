@@ -407,6 +407,7 @@ Route::post('kundali/getKundaliReport', [KundaliMatchingController::class, 'getK
 
 //get Report /Remedys PDF
 Route::post('/get-kundali-report-pdf', [KundaliController::class, 'generateFullKundaliPdf'])->middleware(['api.auth', 'kundali.owner']);
+Route::post('/my-kundali-pdfs', [KundaliController::class, 'myKundaliPdfs'])->middleware('api.auth');
 Route::post('/get-kundali-pdf', [KundaliController::class, 'getGenerateFullKundaliPdf'])->middleware(['api.auth', 'kundali.owner']);
 
 //Kundali
