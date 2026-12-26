@@ -74,7 +74,7 @@ class UserWallet extends Model
                                 $ccRaw = \DB::table('astrologers')->where('userId', $userId)->value('countryCode');
                             }
                             $authCountryCode = ltrim(preg_replace('/\s+/', '', (string) ($ccRaw ?? '')), '+');
-                            $country = ($authCountryCode === '' || $authCountryCode === '91') ? 'india' : 'international';
+                            $country = ($authCountryCode === '' || $authCountryCode === '91' || isAstrologerAccount($userId)) ? 'india' : 'international';
                         }
                     }
                 }

@@ -40,10 +40,9 @@ class SystemFlag extends Model
         if($this->name=='currencySymbol') {
             if (authcheck() || Auth::guard('api')->user()) {
                 $authCountryCode = isset(authcheck()['countryCode'])?authcheck()['countryCode']:Auth::guard('api')->user()->countryCode;
-                $crsmb = $authCountryCode == '+91' ? '₹' : '$';
+                $crsmb = viewerUsesRupees($authCountryCode) ? '₹' : '$';
             } elseif (astroauthcheck() || Auth::guard('api')->user()) {
-                $astroCountryCode = isset(astroauthcheck()['countryCode'])?astroauthcheck()['countryCode']:Auth::guard('api')->user()->countryCode;
-                $crsmb = $astroCountryCode == '+91' ? '₹' : '$';
+                $crsmb = '₹';
             }
         }
         return $crsmb;

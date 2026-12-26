@@ -466,7 +466,7 @@ class UserController extends Controller
         // Wallet info
         $balances = \App\Services\WalletBalanceService::getBalances((int) $id);
         $rawAmount = $balances['wallet_balance'];
-        $isIndiaUser = in_array(ltrim(trim((string) ($user->countryCode ?? '')), '+'), ['91'], true);
+        $isIndiaUser = in_array(ltrim(trim((string) ($user->countryCode ?? '')), '+'), ['91'], true) || isAstrologerAccount($user->id);
         $convertOut = function ($val) use ($isIndiaUser) {
             return $isIndiaUser ? $val : (function_exists('convertinrtousd') ? convertinrtousd($val) : $val);
         };
@@ -500,7 +500,7 @@ class UserController extends Controller
             // Currency symbol adjustment
             if ($flag->name === 'currencySymbol') {
                 $normCc = ltrim(trim((string) ($user->countryCode ?? '')), '+');
-                $flag->value = ($normCc === '' || $normCc === '91') ? '₹' : '$';
+                $flag->value = ($normCc === '' || $normCc === '91' || isAstrologerAccount($user->id)) ? '₹' : '$';
             }
 
             // Make file URLs absolute

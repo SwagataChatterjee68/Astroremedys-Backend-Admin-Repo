@@ -876,7 +876,8 @@ class ChatRequestController extends Controller
             }
 
             // $user_country=User::where('id',$id)->where('country','India')->first();
-            $user_country=User::where('id',$id)->where('countryCode','+91')->first(); // new added by bhushan borse on 03, june 25
+            // The chat may be ended by the astrologer, who always sees (and is quoted) rupee rates.
+            $user_country = accountUsesRupees($id);
 
             $inr_usd_conv_rate = DB::table('systemflag')->where('name','UsdtoInr')->select('value')->first();
 

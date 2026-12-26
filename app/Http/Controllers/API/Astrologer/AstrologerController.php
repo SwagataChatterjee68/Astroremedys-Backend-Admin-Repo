@@ -4184,7 +4184,7 @@ class AstrologerController extends Controller
                     // Currency symbol adjustment
                     if ($flag->name === 'currencySymbol') {
                         $normCc = ltrim(trim((string) ($user->countryCode ?? '')), '+');
-                        $flag->value = ($normCc === '' || $normCc === '91') ? '₹' : '$';
+                        $flag->value = ($normCc === '' || $normCc === '91' || isAstrologerAccount($user->id)) ? '₹' : '$';
                     }
 
                     // Make file URLs absolute

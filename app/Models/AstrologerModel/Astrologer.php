@@ -153,11 +153,10 @@ class Astrologer extends Model
         $country = '';
         if(authcheck() || Auth::guard('api')->user()){
             $authCountryCode = isset(authcheck()['countryCode'])?authcheck()['countryCode']:Auth::guard('api')->user()->countryCode;
-            $country = strtolower($authCountryCode) == '+91' ? 'india' : 'international';
+            $country = viewerUsesRupees($authCountryCode) ? 'india' : 'international';
         }
         elseif(astroauthcheck()){
-            $astroCountryCode = isset(astroauthcheck()['countryCode'])?astroauthcheck()['countryCode']:Auth::guard('api')->user()->countryCode;
-            $country = strtolower($astroCountryCode) == '+91' ? 'india' : 'international';
+            $country = 'india';
         }
          $amount = $country=='international' ? ($this->charge_usd ?? 0) : ($this->attributes['charge'] ?? 0);
         if(systemflag('walletType') == 'Coin'){
@@ -186,11 +185,10 @@ class Astrologer extends Model
         $country = '';
         if(authcheck() || Auth::guard('api')->user()){
             $authCountryCode = isset(authcheck()['countryCode'])?authcheck()['countryCode']:Auth::guard('api')->user()->countryCode;
-            $country = strtolower($authCountryCode) == '+91' ? 'india' : 'international';
+            $country = viewerUsesRupees($authCountryCode) ? 'india' : 'international';
         }
         elseif(astroauthcheck()){
-            $astroCountryCode = isset(astroauthcheck()['countryCode'])?astroauthcheck()['countryCode']:Auth::guard('api')->user()->countryCode;
-            $country = strtolower($astroCountryCode) == '+91' ? 'india' : 'international';
+            $country = 'india';
         }
 
         $amount = $country=='international' ? ($this->videoCallRate_usd ?? $this->charge_usd ?? 0) : ($this->attributes['videoCallRate'] ?? $this->attributes['charge'] ?? 0);
@@ -218,11 +216,10 @@ class Astrologer extends Model
         $country = '';
         if(authcheck() || Auth::guard('api')->user()){
             $authCountryCode = isset(authcheck()['countryCode'])?authcheck()['countryCode']:Auth::guard('api')->user()->countryCode;
-            $country = strtolower($authCountryCode) == '+91' ? 'india' : 'international';
+            $country = viewerUsesRupees($authCountryCode) ? 'india' : 'international';
         }
         elseif(astroauthcheck()){
-            $astroCountryCode = isset(astroauthcheck()['countryCode'])?astroauthcheck()['countryCode']:Auth::guard('api')->user()->countryCode;
-            $country = strtolower($astroCountryCode) == '+91' ? 'india' : 'international';
+            $country = 'india';
         }
          $amount = $country=='international' ? ($this->reportRate_usd ?? $this->charge_usd ?? 0) : ($this->attributes['reportRate'] ?? $this->attributes['charge'] ?? 0);
         if(systemflag('walletType') == 'Coin'){

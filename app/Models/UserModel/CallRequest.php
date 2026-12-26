@@ -47,10 +47,7 @@ class CallRequest extends Model
                 ? ($authUser['countryCode'] ?? null)
                 : ($authUser->countryCode ?? Auth::guard('api')->user()?->countryCode ?? null);
         } elseif (astroauthcheck()) {
-            $astroUser = astroauthcheck();
-            $countryCode = is_array($astroUser)
-                ? ($astroUser['countryCode'] ?? null)
-                : ($astroUser->countryCode ?? Auth::guard('api')->user()?->countryCode ?? null);
+            return false;
         } elseif (Auth::guard('web')->user()) {
             return false;
         } else {
@@ -58,7 +55,7 @@ class CallRequest extends Model
         }
 
         $normalized = ltrim(trim((string) $countryCode), '+');
-        if ($normalized === '' || $normalized === '91') {
+        if ($normalized === '' || viewerUsesRupees('+' . $normalized)) {
             return false;
         }
 

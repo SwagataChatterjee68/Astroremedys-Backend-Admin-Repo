@@ -202,7 +202,7 @@ class KundaliController extends Controller
                             ->first();
 
                         // $user_country=User::where('id',$id)->where('country','India')->first();  // commented by bhushan borse on 04 june 2025
-                        $user_country=User::where('id',$id)->where('countryCode','+91')->first();  // added by bhushan borse on 04 june 2025
+                        $user_country = accountUsesRupees($id);
                         $inr_usd_conv_rate = DB::table('systemflag')->where('name','UsdtoInr')->select('value')->first();
 
 

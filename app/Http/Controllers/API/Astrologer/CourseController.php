@@ -216,7 +216,7 @@ class CourseController extends Controller
         }
 
         // $user_country=User::where('id',$id)->where('country','India')->first(); // commented by bhushan borse 04, june 2025
-        $user_country = User::where('id', $id)->where('countryCode', '+91')->first(); // added by bhushan borse 04, june 2025
+        $user_country = accountUsesRupees($id);
         $inr_usd_conv_rate = DB::table('systemflag')->where('name', 'UsdtoInr')->select('value')->first();
 
         // $Gstpercentage = DB::table('systemflag')

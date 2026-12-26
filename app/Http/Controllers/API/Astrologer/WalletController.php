@@ -561,8 +561,6 @@ class WalletController extends Controller
 
             $summary = self::computeAstrologerSummary((int) $astrologer->id, (int) $astrologer->userId);
 
-            $currency = SystemFlag::where('name', 'currencySymbol')->first();
-
             return response()->json([
                 'status' => 200,
                 'recordList' => [
@@ -573,7 +571,7 @@ class WalletController extends Controller
                     'totalPending' => $summary['totalPending'],
                     'withdrawAmount' => $summary['totalReleased'],
                     'totalEarning' => $summary['totalEarning'],
-                    'currency' => $currency->value ?? '₹',
+                    'currency' => '₹',
                     'currencyCode' => 'INR',
                 ],
             ], 200);

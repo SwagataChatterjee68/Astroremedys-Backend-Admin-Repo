@@ -52,17 +52,18 @@ class PaymentController extends Controller
 
             $inr_usd_conv_rate = DB::table('systemflag')->where('name', 'UsdtoInr')->select('value')->first();
 
-            $paymentAmount = $user->countryCode == '+91' ? $req->amount : convertusdtoinr($req->amount);
-            $cashbackAmount = $user->countryCode == '+91' ? $req->cashback_amount : convertusdtoinr($req->cashback_amount);
+            $isRupeeAccount = accountUsesRupees($id);
+            $paymentAmount = $isRupeeAccount ? $req->amount : convertusdtoinr($req->amount);
+            $cashbackAmount = $isRupeeAccount ? $req->cashback_amount : convertusdtoinr($req->cashback_amount);
 
             // Wallet payments: cashback is never taken from the client (the customer app sends the
             // percentage, e.g. 20, as cashback_amount). Package recharge: cashback = package amount x
             // package cashback % / 100. Other wallet top-ups (shop checkout, reports) get no cashback;
             // a non-package amount that claims cashback is rejected.
             if (!$req->payment_for || $req->payment_for === 'wallet') {
-                $packageCashback = $this->packageCashbackAmount($req->amount, $user->countryCode == '+91');
+                $packageCashback = $this->packageCashbackAmount($req->amount, $isRupeeAccount);
                 if ($packageCashback !== null) {
-                    $cashbackAmount = $user->countryCode == '+91' ? $packageCashback : convertusdtoinr($packageCashback);
+                    $cashbackAmount = $isRupeeAccount ? $packageCashback : convertusdtoinr($packageCashback);
                 } elseif ((float) $req->cashback_amount > 0) {
                     return response()->json([
                         'error' => 'Invalid recharge package',

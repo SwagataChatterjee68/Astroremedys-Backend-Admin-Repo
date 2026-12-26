@@ -62,11 +62,10 @@ class CourseOrder extends Model
         $country = '';
         if(authcheck() || Auth::guard('api')->user()){
             $authCountryCode = isset(authcheck()['countryCode'])?authcheck()['countryCode']:Auth::guard('api')->user()->countryCode;
-            $country = strtolower($authCountryCode) == '+91' ? 'india' : 'international';
+            $country = viewerUsesRupees($authCountryCode) ? 'india' : 'international';
         }
         elseif(astroauthcheck()){
-            $astroCountryCode = isset(astroauthcheck()['countryCode'])?astroauthcheck()['countryCode']:Auth::guard('api')->user()->countryCode;
-            $country = strtolower($astroCountryCode) == '+91' ? 'india' : 'international';
+            $country = 'india';
         }elseif(Auth::guard('web')->user()){
             $country = strtolower('India') == 'india' ? 'india' : 'international';
         }
@@ -100,11 +99,10 @@ class CourseOrder extends Model
         $country = '';
         if(authcheck() || Auth::guard('api')->user()){
             $authCountryCode = isset(authcheck()['countryCode'])?authcheck()['countryCode']:Auth::guard('api')->user()->countryCode;
-            $country = strtolower($authCountryCode) == '+91' ? 'india' : 'international';
+            $country = viewerUsesRupees($authCountryCode) ? 'india' : 'international';
         }
         elseif(astroauthcheck()){
-            $astroCountryCode = isset(astroauthcheck()['countryCode'])?astroauthcheck()['countryCode']:Auth::guard('api')->user()->countryCode;
-            $country = strtolower($astroCountryCode) == '+91' ? 'india' : 'international';
+            $country = 'india';
         }elseif(Auth::guard('web')->user()){
             $country = strtolower('India') == 'india' ? 'india' : 'international';
         }

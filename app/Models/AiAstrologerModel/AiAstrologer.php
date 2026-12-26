@@ -81,11 +81,10 @@ class AiAstrologer extends Model
         $country = '';
         if(authcheck() || Auth::guard('api')->user()){
             $authCountryCode = isset(authcheck()['countryCode'])?authcheck()['countryCode']:Auth::guard('api')->user()->countryCode;
-            $country = strtolower($authCountryCode) == '+91' ? 'india' : 'international';
+            $country = viewerUsesRupees($authCountryCode) ? 'india' : 'international';
         }
         elseif(astroauthcheck()){
-            $astroCountryCode = isset(astroauthcheck()['countryCode'])?astroauthcheck()['countryCode']:Auth::guard('api')->user()->countryCode;
-            $country = strtolower($astroCountryCode) == '+91' ? 'india' : 'international';
+            $country = 'india';
         }
         $amount = $country=='international' ? $this->chat_charge_usd:$val;
         if(systemflag('walletType') == 'Coin'){

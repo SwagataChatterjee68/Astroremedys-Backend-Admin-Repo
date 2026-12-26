@@ -136,8 +136,8 @@ class BroadcastController extends Controller
                 */
 
                 // new added by bhushan bose on 03 june 2025 start -----
-                $user_country = User::where('id', $pujacommissions->user_id)->where('countryCode', '+91')->first();
-                $order_price = $user_country ? $pujacommissions->order_price : convertusdtoinr($pujacommissions->order_price);
+                // Stored in rupees; the model's order_price depends on who is logged in, so read the stored value.
+                $order_price = (float) $pujacommissions->getRawOriginal('order_price');
                 // new added by bhushan bose on 03 june 2025 close -----
 
                 $deduction = $order_price;

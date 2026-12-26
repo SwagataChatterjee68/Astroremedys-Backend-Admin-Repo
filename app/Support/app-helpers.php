@@ -23,6 +23,40 @@ use Illuminate\Http\Request;
     * @return array.
     *-------------------------------------------------------- */
 
+if (!function_exists('isAstrologerAccount')) {
+    // Astrologer and customer accounts are separate users (an astrologer cannot log in to the customer app).
+    function isAstrologerAccount($userId): bool
+    {
+        $userId = (int) $userId;
+        if ($userId <= 0) {
+            return false;
+        }
+        $memo = request()->attributes;
+        $key = 'is_astrologer_account_' . $userId;
+        if (!$memo->has($key)) {
+            $memo->set($key, DB::table('astrologers')->where('userId', $userId)->exists());
+        }
+        return $memo->get($key);
+    }
+
+    // Rupee accounts: Indian customers, and every astrologer whatever their country code.
+    // Anything charged to an account must use the same rule as what the account is shown.
+    function accountUsesRupees($userId): bool
+    {
+        return User::where('id', $userId)->where('countryCode', '+91')->exists() || isAstrologerAccount($userId);
+    }
+
+    // Same rule for the logged-in viewer whose country code is already known.
+    function viewerUsesRupees($countryCode): bool
+    {
+        if ((string) $countryCode === '+91') {
+            return true;
+        }
+        $viewer = authcheck() ?: Auth::guard('api')->user();
+        return $viewer ? isAstrologerAccount($viewer->id) : false;
+    }
+}
+
 if (!function_exists('authcheck')) {
 function authcheck()
 {

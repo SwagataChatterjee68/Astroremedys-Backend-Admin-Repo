@@ -413,10 +413,9 @@ class PujaOrder extends Model
 
          if (authcheck() || Auth::guard('api')->user()) {
              $authCountryCode = isset(authcheck()['countryCode']) ? authcheck()['countryCode'] : (Auth::guard('api')->user()->countryCode ?? '+91');
-             $country = strtolower((string)$authCountryCode) == '+91' ? 'india' : 'international';
+             $country = viewerUsesRupees($authCountryCode) ? 'india' : 'international';
          } elseif (astroauthcheck()) {
-             $astroCountryCode = isset(astroauthcheck()['countryCode']) ? astroauthcheck()['countryCode'] : '+91';
-             $country = strtolower((string)$astroCountryCode) == '+91' ? 'india' : 'international';
+             $country = 'india';
          } elseif (Auth::guard('web')->user()) {
              $country = 'india';
          } elseif (!empty($this->address_country) || !empty($this->addressCountryCode)) {
@@ -444,10 +443,9 @@ class PujaOrder extends Model
 
          if (authcheck() || Auth::guard('api')->user()) {
              $authCountryCode = isset(authcheck()['countryCode']) ? authcheck()['countryCode'] : (Auth::guard('api')->user()->countryCode ?? '+91');
-             $country = strtolower((string)$authCountryCode) == '+91' ? 'india' : 'international';
+             $country = viewerUsesRupees($authCountryCode) ? 'india' : 'international';
          } elseif (astroauthcheck()) {
-             $astroCountryCode = isset(astroauthcheck()['countryCode']) ? astroauthcheck()['countryCode'] : '+91';
-             $country = strtolower((string)$astroCountryCode) == '+91' ? 'india' : 'international';
+             $country = 'india';
          } elseif (Auth::guard('web')->user()) {
              $country = 'india';
          } elseif (!empty($this->address_country) || !empty($this->addressCountryCode)) {
