@@ -4,7 +4,6 @@ namespace App\Services;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -194,15 +193,8 @@ class JyotishamApiService
             ];
         }
 
-        $url = "{$this->baseUrl}/{$path}";
-
         try {
-            $response = Http::withHeaders([
-                'key'    => $this->apiKey,
-                'Accept' => 'application/json',
-            ])
-            ->timeout($this->timeout)
-            ->get($url, $params);
+            $response = ProviderRequestCache::send($this->request($path, $params));
 
             if (!$response->successful()) {
                 Log::warning('JyotishamApiService: non-2xx response', [
@@ -243,6 +235,20 @@ class JyotishamApiService
                 'error'   => 'Could not connect to JyotishamAstroAPI.',
             ];
         }
+    }
+
+    /**
+     * Describe a request so it can be sent now or loaded in parallel (ProviderRequestCache).
+     */
+    public function request(string $path, array $params): array
+    {
+        return [
+            'method'  => 'get',
+            'url'     => "{$this->baseUrl}/{$path}",
+            'params'  => $params,
+            'headers' => ['key' => $this->apiKey, 'Accept' => 'application/json'],
+            'timeout' => $this->timeout,
+        ];
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -703,20 +709,8 @@ class JyotishamApiService
             return '';
         }
 
-        $url = "{$this->baseUrl}/chart_image/{$div}";
-
         try {
-            $response = Http::withHeaders(['key' => $this->apiKey])
-                ->timeout($this->timeout)
-                ->get($url, [
-                    'date'      => $date,
-                    'time'      => $time,
-                    'latitude'  => $lat,
-                    'longitude' => $lon,
-                    'tz'        => $tz,
-                    'style'     => $style,
-                    'lang'      => $this->normalizeLanguage($lang),
-                ]);
+            $response = ProviderRequestCache::send($this->chartRequest($date, $time, $lat, $lon, $tz, $div, $style, $lang));
 
             if ($response->successful()) {
                 $svg = $this->normalizeChartImage($response->body());
@@ -738,6 +732,22 @@ class JyotishamApiService
             Log::error('JyotishamApiService fallback chartImage error: ' . $e->getMessage());
             return '';
         }
+    }
+
+    public function chartRequest(string $date, string $time, float $lat, float $lon, float $tz, string $div, string $style, string $lang): array
+    {
+        $request = $this->request('chart_image/' . strtolower($div), [
+            'date'      => $date,
+            'time'      => $time,
+            'latitude'  => $lat,
+            'longitude' => $lon,
+            'tz'        => $tz,
+            'style'     => $style,
+            'lang'      => $this->normalizeLanguage($lang),
+        ]);
+        unset($request['headers']['Accept']); // charts are SVG, not JSON
+
+        return $request;
     }
 
     /**

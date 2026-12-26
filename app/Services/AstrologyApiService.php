@@ -4,7 +4,6 @@ namespace App\Services;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -51,16 +50,8 @@ class AstrologyApiService
             ];
         }
 
-        $url = rtrim($this->baseUrl, '/') . '/' . ltrim($endpoint, '/');
-
         try {
-            $response = Http::withHeaders([
-                'x-astrologyapi-key' => $this->token,
-                'Content-Type'       => 'application/json',
-                'Accept'             => 'application/json',
-            ])
-            ->timeout($this->timeout)
-            ->post($url, $payload);
+            $response = ProviderRequestCache::send($this->request($endpoint, $payload));
 
             if (!$response->successful()) {
                 Log::warning('AstrologyApiService: non-2xx response', [
@@ -108,6 +99,24 @@ class AstrologyApiService
                 'error'   => 'Could not connect to AstrologyAPI: ' . $e->getMessage(),
             ];
         }
+    }
+
+    /**
+     * Describe a request so it can be sent now or loaded in parallel (ProviderRequestCache).
+     */
+    public function request(string $endpoint, array $payload): array
+    {
+        return [
+            'method'  => 'post',
+            'url'     => rtrim($this->baseUrl, '/') . '/' . ltrim($endpoint, '/'),
+            'params'  => $payload,
+            'headers' => [
+                'x-astrologyapi-key' => $this->token,
+                'Content-Type'       => 'application/json',
+                'Accept'             => 'application/json',
+            ],
+            'timeout' => $this->timeout,
+        ];
     }
 
     /**

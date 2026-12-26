@@ -22,7 +22,6 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Barryvdh\DomPDF\Facade\Pdf;
 // // use Intervention\Image\ImageManager;
 // use Intervention\Image\Drivers\Gd\Driver;
 // require_once app_path('Libraries/Images/src/ImageManager.php');
@@ -122,9 +121,8 @@ class KundaliController extends Controller
 
             $kundali2 = [];
 
-            if($req->is_match=="false"){
-                $req->is_match=0;
-            }
+            // The app may send the text "false"
+            $isMatch = $req->input('is_match') !== 'false' && $req->input('is_match');
 
             // Create or update Kundali
             foreach ($req->kundali as $kundali) {
@@ -198,7 +196,7 @@ class KundaliController extends Controller
                 } else {
                     // Handle wallet and kundali creation logic as before
                     $kundalicount = Kundali::where('createdBy', '=', $id)->count();
-                    if (!$req->is_match && $kundalicount > 0) {
+                    if (!$isMatch && $kundalicount > 0) {
                         $wallet = DB::table('user_wallets')
                             ->where('userId', '=', $id)
                             ->first();
@@ -290,7 +288,7 @@ class KundaliController extends Controller
                             ], 400);
                         }
                     } else {
-                        if(!$req->is_match && $kundalicount == 0){
+                        if(!$isMatch && $kundalicount == 0){
                             // dd($req->all());
                             try {
                                 $kundaliList = $this->getKundliViaVedic(
@@ -1050,7 +1048,7 @@ public function getKundaliPrice(Request $req)
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_ENCODING => '',
         CURLOPT_MAXREDIRS => 10,
-        CURLOPT_TIMEOUT => 0,
+        CURLOPT_TIMEOUT => 30,
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
         CURLOPT_CUSTOMREQUEST => 'GET',
@@ -1088,26 +1086,12 @@ public function getKundaliPrice(Request $req)
 
     if ($httpCode == 200) {
         $response = json_decode($response);
-        // Return the PDF URL directly from the API response
+        $pdfUrl = $response->response ?? null;
+        if (!is_string($pdfUrl) || !filter_var($pdfUrl, FILTER_VALIDATE_URL)) {
+            return false;
+        }
 
-        $folderPath = public_path('/storage/uploads');
-
-    if(!file_exists($folderPath)){
-        mkdir($folderPath,0777,true);
-    }
-
-    // Create file name
-    $fileName = 'kundli_'.time().'_'.Str::slug($name).'.pdf';
-
-    $filePath = $folderPath.'/'.$fileName;
-
-    // Download PDF
-    $pdfContent = file_get_contents($pdfUrl);
-
-    \App\Helpers\MediaStorage::put($filePath,$pdfContent);
-
-
-        return $response->response;
+        return $pdfUrl;
     } else {
         // Handle error (e.g., log or return an error message)
         return false;
@@ -1209,7 +1193,7 @@ public function getKundaliPrice(Request $req)
                 'status' => 200,
             ], 200);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('Kundali fetch failed', [
+            Log::error('Kundali fetch failed', [
                 'kundali_id' => $id,
                 'error' => $e->getMessage(),
             ]);
@@ -1228,15 +1212,6 @@ public function getKundaliPrice(Request $req)
     public function updateKundali(Request $req, $id)
     {
         try {
-           
-            $req->validate = ([
-                'name',
-                'gender',
-                'birthDate',
-                'birthTime',
-                'birthPlace',
-            ]);
-
             $kundali = Kundali::find($id);
             if ($kundali) {
                 $kundali->name = $req->name;
@@ -1542,7 +1517,7 @@ public function getKundaliPrice(Request $req)
               'extended-kundali' => $extendedKundali,
           ] as $provider => $payload) {
               if (($payload['status'] ?? 0) !== 200) {
-                  \Illuminate\Support\Facades\Log::warning('Kundali Basics provider request failed', [
+                  Log::warning('Kundali Basics provider request failed', [
                       'provider' => $provider,
                       'status' => $payload['status'] ?? null,
                       'error' => $payload['error'] ?? null,
@@ -1576,7 +1551,7 @@ public function getKundaliPrice(Request $req)
           }
 
           if ($planetPayload === [] && $panchangPayload === [] && $personalPayload === [] && $ascendantPayload === [] && $extendedPayload === []) {
-              \Illuminate\Support\Facades\Log::error('Kundali Basics provider returned no data', [
+              Log::error('Kundali Basics provider returned no data', [
                   'kundali_id' => $request->id,
                   'planet_status' => $planetDetails['status'] ?? null,
                   'panchang_status' => $panchangData['status'] ?? null,
@@ -2157,7 +2132,7 @@ public function getKundaliPrice(Request $req)
             return $kundali;
         }
 
-        $sessionKey = 'ascendant_kundali_v3_' . ($kundali->id ?? '0') . '_' . ($request->language ?? 'en');
+        $sessionKey = 'ascendant_kundali_v4_' . $this->kundaliCacheId($kundali, $request) . '_' . ($request->language ?? 'en');
         if (Cache::has($sessionKey)) {
             return response()->json(Cache::get($sessionKey), 200);
         }
@@ -2250,7 +2225,7 @@ public function getKundaliPrice(Request $req)
         $personalChars = $astrologyApi->ascendantReport($d, $m, $y, $h, $mi, (float)$coords['lat'], (float)$coords['lon'], $tz);
     }
     if (($personalChars['status'] ?? 0) !== 200) {
-        \Illuminate\Support\Facades\Log::warning('Kundali Planetary personal characteristics request failed', [
+        Log::warning('Kundali Planetary personal characteristics request failed', [
             'status' => $personalChars['status'] ?? null,
             'error' => $personalChars['error'] ?? null,
             'kundali_id' => $request->id,
@@ -2399,6 +2374,8 @@ public function getKundaliPrice(Request $req)
         });
 
         if (($data['status'] ?? 0) !== 200) {
+            Cache::forget($cacheKey); // a retry must be able to succeed
+
             return response()->json([
                 'message' => $data['error'] ?? 'Failed to fetch Vimshottari Dasha.',
                 'status'  => 502,
@@ -2823,7 +2800,7 @@ public function getKundaliPrice(Request $req)
             return $kundali;
         }
 
-        $sessionKey = 'dosha_kundali_v4_' . ($kundali->id ?? '0') . '_' . ($request->language ?? 'en');
+        $sessionKey = 'dosha_kundali_v5_' . $this->kundaliCacheId($kundali, $request) . '_' . ($request->language ?? 'en');
         if (Cache::has($sessionKey)) {
             return response()->json(Cache::get($sessionKey), 200);
         }
@@ -2873,7 +2850,10 @@ public function getKundaliPrice(Request $req)
             'status'         => 200,
         ];
 
-        Cache::put($sessionKey, $responseData, now()->addHours(6));
+        // Do not keep a result the provider failed to answer: it would read as "no dosha".
+        if (!empty($rawManglik['raw']) && !empty($rawKaalsarp['raw']) && !empty($rawPitra['raw'])) {
+            Cache::put($sessionKey, $responseData, now()->addHours(6));
+        }
 
         return response()->json($responseData, 200);
     }
@@ -3183,15 +3163,16 @@ public function getKundaliPrice(Request $req)
     {
         $reportPrice = 51.00;
 
+        // If the app gives up waiting, still finish: the retry then returns this PDF without a new charge.
+        ignore_user_abort(true);
+        @set_time_limit(180);
+
+        $lock = null;
         try {
             $auth = resolveUserAndToken($request);
             $user = $auth['user'];
-            $token = $auth['token'];
-            // Get user id
-            if (!$token) {
+            if (!$auth['token'] || !$user) {
                 return response()->json(['error' => 'Unauthorized', 'status' => 401], 401);
-            } else {
-                $id = $user->id;
             }
             $language = in_array($request->input('language', 'en'), ['en', 'hi'], true)
                 ? $request->input('language', 'en')
@@ -3200,134 +3181,13 @@ public function getKundaliPrice(Request $req)
                 ? $request->input('pdf_type', 'medium')
                 : 'medium';
 
-            if(!$id && !$user->id){
-                return response()->json([
-                    "status"=>400,
-                    "message"=>"kundali id or userId required"
-                ]);
-            }
-
             $kundaliId = $request->input('id') ?: $request->input('kundali_id');
-            $req = new Request([
-                'id'=>$kundaliId,
-                'userId'=>$user->id,
-                'language'=>$language
-            ]);
-
-            /* ---------------------------
-            CALL EXISTING FUNCTIONS
-            ---------------------------- */
-
-            $basic = $this->getBasicKundali($req)->getData(true);
-
-            // Fetch divisional charts based on pdf_type
-            $chartDivs = match ($pdfType) {
-                'small'  => ['D1', 'D9'],
-                'medium' => ['D1', 'D2', 'D3', 'D4', 'D7', 'D9', 'D10', 'D12'],
-                'large'  => ['D1', 'D2', 'D3', 'D4', 'D7', 'D9', 'D10', 'D12', 'D16', 'D20', 'D24', 'D27', 'D30', 'D40', 'D45', 'D60'],
-            };
-            $charts = [];
-            foreach ($chartDivs as $div) {
-                $chartRes = $this->getChartKundali(new Request([
-                    'id'       => $kundaliId,
-                    'userId'   => $user->id,
-                    'language' => $language,
-                    'div'      => $div,
-                    'style'    => 'north',
-                ]))->getData(true);
-                $svg = $chartRes['chartSvg'] ?? null;
-                $b64 = $chartRes['chartDetails'] ?? ($svg ? base64_encode($svg) : null);
-                $charts[$div] = [
-                    'div'    => $div,
-                    'base64' => $b64,
-                ];
-            }
-
-            $astak = $this->getAstakvargaKundali($req)->getData(true);
-            $ascendant = $this->getAscendantKundali($req)->getData(true);
-
-            // Fetch planet reports (Sun for small, all 9 planets for medium/large)
-            $planetNames = $pdfType === 'small'
-                ? ['Sun', 'Moon', 'Mars']
-                : ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu'];
-            $planetReports = [];
-            foreach ($planetNames as $pName) {
-                $planetReports[$pName] = $this->getPlanetKundali(new Request([
-                    'id'       => $kundaliId,
-                    'userId'   => $user->id,
-                    'language' => $language,
-                    'planet'   => $pName,
-                ]))->getData(true);
-            }
-            $planet = $planetReports['Sun'] ?? reset($planetReports) ?: [];
-
-            $dasha = $this->getDashaKundali($req)->getData(true);
-            $dosha = $this->getDoshaKundali($req)->getData(true);
-
-            // Fetch Antardasha sub-periods for each Mahadasha planet in medium/large
-            $antardashaByPlanet = [];
-            if ($pdfType !== 'small') {
-                $mahaList = $dasha['mahaDasha'] ?? $dasha['dashaPeriods'] ?? [];
-                foreach ($mahaList as $mRow) {
-                    $mPlanet = $mRow['planet'] ?? null;
-                    if (!$mPlanet) {
-                        continue;
-                    }
-                    $antarRes = $this->getDashaKundali(new Request([
-                        'id'             => $kundaliId,
-                        'userId'         => $user->id,
-                        'language'       => $language,
-                        'view'           => 'antardasha',
-                        'selectedPlanet' => $mPlanet,
-                    ]))->getData(true);
-                    $antardashaByPlanet[$mPlanet] = $antarRes['antarDasha'] ?? $antarRes['selectedView'] ?? [];
-                }
-            }
-
-            $data = [
-                'basic'               => $basic,
-                'language'            => $language,
-                'pdf_type'            => $pdfType,
-                'chart'               => $charts['D1']['base64'] ?? null,
-                'charts'              => $charts,
-                'astakvarga'          => $astak,
-                'ascendant'           => $ascendant,
-                'planet'              => $planet,
-                'planetReports'       => $planetReports,
-                'dasha'               => $dasha,
-                'antardashaByPlanet'  => $antardashaByPlanet,
-                'dosha'               => $dosha,
-            ];
-            /* ---------------------------  
-            GENERATE PDF
-            ---------------------------- */
-           $pdf = Pdf::loadView('pages.kundali-report-pdf',[
-                'data'=>$data
-            ]);
-
-            $folder = public_path('/storage/uploads');
-
-            if(!File::exists($folder)){
-                File::makeDirectory($folder,0777,true);
-            }
-
-            $fileName = "kundali_".time().".pdf";
-
-            $filePath = $folder.'/'.$fileName;
-
-            $pdf->save($filePath);
-            \App\Helpers\MediaStorage::persist($filePath);
-
-            $url = url('/public/storage/uploads/'.$fileName);
-
-            $kundaliQuery = Kundali::query();
+            $kundaliQuery = Kundali::query()->where(function ($query) use ($user) {
+                $query->where('user_id', $user->id)
+                    ->orWhere('createdBy', $user->id);
+            });
             if ($kundaliId) {
                 $kundaliQuery->whereKey($kundaliId);
-            } else {
-                $kundaliQuery->where(function ($query) use ($user) {
-                    $query->where('user_id', $user->id)
-                        ->orWhere('createdBy', $user->id);
-                });
             }
             $kundali = $kundaliQuery->first();
 
@@ -3338,55 +3198,123 @@ public function getKundaliPrice(Request $req)
                 ]);
             }
 
-            DB::transaction(function () use ($user, $reportPrice, $kundali, $pdfType) {
-                $debit = \App\Services\WalletBalanceService::debitCashbackFirst(
-                    (int) $user->id,
-                    (float) $reportPrice,
-                    'kundali_pdf',
-                    (int) $kundali->id,
-                    'Kundali PDF (' . ucfirst($pdfType) . ' - Rs ' . $reportPrice . ')',
-                    'kundali_pdf_' . $kundali->id . '_' . uniqid('', true)
+            // With a selected Kundali, never send userId: the sections would switch to the
+            // birth details of the customer's latest intake form.
+            $source = $kundaliId ? ['id' => $kundaliId] : ['userId' => $user->id];
+            $source['language'] = $language;
+
+            $birth = $this->resolveKundaliReportInput(new Request($source));
+            if ($birth instanceof \Illuminate\Http\JsonResponse) {
+                return $birth;
+            }
+
+            // Same customer, person, size and language = same report: paid for once, same file.
+            $reportKey = substr(hash_hmac('sha256', json_encode([
+                (int) $user->id,
+                (int) $kundali->id,
+                $kundaliId ? [$kundali->name, $kundali->gender, $kundali->birthPlace] : null,
+                (string) $birth->birthDate,
+                (string) $birth->birthTime,
+                (string) $birth->latitude,
+                (string) $birth->longitude,
+                (string) $birth->timezone,
+                $pdfType,
+                $language,
+            ]), (string) config('app.key')), 0, 40);
+            $paymentRef = 'kundali_pdf_' . $kundali->id . '_' . $reportKey;
+            $filePath = 'public/storage/uploads/kundali_' . $reportKey . '.pdf';
+            $url = url('/' . $filePath);
+
+            // A second tap waits for the first one instead of building and paying twice.
+            $lock = Cache::lock('lock_' . $paymentRef, 180);
+            try {
+                $lock->block(25);
+            } catch (\Illuminate\Contracts\Cache\LockTimeoutException $e) {
+                $lock = null;
+
+                return response()->json([
+                    'status' => 409,
+                    'message' => 'Your Kundali PDF is still being prepared. Please try again in a minute. You will not be charged twice.',
+                ], 409);
+            }
+
+            $alreadyPaid = $this->kundaliPdfPaid($paymentRef);
+            if (!$alreadyPaid
+                && \App\Services\WalletBalanceService::getBalances((int) $user->id)['wallet_balance'] < $reportPrice
+            ) {
+                throw new \RuntimeException('Insufficient wallet balance. Please recharge your wallet to purchase this report.');
+            }
+
+            if (!$alreadyPaid || \App\Helpers\MediaStorage::ensureLocal($filePath) === null) {
+                $data = \App\Services\ProviderRequestCache::run(
+                    fn () => $this->collectKundaliPdfData($birth, $source, $language, $pdfType)
                 );
 
-                if (empty($debit['ok'])) {
-                    throw new \RuntimeException('Insufficient wallet balance. Please recharge your wallet to purchase this report.');
+                // Never charge for a report without its core content.
+                if (empty($data['charts']['D1']['base64'])
+                    || empty(data_get($data, 'planet.planetReport.response'))
+                    || empty(data_get($data, 'dasha.mahaDasha'))
+                ) {
+                    Log::error('Kundali PDF not generated: astrology provider data missing', [
+                        'kundali_id' => $kundali->id,
+                        'has_chart' => !empty($data['charts']['D1']['base64']),
+                        'has_planets' => !empty(data_get($data, 'planet.planetReport.response')),
+                        'has_dasha' => !empty(data_get($data, 'dasha.mahaDasha')),
+                    ]);
+
+                    return response()->json([
+                        'status' => 503,
+                        'message' => 'The astrology service is not responding right now. You have not been charged. Please try again in a few minutes.',
+                    ], 503);
                 }
 
-                DB::table('wallettransaction')->insert([
-                    'userId' => $user->id,
-                    'amount' => $reportPrice,
-                    'isCredit' => false,
-                    'transactionType' => 'Kundali PDF (' . $reportPrice . ')',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            });
+                \App\Helpers\MediaStorage::put(
+                    $filePath,
+                    \App\Services\KundaliPdfRenderer::render($data)
+                );
+            }
 
-         KundliReportPdf::updateOrCreate(
-            [
-                'user_id' => $user->id,
-                'astrologer_id' => $request->astrologer_id
-            ],
-            [
-                'kundali_id' => $kundali->id,
-                'pdf_url' => $url
-            ]
-        );
+            if (!$alreadyPaid) {
+                try {
+                    $this->chargeForKundaliPdf($user, $kundali, $reportPrice, $pdfType, $paymentRef);
+                } catch (\Throwable $e) {
+                    if (!$this->kundaliPdfPaid($paymentRef)) {
+                        \App\Helpers\MediaStorage::delete($filePath);
+                    }
+                    throw $e;
+                }
+            }
+
+            KundliReportPdf::updateOrCreate(
+                [
+                    'user_id' => $user->id,
+                    'astrologer_id' => $request->astrologer_id
+                ],
+                [
+                    'kundali_id' => $kundali->id,
+                    'pdf_url' => $url
+                ]
+            );
+
             return response()->json([
                 "status"=>200,
                 "message"=>"Kundali PDF generated successfully.",
-                "amount"=>$reportPrice,
+                "amount"=>$alreadyPaid ? 0 : $reportPrice,
+                "already_paid"=>$alreadyPaid,
                 "language"=>$language,
                 "pdf_type"=>$pdfType,
                 "pdf_url"=>$url
             ]);
 
-        } catch (\RuntimeException $e) {
-            return response()->json([
-                "status"=>400,
-                "message"=>$e->getMessage()
-            ], 400);
-        } catch(\Exception $e){
+        } catch (\Throwable $e) {
+            // Plain RuntimeException carries a message for the customer; database errors must not be shown.
+            if (get_class($e) === \RuntimeException::class) {
+                return response()->json([
+                    "status"=>400,
+                    "message"=>$e->getMessage()
+                ], 400);
+            }
+
             Log::error('Kundali PDF generation failed', [
                 'user_id' => $user->id ?? null,
                 'kundali_id' => $request->input('id') ?: $request->input('kundali_id'),
@@ -3401,7 +3329,186 @@ public function getKundaliPrice(Request $req)
                 "status"=>500,
                 "message"=>"Unable to generate the Kundali PDF. Please try again."
             ], 500);
+        } finally {
+            optional($lock)->release();
         }
+    }
+
+    private function kundaliPdfPaid(string $paymentRef): bool
+    {
+        return DB::table('wallet_ledger')
+            ->whereIn('transaction_ref', [$paymentRef . ':cb', $paymentRef . ':cust'])
+            ->exists();
+    }
+
+    private function chargeForKundaliPdf($user, $kundali, float $reportPrice, string $pdfType, string $paymentRef): void
+    {
+        DB::transaction(function () use ($user, $reportPrice, $kundali, $pdfType, $paymentRef) {
+            $debit = \App\Services\WalletBalanceService::debitCashbackFirst(
+                (int) $user->id,
+                (float) $reportPrice,
+                'kundali_pdf',
+                (int) $kundali->id,
+                'Kundali PDF (' . ucfirst($pdfType) . ' - Rs ' . $reportPrice . ')',
+                $paymentRef
+            );
+
+            if (empty($debit['ok'])) {
+                throw new \RuntimeException('Insufficient wallet balance. Please recharge your wallet to purchase this report.');
+            }
+            if (!empty($debit['duplicate'])) {
+                return;
+            }
+
+            DB::table('wallettransaction')->insert([
+                'userId' => $user->id,
+                'amount' => $reportPrice,
+                'isCredit' => false,
+                'transactionType' => 'Kundali PDF (' . $reportPrice . ')',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+    }
+
+    private function collectKundaliPdfData($birth, array $source, string $language, string $pdfType): array
+    {
+        // Divisional charts based on pdf_type
+        $chartDivs = match ($pdfType) {
+            'small'  => ['D1', 'D9'],
+            'medium' => ['D1', 'D2', 'D3', 'D4', 'D7', 'D9', 'D10', 'D12'],
+            'large'  => ['D1', 'D2', 'D3', 'D4', 'D7', 'D9', 'D10', 'D12', 'D16', 'D20', 'D24', 'D27', 'D30', 'D40', 'D45', 'D60'],
+        };
+
+        // Load everything the sections below ask for in parallel; they then reuse the responses.
+        $this->prefetchKundaliPdfData($birth, $language, $chartDivs);
+
+        $section = fn (string $method, array $extra = []) => $this->{$method}(new Request($source + $extra))->getData(true);
+
+        $basic = $section('getBasicKundali');
+
+        $charts = [];
+        foreach ($chartDivs as $div) {
+            $chartRes = $section('getChartKundali', ['div' => $div, 'style' => 'north']);
+            $charts[$div] = [
+                'div'    => $div,
+                'base64' => $chartRes['chartDetails'] ?? null,
+            ];
+        }
+
+        $astak = $section('getAstakvargaKundali');
+        $ascendant = $section('getAscendantKundali');
+
+        // Three planets for small, all nine for medium/large
+        $planetNames = $pdfType === 'small'
+            ? ['Sun', 'Moon', 'Mars']
+            : ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu'];
+        $planetReport = $section('getPlanetKundali');
+        $planetReports = array_fill_keys($planetNames, $planetReport);
+
+        $dasha = $section('getDashaKundali');
+        $dosha = $section('getDoshaKundali');
+
+        // Antardasha sub-periods for each Mahadasha planet in medium/large
+        $antardashaByPlanet = [];
+        if ($pdfType !== 'small') {
+            foreach ($dasha['mahaDasha'] ?? $dasha['dashaPeriods'] ?? [] as $mRow) {
+                $mPlanet = $mRow['planet'] ?? null;
+                if (!$mPlanet) {
+                    continue;
+                }
+                $antarRes = $section('getDashaKundali', ['view' => 'antardasha', 'planet' => $mPlanet]);
+                $antardashaByPlanet[$mPlanet] = $antarRes['antarDasha'] ?? $antarRes['selectedView'] ?? [];
+            }
+        }
+
+        return [
+            'basic'               => $basic,
+            'language'            => $language,
+            'pdf_type'            => $pdfType,
+            'chart'               => $charts['D1']['base64'] ?? null,
+            'charts'              => $charts,
+            'astakvarga'          => $astak,
+            'ascendant'           => $ascendant,
+            'planet'              => $planetReport,
+            'planetReports'       => $planetReports,
+            'dasha'               => $dasha,
+            'antardashaByPlanet'  => $antardashaByPlanet,
+            'dosha'               => $dosha,
+        ];
+    }
+
+    /**
+     * A request missing here still works, it is just sent one at a time by its section.
+     */
+    private function prefetchKundaliPdfData($birth, string $language, array $chartDivs): void
+    {
+        $coords = $this->getLatLon($birth);
+        $lat = (float) $coords['lat'];
+        $lon = (float) $coords['lon'];
+        $tz = is_numeric($birth->timezone) ? (float) $birth->timezone : 5.5;
+
+        $jyotisham = new JyotishamApiService();
+        $astrologyApi = new AstrologyApiService();
+        $time = JyotishamApiService::toHHMM((string) $birth->birthTime);
+        $slashDate = JyotishamApiService::toDdMmYyyy((string) $birth->birthDate);
+        $params = [
+            'date'      => JyotishamApiService::toYyyyMmDd((string) $birth->birthDate),
+            'time'      => $time,
+            'latitude'  => $lat,
+            'longitude' => $lon,
+            'tz'        => $tz,
+            'lang'      => $jyotisham->normalizeLanguage($language),
+        ];
+
+        [$day, $month, $year] = AstrologyApiService::parseDateComponents((string) $birth->birthDate);
+        [$hour, $min] = AstrologyApiService::parseTimeComponents((string) $birth->birthTime);
+        $payload = [
+            'day' => $day, 'month' => $month, 'year' => $year, 'hour' => $hour, 'min' => $min,
+            'lat' => $lat, 'lon' => $lon, 'tzone' => $tz,
+        ];
+
+        $requests = [];
+        if ($jyotisham->getApiKey() !== '') {
+            foreach (['planet-details', 'ascendant-report', 'personal-characteristics'] as $report) {
+                $requests[] = $jyotisham->request('horoscope/' . $report, $params);
+            }
+            $requests[] = $jyotisham->request('panchang/panchang', ['date' => $slashDate] + $params);
+            foreach ($chartDivs as $div) {
+                $requests[$div] = $jyotisham->chartRequest($slashDate, $time, $lat, $lon, $tz, $div, 'north', $language);
+            }
+        }
+        if ($astrologyApi->getToken() !== '') {
+            foreach (['major_vdasha', 'sarvashtak', 'manglik', 'kalsarpa_details', 'pitra_dosha_report', 'sadhesati_current_status'] as $endpoint) {
+                $requests[] = $astrologyApi->request($endpoint, $payload);
+            }
+        }
+        \App\Services\ProviderRequestCache::prefetch($requests);
+
+        // Charts that failed fall back to AstrologyAPI: load those in parallel too.
+        $fallbacks = [];
+        foreach ($chartDivs as $div) {
+            if ($astrologyApi->getToken() !== ''
+                && !(isset($requests[$div]) && \App\Services\ProviderRequestCache::succeeded($requests[$div]))
+            ) {
+                $fallbacks[] = $astrologyApi->request('horo_chart_image/' . $div, $payload + ['chartType' => 'north']);
+            }
+        }
+        \App\Services\ProviderRequestCache::prefetch($fallbacks);
+    }
+
+    /** Identifies whose birth details a cached report belongs to. */
+    private function kundaliCacheId($kundali, Request $request): string
+    {
+        return md5(json_encode([
+            $kundali->id ?? null,
+            isset($kundali->id) ? null : $request->userId,
+            (string) $kundali->birthDate,
+            (string) $kundali->birthTime,
+            (string) $kundali->latitude,
+            (string) $kundali->longitude,
+            (string) $kundali->timezone,
+        ]));
     }
 
 

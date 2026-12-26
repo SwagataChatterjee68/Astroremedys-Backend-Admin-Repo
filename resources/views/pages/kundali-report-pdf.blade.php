@@ -96,7 +96,7 @@
     <style>
         @page { margin: 18px 22px; }
         body {
-            font-family: 'DejaVu Sans', 'Helvetica', 'Arial', sans-serif;
+            font-family: {!! $isHindi ? 'mukta' : "'DejaVu Sans', 'Helvetica', 'Arial', sans-serif" !!};
             color: #2D3748;
             line-height: 1.5;
             margin: 0;
@@ -117,7 +117,7 @@
         .cover-box h1 {
             margin: 0;
             font-size: 28px;
-            letter-spacing: 2px;
+            letter-spacing: {{ $isHindi ? '0' : '2px' }};
             text-transform: uppercase;
             color: #1a202c;
         }
@@ -295,7 +295,7 @@
                         <td>{{ $planet['house'] ?? '-' }}</td>
                         <td>{{ $planet['nakshatra'] ?? '-' }}</td>
                         <td>{{ $planet['zodiac_lord'] ?? '-' }}</td>
-                        <td>{{ !empty($planet['retro']) ? 'Yes' : 'No' }}</td>
+                        <td>{{ !empty($planet['retro'] ?? $planet['is_retrograde'] ?? false) ? 'Yes' : 'No' }}</td>
                     </tr>
                     @endif
                 @endforeach
@@ -337,23 +337,30 @@
         <div class="section-title">{{ $labels['dosha'] }}</div>
         @php
             $doshaCards = [
-                'Mangal Dosh' => data_get($dosha, 'mangalDosh.response', []),
-                'Kaalsarp Dosh' => data_get($dosha, 'kaalsarpDosh.response', []),
-                'Pitra Dosh' => data_get($dosha, 'pitraDosh.response', []),
-                'Manglik Dosh' => data_get($dosha, 'manglikDosh.response', []),
+                'Mangal Dosh' => data_get($dosha, 'mangalDosh', []),
+                'Kaalsarp Dosh' => data_get($dosha, 'kaalsarpDosh', []),
+                'Pitra Dosh' => data_get($dosha, 'pitraDosh', []),
+                'Manglik Dosh' => data_get($dosha, 'manglikDosh', []),
             ];
         @endphp
         @foreach($doshaCards as $dName => $dInfo)
             <div style="margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #edf2f7;">
                 <strong>{{ $dName }}:</strong>
-                @php $present = !empty($dInfo['is_dosha_present']); @endphp
-                <span class="badge {{ $present ? 'badge-danger' : 'badge-success' }}">
-                    {{ $present ? 'Present' : 'Not Present' }}
-                </span>
-                @if(!empty($dInfo['bot_response']))
-                    <p class="prediction-text">{{ $dInfo['bot_response'] }}</p>
+                @php
+                    $present = !empty($dInfo['present']);
+                    $answered = !empty(data_get($dInfo, 'raw.raw')); // empty when the provider did not reply
+                @endphp
+                @if($answered)
+                    <span class="badge {{ $present ? 'badge-danger' : 'badge-success' }}">
+                        {{ $present ? 'Present' : 'Not Present' }}
+                    </span>
+                @else
+                    <span>Not available</span>
                 @endif
-                @if(!empty($dInfo['remedies']) && is_array($dInfo['remedies']))
+                @if($answered && !empty($dInfo['message']))
+                    <p class="prediction-text">{{ $dInfo['message'] }}</p>
+                @endif
+                @if($answered && !empty($dInfo['remedies']) && is_array($dInfo['remedies']))
                     <p class="prediction-text"><strong>Remedies:</strong> {{ implode(' ', array_map('strval', $dInfo['remedies'])) }}</p>
                 @endif
             </div>
@@ -450,6 +457,10 @@
                 if (isset($pRows['planet_considered']) || isset($pRows['house_location'])) {
                     $pRows = [$pRows];
                 }
+                // The response lists every planet: show only this one.
+                $ownRows = array_filter((array) $pRows, fn ($row) => is_array($row)
+                    && array_intersect(\App\Support\KundaliHindi::planetNames($pName), [strtolower((string) ($row['full_name'] ?? '')), strtolower((string) ($row['name'] ?? ''))]));
+                $pRows = $ownRows ?: $pRows;
             @endphp
             @forelse((array) $pRows as $item)
                 @if(is_array($item))
@@ -466,7 +477,33 @@
     @endforeach
 
     {{-- ASHTAKVARGA (Medium & Large) --}}
-    @if($pdfType !== 'small' && !empty($ashtakvarga))
+    @php $ashtakPoints = array_filter((array) data_get($ashtakvarga, 'ashtak_points', []), 'is_array'); @endphp
+    @if($pdfType !== 'small' && $ashtakPoints)
+        <div class="page-break"></div>
+        <div class="card">
+            <div class="section-title">{{ $labels['ashtak'] }} (Sarvashtakvarga)</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Sign</th>
+                        @foreach(array_keys(reset($ashtakPoints)) as $column)
+                            <th>{{ ucfirst((string) $column) }}</th>
+                        @endforeach
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($ashtakPoints as $sign => $points)
+                        <tr>
+                            <td><strong>{{ ucfirst((string) $sign) }}</strong></td>
+                            @foreach($points as $point)
+                                <td>{{ $point }}</td>
+                            @endforeach
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @elseif($pdfType !== 'small' && !empty(data_get($ashtakvarga, 'ashtakvarga_order')))
         <div class="page-break"></div>
         <div class="card">
             <div class="section-title">{{ $labels['ashtak'] }} (Sarvashtakvarga)</div>
