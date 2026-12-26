@@ -337,6 +337,8 @@ class AiReadingController extends Controller
             ], 404);
         }
 
+        ProcessAiReadingJob::recoverIfStuck($order);
+
         $message = match ($order->status) {
             'completed'  => 'Report is ready',
             'failed'     => $order->failure_reason ?: 'Analysis failed and amount refunded',
@@ -377,6 +379,8 @@ class AiReadingController extends Controller
         $orders = $query->paginate($request->input('per_page', 20));
 
         $reports = $orders->getCollection()->map(function ($order) {
+            ProcessAiReadingJob::recoverIfStuck($order);
+
             return [
                 'id'              => $order->id,
                 'reading_type'    => $order->reading_type,
@@ -425,6 +429,8 @@ class AiReadingController extends Controller
                 'message' => 'Order not found'
             ], 404);
         }
+
+        ProcessAiReadingJob::recoverIfStuck($order);
 
         return response()->json([
             'status'          => 200,

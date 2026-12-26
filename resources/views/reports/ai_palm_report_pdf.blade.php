@@ -236,7 +236,7 @@
 
     <!-- Overall Life / Face Energy Overview -->
     <div class="section-box">
-        <div class="section-title">🌟 Life & Aura Overview</div>
+        <div class="section-title">Life & Aura Overview</div>
         <div class="section-body">
             {{ $analysis['life_overview'] ?? $analysis['face_overview'] ?? 'Your palm and facial aura signify positive planetary harmony, resilience in adversity, and progressive destiny.' }}
         </div>
@@ -245,28 +245,28 @@
     @if ($order->reading_type === 'palm')
         <!-- PALM SPECIFIC SECTIONS -->
         <div class="section-box">
-            <div class="section-title">❤️ Heart Line Analysis (Hridaya Rekha)</div>
+            <div class="section-title">Heart Line Analysis (Hridaya Rekha)</div>
             <div class="section-body">
                 {{ $analysis['heart_line_analysis'] ?? 'Your Heart Line reflects emotional depth, honesty, and strong devotion in relationships.' }}
             </div>
         </div>
 
         <div class="section-box">
-            <div class="section-title">🧠 Head Line Analysis (Mastishk Rekha)</div>
+            <div class="section-title">Head Line Analysis (Mastishk Rekha)</div>
             <div class="section-body">
                 {{ $analysis['head_line_analysis'] ?? 'A balanced Head Line points to sharp intellect, strategic patience, and structured decision making.' }}
             </div>
         </div>
 
         <div class="section-box">
-            <div class="section-title">📈 Fate & Sun Line (Bhagya & Surya Rekha)</div>
+            <div class="section-title">Fate & Sun Line (Bhagya & Surya Rekha)</div>
             <div class="section-body">
                 {{ $analysis['fate_line_analysis'] ?? 'Your Fate Line shows independent initiative, overcoming early challenges, and compounding career fruits.' }}
             </div>
         </div>
 
         <div class="section-box">
-            <div class="section-title">🪐 Planetary Mounts (Graha Parvat)</div>
+            <div class="section-title">Planetary Mounts (Graha Parvat)</div>
             <div class="section-body">
                 {{ $analysis['mounts_analysis'] ?? 'Benefic development on the Mounts of Jupiter and Venus blesses you with social wisdom, comfort, and vitality.' }}
             </div>
@@ -274,28 +274,28 @@
     @else
         <!-- FACE SPECIFIC SECTIONS -->
         <div class="section-box">
-            <div class="section-title">👤 Forehead & Intellect (Mastak)</div>
+            <div class="section-title">Forehead & Intellect (Mastak)</div>
             <div class="section-body">
                 {{ $analysis['forehead_analysis'] ?? 'High forehead signifies broad perspective, creative thinking, and strong parental guidance.' }}
             </div>
         </div>
 
         <div class="section-box">
-            <div class="section-title">👁️ Eyes & Perception (Netra & Bhrumadhya)</div>
+            <div class="section-title">Eyes & Perception (Netra & Bhrumadhya)</div>
             <div class="section-body">
                 {{ $analysis['eyes_and_brows_analysis'] ?? 'Clear perception and acute intuition; you easily recognize authentic character in others.' }}
             </div>
         </div>
 
         <div class="section-box">
-            <div class="section-title">👃 House of Wealth & Ambition (Nasika)</div>
+            <div class="section-title">House of Wealth & Ambition (Nasika)</div>
             <div class="section-body">
                 {{ $analysis['nose_analysis'] ?? 'Favorable nasal contours denote steady monetary accumulation and financial discernment.' }}
             </div>
         </div>
 
         <div class="section-box">
-            <div class="section-title">👄 Speech & Grounding (Adhara & Chibuk)</div>
+            <div class="section-title">Speech & Grounding (Adhara & Chibuk)</div>
             <div class="section-body">
                 {{ $analysis['lips_and_speech_analysis'] ?? 'Warm eloquence coupled with solid jawline stability denotes perseverance in challenging times.' }}
             </div>
@@ -307,7 +307,7 @@
         <tr>
             <td style="width: 50%; vertical-align: top; padding-right: 6px;">
                 <div class="section-box" style="margin-bottom: 0;">
-                    <div class="section-title">💼 Career & Prosperity</div>
+                    <div class="section-title">Career & Prosperity</div>
                     <div class="section-body">
                         {{ $analysis['career_and_money'] ?? 'Progressive professional phase with steady financial inflow and disciplined investments.' }}
                     </div>
@@ -315,7 +315,7 @@
             </td>
             <td style="width: 50%; vertical-align: top; padding-left: 6px;">
                 <div class="section-box" style="margin-bottom: 0;">
-                    <div class="section-title">💖 Love & Family Life</div>
+                    <div class="section-title">Love & Family Life</div>
                     <div class="section-body">
                         {{ $analysis['love_and_marriage'] ?? 'Deep loyalty and harmonious family ties. Patience and mutual understanding ensure peace.' }}
                     </div>
@@ -326,7 +326,7 @@
 
     <!-- Vedic Remedies (Upay) Box -->
     <div class="remedy-box">
-        <div class="remedy-title">🕉️ Recommended Vedic Remedies (Upay)</div>
+        <div class="remedy-title">Recommended Vedic Remedies (Upay)</div>
         <ul class="remedy-list">
             @if (!empty($analysis['vedic_remedies']) && is_array($analysis['vedic_remedies']))
                 @foreach ($analysis['vedic_remedies'] as $remedy)

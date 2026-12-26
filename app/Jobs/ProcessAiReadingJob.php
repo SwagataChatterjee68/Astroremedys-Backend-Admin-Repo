@@ -3,16 +3,17 @@
 namespace App\Jobs;
 
 use App\Models\UserModel\AiReadingOrder;
-use App\Models\UserModel\UserWallet;
 use App\Models\WalletTransaction;
 use App\Services\AiVisionService;
 use App\Services\OneSignalService;
+use App\Services\WalletBalanceService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -31,8 +32,49 @@ class ProcessAiReadingJob implements ShouldQueue
         $this->orderId = $orderId;
     }
 
+    /** Well above the longest normal run (AI requests plus PDF). */
+    public const STUCK_AFTER_MINUTES = 5;
+    public const MAX_RESTARTS = 2;
+
+    /**
+     * The job runs inside a web process after the response; a deploy, crash or memory limit can
+     * end it without any error. Called when the customer looks at the order: starts it again,
+     * and refunds the customer when that did not help either.
+     */
+    public static function recoverIfStuck(AiReadingOrder $order): void
+    {
+        $limit = now()->subMinutes(self::STUCK_AFTER_MINUTES);
+        if ($order->status !== 'processing' || !$order->updated_at || $order->updated_at->gt($limit)) {
+            return;
+        }
+
+        // Only one of several simultaneous requests may take over.
+        $claimed = AiReadingOrder::whereKey($order->id)
+            ->where('status', 'processing')
+            ->where('updated_at', '<=', $limit)
+            ->update(['updated_at' => now()]);
+        if (!$claimed) {
+            return;
+        }
+
+        $key = 'ai_reading_restarts:' . $order->id;
+        $restarts = (int) Cache::get($key, 0);
+        if ($restarts >= self::MAX_RESTARTS) {
+            (new self($order->id))->handleFailureAndRefund($order, 'The report could not be created. Your amount has been refunded to your wallet.');
+            $order->refresh();
+            return;
+        }
+
+        Cache::put($key, $restarts + 1, now()->addDays(7));
+        Log::warning("ProcessAiReadingJob: restarting stuck order #{$order->id}.");
+        self::dispatch($order->id)->afterResponse();
+    }
+
     public function handle(AiVisionService $visionService): void
     {
+        ignore_user_abort(true);
+        @set_time_limit($this->timeout);
+
         /** @var AiReadingOrder|null $order */
         $order = AiReadingOrder::with('user')->find($this->orderId);
 
@@ -63,7 +105,11 @@ class ProcessAiReadingJob implements ShouldQueue
             }
 
             // 1. Perform Multimodal Vision AI Analysis
-            if ($order->reading_type === 'face') {
+            if (!empty($order->ai_response_json)) {
+                // An earlier run stopped while creating the PDF: do not analyse (and pay for) it again.
+                $analysis = $order->ai_response_json;
+                $isValid = true;
+            } elseif ($order->reading_type === 'face') {
                 $facePath = public_path($order->face_image);
                 $analysis = $visionService->analyzeFace($facePath, $userDetails);
                 $isValid = $analysis['is_valid_face'] ?? true;
@@ -81,30 +127,18 @@ class ProcessAiReadingJob implements ShouldQueue
                 return;
             }
 
-            // 3. Prepare Image Base64 Data URLs for DomPDF
+            $order->update(['ai_response_json' => $analysis]);
+
+            // 3. Photos for the PDF, reduced to the size they are printed at
             $rightHandBase64 = null;
             $leftHandBase64 = null;
             $faceBase64 = null;
 
             if ($order->reading_type === 'palm') {
-                $rPath = public_path($order->right_hand_image);
-                if (file_exists($rPath)) {
-                    $mime = mime_content_type($rPath) ?: 'image/jpeg';
-                    $rightHandBase64 = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($rPath));
-                }
-                if (!empty($order->left_hand_image)) {
-                    $lPath = public_path($order->left_hand_image);
-                    if (file_exists($lPath)) {
-                        $mime = mime_content_type($lPath) ?: 'image/jpeg';
-                        $leftHandBase64 = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($lPath));
-                    }
-                }
+                $rightHandBase64 = self::pdfPhoto($order->right_hand_image);
+                $leftHandBase64 = self::pdfPhoto($order->left_hand_image);
             } else {
-                $fPath = public_path($order->face_image);
-                if (file_exists($fPath)) {
-                    $mime = mime_content_type($fPath) ?: 'image/jpeg';
-                    $faceBase64 = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($fPath));
-                }
+                $faceBase64 = self::pdfPhoto($order->face_image);
             }
 
             // 4. Generate PDF Report using Barryvdh DomPDF
@@ -122,7 +156,8 @@ class ProcessAiReadingJob implements ShouldQueue
                 'rightHandBase64' => $rightHandBase64,
                 'leftHandBase64'  => $leftHandBase64,
                 'faceBase64'      => $faceBase64,
-            ])->setPaper('a4', 'portrait');
+            ])->setPaper('a4', 'portrait')
+                ->setOption('isFontSubsettingEnabled', true); // only the letters used, not 1 MB of fonts
 
             $pdf->save($pdfFullPath);
             \App\Helpers\MediaStorage::persist($pdfFullPath);
@@ -150,6 +185,50 @@ class ProcessAiReadingJob implements ShouldQueue
         }
     }
 
+    /** Data URL of a photo, small enough for a PDF that opens quickly on a phone. */
+    private static function pdfPhoto(?string $path): ?string
+    {
+        $file = $path ? public_path($path) : '';
+        if ($file === '' || !is_file($file)) {
+            return null;
+        }
+
+        $contents = file_get_contents($file);
+        $size = @getimagesize($file);
+        $mime = $size['mime'] ?? (mime_content_type($file) ?: 'image/jpeg');
+
+        // Decoding needs about 4 bytes per pixel; larger photos are embedded unchanged.
+        if ($size && $size[0] * $size[1] <= 24000000 && function_exists('imagecreatefromstring')) {
+            $image = @imagecreatefromstring($contents);
+            if ($image !== false) {
+                $scale = min(1, 1000 / max($size[0], $size[1]));
+                $width = max(1, (int) round($size[0] * $scale));
+                $height = max(1, (int) round($size[1] * $scale));
+                $small = imagecreatetruecolor($width, $height);
+                imagefill($small, 0, 0, imagecolorallocate($small, 255, 255, 255));
+                imagecopyresampled($small, $image, 0, 0, 0, 0, $width, $height, $size[0], $size[1]);
+                imagedestroy($image);
+
+                // Phones store the rotation separately; it would be lost here.
+                $orientation = $mime === 'image/jpeg' && function_exists('exif_read_data')
+                    ? (@exif_read_data($file)['Orientation'] ?? 1)
+                    : 1;
+                $angle = [3 => 180, 6 => -90, 8 => 90][$orientation] ?? 0;
+                if ($angle !== 0) {
+                    $small = imagerotate($small, $angle, 0);
+                }
+
+                ob_start();
+                imagejpeg($small, null, 82);
+                $contents = ob_get_clean();
+                $mime = 'image/jpeg';
+                imagedestroy($small);
+            }
+        }
+
+        return 'data:' . $mime . ';base64,' . base64_encode($contents);
+    }
+
     /**
      * Refund money back to user wallet upon failure
      */
@@ -163,25 +242,30 @@ class ProcessAiReadingJob implements ShouldQueue
             ]);
 
             if ($order->amount > 0) {
-                // Refund wallet
-                $wallet = UserWallet::firstOrCreate(
-                    ['userId' => $order->user_id],
-                    ['amount' => 0]
+                // The fixed reference makes a second refund of the same order impossible.
+                $credit = WalletBalanceService::credit(
+                    (int) $order->user_id,
+                    (float) $order->amount,
+                    'customer',
+                    'refund',
+                    'ai_reading',
+                    (int) $order->id,
+                    'AI Reading Refund #' . $order->id,
+                    'ai_reading_refund_' . $order->id
                 );
-                $wallet->amount += $order->amount;
-                $wallet->save();
 
-                // Record transaction
-                WalletTransaction::create([
-                    'userId'          => $order->user_id,
-                    'amount'          => $order->amount,
-                    'isCredit'        => 1,
-                    'transactionType' => 'AI Reading Refund',
-                    'transactionId'   => 'RF-' . time() . '-' . rand(1000, 9999),
-                    'orderId'         => $order->id,
-                    'created_at'      => now(),
-                    'updated_at'      => now(),
-                ]);
+                if (empty($credit['duplicate'])) {
+                    WalletTransaction::create([
+                        'userId'          => $order->user_id,
+                        'amount'          => $order->amount,
+                        'isCredit'        => 1,
+                        'transactionType' => 'AI Reading Refund',
+                        'transactionId'   => 'RF-' . time() . '-' . rand(1000, 9999),
+                        'orderId'         => $order->id,
+                        'created_at'      => now(),
+                        'updated_at'      => now(),
+                    ]);
+                }
             }
 
             DB::commit();

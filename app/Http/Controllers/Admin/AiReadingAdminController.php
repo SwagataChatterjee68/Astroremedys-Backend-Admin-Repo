@@ -85,6 +85,7 @@ class AiReadingAdminController extends Controller
         $order = AiReadingOrder::findOrFail($id);
         $order->update([
             'status' => 'processing',
+            'ai_response_json' => null, // analyse the photo again
             'failure_reason' => null
         ]);
 
