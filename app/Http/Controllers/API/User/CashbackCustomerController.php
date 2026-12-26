@@ -129,7 +129,10 @@ class CashbackCustomerController extends Controller
         }
 
         $netAfterDiscount = max(0.0, round($serviceAmount - $discountAmount, 2));
-        $gstAmount = round($netAfterDiscount * ($gstPercent / 100), 2);
+        // Consultation / Reiki bookings charge GST on the undiscounted price
+        // (ConsultationBookingController): show the amount really charged.
+        $taxableAmount = in_array($serviceType, ['consultation', 'reiki'], true) ? $serviceAmount : $netAfterDiscount;
+        $gstAmount = round($taxableAmount * ($gstPercent / 100), 2);
         $payableAmount = round($netAfterDiscount + $deliveryCharge + $gstAmount, 2);
 
         $balances = WalletBalanceService::getBalances((int) $user->id);
@@ -158,6 +161,10 @@ class CashbackCustomerController extends Controller
                 'delivery_charge' => $deliveryCharge,
                 'gst_amount' => $gstAmount,
                 'payable_amount' => $payableAmount,
+                // The app compares these with payable_amount for wallet payments.
+                'total_balance_available' => round((float) $balances['wallet_balance'], 2),
+                'main_balance_available' => $mainBalance,
+                'cashback_balance_available' => $cashbackBalance,
                 'main_balance_used' => round($mainUsed, 2),
                 'cashback_balance_used' => round($cashbackUsed, 2),
                 'wallet_amount_used' => $walletUsed,

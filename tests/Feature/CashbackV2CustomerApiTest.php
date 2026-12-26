@@ -384,6 +384,9 @@ class CashbackV2CustomerApiTest extends TestCase
                     'discount_amount' => 0.0,
                     'gst_amount' => 180.0,
                     'payable_amount' => 1180.0,
+                    'total_balance_available' => 500.0,
+                    'main_balance_available' => 350.0,
+                    'cashback_balance_available' => 150.0,
                     'cashback_balance_used' => 150.0,
                     'main_balance_used' => 350.0,
                     'wallet_amount_used' => 500.0,
@@ -395,6 +398,25 @@ class CashbackV2CustomerApiTest extends TestCase
                     'currency' => 'INR',
                 ],
             ]);
+    }
+
+    public function test_consultation_breakdown_shows_what_the_booking_charges(): void
+    {
+        config(['promo.enabled' => true]);
+        foreach (['promo_codes', 'promo_code_usages'] as $table) {
+            Schema::create($table, fn (Blueprint $t) => $t->id());
+        }
+        $this->partialMock(\App\Services\PromoCodeService::class, function ($mock) {
+            $mock->shouldReceive('validateEligibility')->andReturn(['ok' => true, 'discount_amount' => 100.0]);
+        });
+        $this->actAsCustomer($this->customer);
+
+        // Booking: 500 + 18% GST (90) - promo 100.
+        $this->postJson('/api/checkout/breakdown', ['service_type' => 'consultation', 'amount' => 500, 'promo_code' => 'WELCOME20'])
+            ->assertOk()
+            ->assertJsonPath('data.gst_amount', 90)
+            ->assertJsonPath('data.payable_amount', 490)
+            ->assertJsonPath('data.total_balance_available', 350);
     }
 
     public function test_checkout_breakdown_when_cashback_disabled(): void
