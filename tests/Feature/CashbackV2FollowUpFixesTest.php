@@ -10,11 +10,11 @@ use App\Http\Controllers\API\User\UserReportController;
 use App\Models\CashbackSetting;
 use App\Models\CashbackTransaction;
 use App\Models\UserModel\User;
+use App\Services\CashbackService;
 use App\Services\WalletBalanceService;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -46,6 +46,7 @@ class CashbackV2FollowUpFixesTest extends TestCase
             mkdir('/tmp/phpunit_public/storage/uploads/puja_proofs', 0777, true);
         }
         app()->usePublicPath('/tmp/phpunit_public');
+        config(['filesystems.r2_enabled' => false]); // never touch the live file storage
         Storage::fake('local');
         Storage::fake('public');
 
@@ -234,6 +235,10 @@ class CashbackV2FollowUpFixesTest extends TestCase
             $t->unsignedBigInteger('modifiedBy')->nullable();
             $t->timestamps();
         });
+        Schema::create('pujas', function (Blueprint $t) {
+            $t->id();
+            $t->decimal('puja_price', 10, 2)->nullable();
+        });
         Schema::create('puja_orders', function (Blueprint $t) {
             $t->id();
             $t->unsignedBigInteger('user_id');
@@ -244,7 +249,9 @@ class CashbackV2FollowUpFixesTest extends TestCase
             $t->string('is_puja_approved')->default('pending');
             $t->decimal('order_price', 10, 2)->default(1000);
             $t->decimal('order_total_price', 10, 2)->default(1180);
-            $t->decimal('gst_amount', 10, 2)->default(180);
+            $t->unsignedBigInteger('puja_id')->nullable();
+            $t->unsignedBigInteger('package_id')->nullable();
+            $t->decimal('original_amount', 10, 2)->nullable();
             $t->text('completion_photos')->nullable();
             $t->text('completion_videos')->nullable();
             $t->text('completion_notes')->nullable();
@@ -319,9 +326,10 @@ class CashbackV2FollowUpFixesTest extends TestCase
             $t->boolean('is_reiki')->default(false);
             $t->string('status')->default('in_progress');
             $t->string('session_status')->default('in_progress');
-            $t->decimal('base_amount', 10, 2)->default(500);
+            $t->decimal('amount', 10, 2)->default(500);
+            $t->decimal('coupon_discount', 10, 2)->default(0);
             $t->decimal('total_amount', 10, 2)->default(590);
-            $t->decimal('gst_amount', 10, 2)->default(90);
+            $t->decimal('gst', 10, 2)->default(90);
             $t->timestamp('session_start_time')->nullable();
             $t->timestamp('session_end_time')->nullable();
             $t->integer('actual_duration')->nullable();
@@ -493,16 +501,18 @@ class CashbackV2FollowUpFixesTest extends TestCase
             'puja_name' => 'Ganesh Puja',
             'status' => 'in_progress',
             'puja_order_status' => 'in_progress',
-            'order_price' => 1000,
+            'puja_id' => 23,
+            'package_id' => 0,
+            'order_price' => 1180, // astrologer's price 1000 + 18% GST, as saved by the booking
             'order_total_price' => 1180,
-            'gst_amount' => 180,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
 
         auth('api')->setUser($this->astroUser);
-        $pujaReq = Request::create('/api/astrologer/puja/upload-proof', 'POST', ['order_id' => $pujaId], [], [
-            'photos' => [UploadedFile::fake()->image('proof.jpg')],
+        $pujaReq = Request::create('/api/astrologer/puja/upload-proof', 'POST', [
+            'order_id' => $pujaId,
+            'video_urls' => ['https://example.com/proof.mp4'], // no file is written by this test
         ]);
         $pujaRes = app(ApiPujaController::class)->uploadPujaProof($pujaReq);
         $this->assertSame(200, $pujaRes->getStatusCode(), $pujaRes->getContent());
@@ -515,9 +525,9 @@ class CashbackV2FollowUpFixesTest extends TestCase
             'is_reiki' => 0,
             'status' => 'in_progress',
             'session_status' => 'in_progress',
-            'base_amount' => 500,
+            'amount' => 500,
             'total_amount' => 590,
-            'gst_amount' => 90,
+            'gst' => 90,
             'session_start_time' => Carbon::now()->subMinutes(15),
             'created_at' => now(),
             'updated_at' => now(),
@@ -528,9 +538,9 @@ class CashbackV2FollowUpFixesTest extends TestCase
             'is_reiki' => 1,
             'status' => 'in_progress',
             'session_status' => 'in_progress',
-            'base_amount' => 600,
+            'amount' => 600,
             'total_amount' => 708,
-            'gst_amount' => 108,
+            'gst' => 108,
             'session_start_time' => Carbon::now()->subMinutes(20),
             'created_at' => now(),
             'updated_at' => now(),
@@ -547,6 +557,26 @@ class CashbackV2FollowUpFixesTest extends TestCase
 
         // Total cashback: 200 (Puja) + 100 (Consultation) + 120 (Reiki) = 420
         $this->assertSame(420.0, WalletBalanceService::getBalances($this->customer->id)['cashback_balance']);
+    }
+
+    public function test_cashback_price_never_includes_gst(): void
+    {
+        $booking = fn (array $row) => CashbackService::bookingPriceBeforeGst(
+            (new \App\Models\ConsultationBooking())->newFromBuilder($row));
+        $this->assertSame(500.0, $booking(['amount' => '500.00', 'gst' => '90.00', 'coupon_discount' => '0.00', 'total_amount' => '590.00']));
+        $this->assertSame(400.0, $booking(['amount' => '500.00', 'gst' => '90.00', 'coupon_discount' => '100.00', 'total_amount' => '490.00']));
+        $this->assertSame(500.0, $booking(['amount' => null, 'gst' => '90.00', 'total_amount' => '590.00']));
+
+        DB::table('pujas')->insert([['id' => 23, 'puja_price' => null], ['id' => 24, 'puja_price' => 1500]]);
+        $puja = fn (array $row) => CashbackService::pujaPriceBeforeGst(
+            (new \App\Models\PujaOrder())->newFromBuilder($row + ['package_id' => 0, 'original_amount' => null, 'order_total_price' => $row['order_price']]));
+        // Astrologer's price + GST, without and with a 20% promo.
+        $this->assertSame(500.0, $puja(['puja_id' => 23, 'order_price' => '590']));
+        $this->assertSame(400.0, $puja(['puja_id' => 23, 'order_price' => '472', 'original_amount' => '590']));
+        // No GST was added to the puja's own price or to a package.
+        $this->assertSame(1500.0, $puja(['puja_id' => 24, 'order_price' => '1500']));
+        $this->assertSame(1200.0, $puja(['puja_id' => 24, 'order_price' => '1200', 'original_amount' => '1500']));
+        $this->assertSame(1100.0, $puja(['puja_id' => 23, 'package_id' => 7, 'order_price' => '1100']));
     }
 
     public function test_kundali_usd_pricing_checks_converted_inr_before_debiting_and_uses_cashback_first(): void

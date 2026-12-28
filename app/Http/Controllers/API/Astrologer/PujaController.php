@@ -1207,7 +1207,7 @@ class PujaController extends Controller
                 $order->logHistory('proof_uploaded', 'astrologer', $order->astrologer_id, 'Completion proof and photos uploaded.', 'completed');
 
                 if ($firstCompletion) {
-                    $netPujaPrice = (float) ($order->order_price ?? $order->package_price ?? max(0, (float) ($order->order_total_price ?? 0) - (float) ($order->gst_amount ?? 0)));
+                    $netPujaPrice = \App\Services\CashbackService::pujaPriceBeforeGst($order);
                     $cashbackSpent = \Illuminate\Support\Facades\Schema::hasTable('wallet_ledger')
                         ? (float) \App\Models\WalletLedger::where('service_type', 'puja')
                             ->where('reference_id', (int) $order->id)

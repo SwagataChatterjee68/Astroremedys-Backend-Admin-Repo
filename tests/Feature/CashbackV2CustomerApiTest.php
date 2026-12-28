@@ -419,6 +419,38 @@ class CashbackV2CustomerApiTest extends TestCase
             ->assertJsonPath('data.total_balance_available', 350);
     }
 
+    public function test_old_cashback_in_the_wallet_does_not_hide_the_new_cashback(): void
+    {
+        DB::table('user_wallets')->where('userId', $this->customer->id)->update([
+            'amount' => 860.00,
+            'customer_funded_balance' => 762.00,
+            'cashback_balance' => 98.00,
+        ]);
+        CashbackSetting::whereIn('service_key', ['consultation', 'reiki', 'puja'])
+            ->update(['is_enabled' => true, 'percentage' => 20, 'min_order_amount' => 500]);
+        $this->actAsCustomer($this->customer);
+
+        foreach (['consultation', 'reiki'] as $service) {
+            $this->postJson('/api/checkout/breakdown', ['service_type' => $service, 'amount' => 500])
+                ->assertOk()
+                ->assertJsonPath('data.cashback_balance_used', 98)
+                ->assertJsonPath('data.estimated_cashback_amount', 100)
+                ->assertJsonPath('data.estimated_cashback_amount_online', 100);
+            // The minimum order amount still applies.
+            $this->postJson('/api/checkout/breakdown', ['service_type' => $service, 'amount' => 499])
+                ->assertOk()
+                ->assertJsonPath('data.estimated_cashback_amount', 0)
+                ->assertJsonPath('data.estimated_cashback_amount_online', 0);
+        }
+
+        // Puja: 500 - 98 old cashback is below the minimum when paid from the wallet only.
+        $pujaId = DB::table('pujas')->insertGetId(['puja_title' => 'Lakshmi Puja', 'puja_price' => 500.00]);
+        $this->postJson('/api/checkout/breakdown', ['service_type' => 'puja', 'puja_id' => $pujaId])
+            ->assertOk()
+            ->assertJsonPath('data.estimated_cashback_amount', 0)
+            ->assertJsonPath('data.estimated_cashback_amount_online', 100);
+    }
+
     public function test_checkout_breakdown_when_cashback_disabled(): void
     {
         CashbackSetting::where('service_key', 'astro_shop')->update(['is_enabled' => false, 'percentage' => 20]);

@@ -3521,7 +3521,7 @@ class ConsultationBookingController extends Controller
         $lockedBooking->save();
 
         $cbServiceKey = $lockedBooking->is_reiki ? 'reiki' : 'consultation';
-        $netBookingAmount = (float) ($lockedBooking->base_amount ?? $lockedBooking->subtotal ?? max(0, (float) ($lockedBooking->total_amount ?? 0) - (float) ($lockedBooking->gst_amount ?? 0)));
+        $netBookingAmount = \App\Services\CashbackService::bookingPriceBeforeGst($lockedBooking);
         $cashbackSpent = \Illuminate\Support\Facades\Schema::hasTable('wallet_ledger')
             ? (float) \App\Models\WalletLedger::where('service_type', $cbServiceKey)
                 ->where('reference_id', (int) $lockedBooking->id)

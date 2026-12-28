@@ -149,8 +149,13 @@ class CashbackCustomerController extends Controller
         $cbEnabled = $cbSetting && $cbSetting->is_enabled && (float) $cbSetting->percentage > 0;
         $cbPct = $cbEnabled ? round((float) $cbSetting->percentage, 2) : 0.0;
         $minOrderAmount = $cbSetting ? round((float) ($cbSetting->min_order_amount ?? 0.0), 2) : 0.0;
-        $eligibleAmount = max(0.0, round($netAfterDiscount - $cashbackUsed, 2));
+        // Old cashback spent on the order earns no new cashback. Consultation / Reiki
+        // bookings record no such spend, so nothing is deducted when they are credited.
+        $cashbackDeducted = in_array($serviceType, ['consultation', 'reiki'], true) ? 0.0 : $cashbackUsed;
+        $eligibleAmount = max(0.0, round($netAfterDiscount - $cashbackDeducted, 2));
         $estimatedCashback = $cbEnabled ? CashbackService::calculateCashback($eligibleAmount, $cbPct, $minOrderAmount) : 0.0;
+        // Paid online, the wallet (and the old cashback in it) is not touched.
+        $estimatedCashbackOnline = $cbEnabled ? CashbackService::calculateCashback($netAfterDiscount, $cbPct, $minOrderAmount) : 0.0;
 
         return response()->json([
             'status' => true,
@@ -174,6 +179,7 @@ class CashbackCustomerController extends Controller
                 'min_order_amount' => $minOrderAmount,
                 'eligible_cashback_amount' => $eligibleAmount,
                 'estimated_cashback_amount' => $estimatedCashback,
+                'estimated_cashback_amount_online' => $estimatedCashbackOnline,
                 'currency' => 'INR',
             ],
         ], 200);

@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\CashbackSetting;
 use App\Models\CashbackTransaction;
+use App\Models\ConsultationBooking;
+use App\Models\PujaOrder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -39,6 +41,45 @@ class CashbackService
         $basisPoints = (int) round(min(100.0, max(0.0, $percentage)) * 100);
         $cashbackPaise = (int) round(($eligiblePaise * $basisPoints) / 10000);
         return WalletBalanceService::toRupees($cashbackPaise);
+    }
+
+    /** Consultation / Reiki price the customer paid without GST, after the promo discount. */
+    public static function bookingPriceBeforeGst(ConsultationBooking $booking): float
+    {
+        $price = (float) $booking->getRawOriginal('amount');
+        if ($price > 0) {
+            return max(0.0, round($price - (float) $booking->getRawOriginal('coupon_discount'), 2));
+        }
+
+        return max(0.0, round((float) $booking->getRawOriginal('total_amount') - (float) $booking->getRawOriginal('gst'), 2));
+    }
+
+    /**
+     * Puja price the customer paid without GST, after the promo discount.
+     *
+     * A puja booked at an astrologer's price is saved with 18% GST already inside
+     * order_price (PromoCodeService::resolveServerAmount). Packages and pujas sold at
+     * their own puja_price are charged without adding GST.
+     */
+    public static function pujaPriceBeforeGst(PujaOrder $order): float
+    {
+        $paid = (float) $order->getRawOriginal('order_price');
+        $total = (float) $order->getRawOriginal('order_total_price');
+        if ($paid <= 0) {
+            $paid = $total;
+        }
+        $gstIsSeparate = $total - $paid > 0.01;
+        if ($gstIsSeparate || (int) $order->getRawOriginal('package_id') > 0) {
+            return max(0.0, round($paid, 2));
+        }
+
+        $fullPrice = (float) ($order->getRawOriginal('original_amount') ?: $paid);
+        $ownPrice = (float) DB::table('pujas')->where('id', (int) $order->getRawOriginal('puja_id'))->value('puja_price');
+        if ($ownPrice > 0 && abs($fullPrice - $ownPrice) <= 0.01) {
+            return max(0.0, round($paid, 2));
+        }
+
+        return max(0.0, round($paid / 1.18, 2));
     }
 
     /**
