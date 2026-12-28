@@ -20,9 +20,6 @@ class OrderAddressController extends Controller
         if (\Illuminate\Support\Facades\Auth::guard('api')->check()) {
             return (int) \Illuminate\Support\Facades\Auth::guard('api')->id();
         }
-        if ($req->has('userId') || $req->has('user_id')) {
-            return (int) ($req->userId ?? $req->user_id);
-        }
         return null;
     }
 
@@ -31,21 +28,9 @@ class OrderAddressController extends Controller
     {
         try {
             //Get a user id
-            $auth = resolveUserAndToken($req);
-            $user = $auth['user'] ?? null;
-            $token = $auth['token'] ?? null;
-
-            $id = null;
-            if ($user) {
-                $id = $user->id;
-            } elseif (Auth::guard('api')->check()) {
-                $id = Auth::guard('api')->id();
-            } elseif ($req->has('userId') || $req->has('user_id')) {
-                $id = $req->userId ?? $req->user_id;
-            }
-
+            $id = $this->callerId($req);
             if (!$id) {
-                return response()->json(['error' => 'Unauthorized', 'status' => 401], 401);
+                return response()->json(['error' => 'Unauthorized', 'message' => 'Please log in again to add an address.', 'status' => 401], 401);
             }
 
             $data = $req->only(
@@ -84,7 +69,8 @@ class OrderAddressController extends Controller
                 return response()->json(['error' => $validator->messages(), 'status' => 400], 400);
             }
 
-            $userId = $req->userId ?? $req->id ?? $id;
+            // Always the logged-in customer; a userId in the request is ignored
+            $userId = $id;
 
             //Create order address
             $orderAddress = OrderAddress::create([
@@ -136,8 +122,8 @@ class OrderAddressController extends Controller
     {
         try {
             $orderAddress = OrderAddress::find($id);
-            $callerId = $this->callerId($req) ?? ($req->userId ?? $req->user_id);
-            if ($orderAddress && $callerId && $orderAddress->userId != $callerId) {
+            $callerId = $this->callerId($req);
+            if ($orderAddress && $orderAddress->userId != $callerId) {
                 return response()->json(['status' => 403, 'message' => 'Forbidden'], 403);
             }
             if ($orderAddress) {

@@ -1447,11 +1447,14 @@
             z-index: 200060 !important;
         }
 </style>
-
+@hasSection('ar_ui')
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('public/frontend/newui/site.css') }}?v={{ @filemtime(base_path('public/frontend/newui/site.css')) }}">
+@endif
 
 </head>
 
-<body class="english country-in Is-Offer ">
+<body class="english country-in Is-Offer @hasSection('ar_ui') ar-ui @endif">
     @include('frontend.layout.header')
 
     <div class="wrapper">

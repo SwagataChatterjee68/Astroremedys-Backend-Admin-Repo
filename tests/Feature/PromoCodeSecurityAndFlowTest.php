@@ -591,11 +591,13 @@ class PromoCodeSecurityAndFlowTest extends TestCase
         // GST 10% on discounted subtotal (Rs 600) = Rs 60.
         // Total payable = 600 + 160 + 60 = Rs 820.
         $orderCtrl = app(UserOrderController::class);
+        $usdAddress = DB::table('order_addresses')->insertGetId(['userId' => $this->usdCustomer->id]);
+        $address2 = DB::table('order_addresses')->insertGetId(['userId' => $this->customer2->id]);
         $this->actingAs($this->usdCustomer, 'api');
         $req = Request::create('/api/userOrder/add', 'POST', [
             'productId' => 2,
             'quantity' => 1,
-            'orderAddressId' => 1,
+            'orderAddressId' => $usdAddress,
             'gstPercent' => 10,
             'payableAmount' => 10,
             'promo_code' => 'USD25',
@@ -614,7 +616,7 @@ class PromoCodeSecurityAndFlowTest extends TestCase
         $failReq = Request::create('/api/userOrder/add', 'POST', [
             'productId' => 1,
             'quantity' => 1,
-            'orderAddressId' => 1,
+            'orderAddressId' => $address2,
             'payableAmount' => 400,
             'promo_code' => 'USD25',
         ]);

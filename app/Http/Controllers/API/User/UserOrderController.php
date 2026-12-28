@@ -27,11 +27,6 @@ class UserOrderController extends Controller
 
             \Illuminate\Support\Facades\Log::info('addUserOrder request for userId ' . $id . ':', $req->all());
 
-            if (empty($req->productCategoryId) && !empty($req->productId)) {
-                $productCatId = DB::table('astromall_products')->where('id', $req->productId)->value('productCategoryId');
-                $req->merge(['productCategoryId' => $productCatId]);
-            }
-
             // Resolve order address from multiple possible keys
             $explicitAddressId = $req->selectedAddressId 
                 ?? $req->addressId 
@@ -86,14 +81,26 @@ class UserOrderController extends Controller
                 ], 400);
             }
 
+            // Someone else's address would show their name, phone and home address in this customer's order
+            if (!DB::table('order_addresses')->where('id', $req->orderAddressId)->where('userId', $id)->exists()) {
+                return response()->json(['message' => 'Please select one of your saved addresses.', 'status' => 400], 400);
+            }
+
             // $user_country=User::where('id',$id)->where('country','India')->first();
             $user_country=User::where('id',$id)->where('countryCode','+91')->first();
             $inr_usd_conv_rate = DB::table('systemflag')->where('name','UsdtoInr')->select('value')->first();
 
-            $productRecord = DB::table('astromall_products')->where('id', $req->productId)->first();
-            $deliveryCharge = $productRecord
-                ? (float) ($productRecord->delivery_charge ?? 0)
-                : (float) ($req->delivery_charge ?? $req->deliveryCharge ?? 0);
+            $productRecord = DB::table('astromall_products')->where('id', $req->productId)
+                ->where('isActive', 1)->where('isDelete', 0)->first();
+            if (!$productRecord) {
+                return response()->json(['message' => 'This product is not available now.', 'status' => 400], 400);
+            }
+            $deliveryCharge = (float) ($productRecord->delivery_charge ?? 0);
+            $req->merge([
+                'productCategoryId' => $productRecord->productCategoryId ?? $req->productCategoryId,
+                // Below zero it would act as a discount
+                'gstPercent' => $req->gstPercent === null ? null : max(0, (float) $req->gstPercent),
+            ]);
 
             $promoResult = null;
             $originalSubtotal = null;
@@ -128,21 +135,21 @@ class UserOrderController extends Controller
             }
 
             if (!$promoResult) {
-                // If totalPayable is not explicitly passed, calculate total with delivery charge and GST
-                if (empty($req->totalPayable)) {
-                    $gstPercent = floatval($req->gstPercent ?? 0);
-                    $gstAmount = floatval($req->payableAmount) * ($gstPercent / 100);
-                    $req->totalPayable = floatval($req->payableAmount) + floatval($deliveryCharge) + $gstAmount;
+                // Same currency rule as the prices the customer sees (Product::getAmountAttribute)
+                $inRupees = $user_country || viewerUsesRupees($user->countryCode);
+                $price = $this->priceShopOrder($productRecord, $inRupees, $req);
+                if (!$price) {
+                    return response()->json([
+                        'message' => 'The price or delivery charge of this product has changed. Please open the product again and place the order.',
+                        'status' => 400,
+                    ], 400);
                 }
-
-                // if($user_country){
-                //     $req->payableAmount=convertinrtousd($req->payableAmount);
-                //     $req->totalPayable=convertinrtousd($req->totalPayable);
-                // }
-
-                $req->payableAmount= $user_country ? $req->payableAmount : convertusdtoinr($req->payableAmount);
-                $req->totalPayable= $user_country ? $req->totalPayable : convertusdtoinr($req->totalPayable);
-                $deliveryCharge = $user_country ? $deliveryCharge : convertusdtoinr($deliveryCharge);
+                $toInr = fn ($amount) => round((float) ($inRupees ? $amount : convertusdtoinr($amount)), 2);
+                $deliveryCharge = $toInr($deliveryCharge);
+                $req->merge([
+                    'payableAmount' => $toInr($price['subtotal']),
+                    'totalPayable' => $toInr($price['total']),
+                ]);
             }
 
             $pro_reccommend=DB::table('product_recommends')->where('userId',$id)->where('productId',$req->productId)->where('recommDateTime', '>=', Carbon::now()->subDay())->latest()->first();
@@ -248,56 +255,115 @@ class UserOrderController extends Controller
 
     }
 
+    /**
+     * Price of a wallet order, from the product itself. The amounts in the request are only compared with it,
+     * so nobody can pay less, and nobody is charged a different total than the one they saw.
+     * Installed apps do not send the quantity, so it is worked out from the total they send.
+     * Returns null when the sent total does not fit this product.
+     */
+    private function priceShopOrder(object $product, bool $inRupees, Request $req): ?array
+    {
+        $unit = (float) ($inRupees ? $product->amount : (($product->usd_amount ?? null) ?: $product->amount));
+        if ($unit <= 0) {
+            return null;
+        }
+        $delivery = (float) ($product->delivery_charge ?? 0);
+        $gst = (float) ($req->gstPercent ?? 0) / 100;
+        $price = fn (int $qty) => [
+            'subtotal' => round($unit * $qty, 2),
+            'total' => round($unit * $qty * (1 + $gst) + $delivery, 2),
+        ];
+
+        $asked = $req->filled('quantity') ? (int) $req->quantity : null;
+        if ($asked !== null && ($asked < 1 || $asked > 50)) {
+            return null;
+        }
+        // Coin wallets show coins, which cannot be compared with a price in money
+        if (strtolower((string) systemflag('walletType')) === 'coin') {
+            return $price($asked ?? 1);
+        }
+
+        $hasTotal = (float) $req->totalPayable > 0;
+        $sent = (float) ($hasTotal ? $req->totalPayable : $req->payableAmount);
+        foreach ($asked !== null ? [$asked] : range(1, 50) as $qty) {
+            $expected = $price($qty);
+            // The app drops the decimals of the price and the delivery charge
+            $rounded = floor($unit) * $qty * (1 + $gst) + ($hasTotal ? floor($delivery) : 0);
+            if (abs($sent - $expected[$hasTotal ? 'total' : 'subtotal']) < 0.02 || abs($sent - $rounded) < 0.02) {
+                return $expected;
+            }
+        }
+
+        return null;
+    }
+
+    /** A customer cancels their own order before it is packed. The money goes back to the wallet once. */
     public function cancelOrder(Request $req)
     {
         try {
-           $auth = resolveUserAndToken($req);
-            $user = $auth['user'];
-            $token = $auth['token'];
-            // Get user id
-            if (!$token) {
-                return response()->json(['error' => 'Unauthorized', 'status' => 401], 401);
-            } else {
-                $id = $user->id;
+            $auth = resolveUserAndToken($req);
+            if (empty($auth['status']) || empty($auth['user'])) {
+                return response()->json(['error' => 'Unauthorized', 'message' => $auth['message'] ?? 'Unauthorized', 'status' => 401], 401);
             }
+            $id = (int) $auth['user']->id;
 
-            // $user_country=User::where('id',$id)->where('country','India')->first();  // commented
-            $user_country=User::where('id',$id)->where('country','+91')->first();   // added
-            $inr_usd_conv_rate = DB::table('systemflag')->where('name','UsdtoInr')->select('value')->first();
+            return DB::transaction(function () use ($req, $id) {
+                $order = DB::table('order_request')
+                    ->where('id', (int) $req->orderId)
+                    ->where('userId', $id)
+                    ->where('orderType', 'astromall')
+                    ->lockForUpdate()
+                    ->first();
+                if (!$order) {
+                    return response()->json(['message' => 'Order not found.', 'status' => 404], 404);
+                }
+                if (!in_array($order->orderStatus, ['Pending', 'Confirmed'], true)) {
+                    return response()->json([
+                        'message' => $order->orderStatus === 'Cancelled'
+                            ? 'This order is already cancelled.'
+                            : 'This order can not be cancelled now because it is ' . strtolower((string) $order->orderStatus) . '.',
+                        'status' => 400,
+                    ], 400);
+                }
 
-            $order = DB::table('order_request')->where('id', '=', $req->orderId)->get();
-            $data = array(
-                'orderStatus' => 'Cancelled',
-            );
-            DB::table('order_request')->where('id', '=', $req->orderId)->update($data);
-            $wallet = DB::table('user_wallets')
-                ->where('userId', '=', $id)
-                ->get();
-            $wallets = array(
-                // 'amount' => $wallet[0]->amount + ($user_country ? ($order[0]->totalPayable * $inr_usd_conv_rate->value) : $order[0]->totalPayable),
-                'amount' => $wallet[0]->amount + $order[0]->totalPayable,
-            );
-            DB::table('user_wallets')
-                ->where('id', $wallet[0]->id)
-                ->update($wallets);
+                DB::table('order_request')->where('id', $order->id)->update(['orderStatus' => 'Cancelled', 'updated_at' => Carbon::now()]);
 
-            $transaction = array(
-                'userId' => $id,
-                'amount' => $order[0]->totalPayable,
-                'isCredit' => true,
-                "transactionType" => 'astromallOrder',
-				'created_at' => Carbon::now(),
-				'updated_at' => Carbon::now(),
-                'inr_usd_conversion_rate'=>$inr_usd_conv_rate->value,
-            );
-            $res = array('totalPayable' => $order[0]->totalPayable);
-            DB::table('wallettransaction')->insert($transaction);
-            return response()->json([
-                'message' => 'User Order Cancel sucessfully',
-                'recordList' => [$res],
-                'status' => 200,
-            ], 200);
-        } catch (\Exception$e) {
+                $refund = (float) str_replace(',', '', (string) $order->totalPayable);
+                if ($refund > 0) {
+                    // Same reference as the refund in the admin panel, so an order is never refunded twice
+                    $credit = \App\Services\WalletBalanceService::credit(
+                        $id,
+                        $refund,
+                        'customer',
+                        'refund',
+                        'astro_shop',
+                        (int) $order->id,
+                        'Astro Shop order #' . $order->id . ' cancelled refund',
+                        'astro_shop_refund:' . $order->id
+                    );
+                    if (empty($credit['ok'])) {
+                        throw new \RuntimeException('Order could not be cancelled. Please try again.');
+                    }
+                    if (empty($credit['duplicate'])) {
+                        DB::table('wallettransaction')->insert([
+                            'userId' => $id,
+                            'amount' => $refund,
+                            'isCredit' => true,
+                            'transactionType' => 'astromallOrder',
+                            'created_at' => Carbon::now(),
+                            'updated_at' => Carbon::now(),
+                            'inr_usd_conversion_rate' => DB::table('systemflag')->where('name', 'UsdtoInr')->value('value') ?? 1,
+                        ]);
+                    }
+                }
+
+                return response()->json([
+                    'message' => 'User Order Cancel sucessfully',
+                    'recordList' => [['totalPayable' => $order->totalPayable]],
+                    'status' => 200,
+                ], 200);
+            });
+        } catch (\Exception $e) {
             return response()->json([
                 'error' => false,
                 'message' => $e->getMessage(),

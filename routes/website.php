@@ -115,6 +115,7 @@ Route::post('storeSubscriptionIdForAstro', [AstrologerHomeController::class, 'st
     Route::get('/get-cities/{stateId}', [HomeController::class, 'getCities'])->name('front.getCities');
 
     Route::get('/', [HomeController::class, 'home'])->name('front.home');
+    Route::get('/today-panchang', [HomeController::class, 'todayPanchang'])->name('front.todayPanchang');
 
     Route::get('/my-appointment', [HomeController::class, 'myAppointment'])->name('my-appointment');
     Route::delete('/appointment/delete/{id}', [HomeController::class, 'deleteAppointment'])->name('appointment.delete');

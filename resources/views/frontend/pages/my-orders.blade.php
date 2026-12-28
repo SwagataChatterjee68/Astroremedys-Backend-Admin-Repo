@@ -195,9 +195,9 @@
                                         </td>
                                         <td class="text-muted font-13">{{ \Carbon\Carbon::parse($orderdata['created_at'])->format('d-m-Y h:i a') }}</td>
                                         <td class="text-center">
-                                            @if($orderdata['orderStatus']!='Cancelled' && $orderdata['orderStatus']!='Delivered' && $orderdata['orderStatus']!='Dispatched')
+                                            @if(in_array($orderdata['orderStatus'], ['Pending', 'Confirmed']))
                                                 <form class="cancel-form d-inline">
-                                                    <input type="hidden" value="{{$orderdata['id']}}" name="id">
+                                                    <input type="hidden" value="{{$orderdata['id']}}" name="orderId">
                                                     <a class="btn btn-cancel cancel-btn">Cancel</a>
                                                 </form>
                                             @else
@@ -251,8 +251,7 @@ $(document).ready(function() {
                         }, 2000);
                     },
                     error: function(xhr, status, error) {
-                        var errorMessage = JSON.parse(xhr.responseText).error.paymentMethod[0];
-                        toastr.error(errorMessage);
+                        toastr.error((xhr.responseJSON && xhr.responseJSON.message) || 'Order could not be cancelled. Please try again.');
                     }
                 });
             }

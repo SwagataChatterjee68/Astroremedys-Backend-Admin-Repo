@@ -26,7 +26,54 @@ $aiAstrologer = DB::table('systemflag')->where('name', 'AiAstrologer')->select('
 
 @endphp
 <!-- FOOTER START -->
+@if ($__env->hasSection('ar_ui'))
+<div class="ar-foot">
+    <div class="ar-in">
+        <div class="ar-cols">
+            <div><h4>Menu</h4>
+                <a href="{{ route('front.getkundali') }}">Kundli</a>
+                <a href="{{ route('front.kundaliMatch') }}">Kundli Matching</a>
+                <a href="{{ route('front.getproducts') }}">Products</a>
+                <a href="{{ route('front.horoScope') }}">Horoscope</a>
+                <a href="{{ route('front.getPanchang') }}">Today’s Panchang</a></div>
+            <div><h4>Links</h4>
+                <a href="{{ route('front.getBlog') }}">Go to Blog</a>
+                <a href="{{ route('front.privacyPolicy') }}">Privacy Policy</a>
+                <a href="{{ route('front.contact') }}">Contact Us</a>
+                @if (!authcheck())
+                <a href="{{ route('front.astrologerlogin') }}">{{ ucfirst($professionTitle) }} Login</a>
+                <a href="{{ route('front.astrologerregister') }}">{{ ucfirst($professionTitle) }} Registration</a>
+                @endif</div>
+            @foreach ($getAstrologerCategory->split(2) as $half)
+            <div><h4>{{ $loop->first ? 'Get Advice On' : 'More Advice' }}</h4>
+                @foreach ($half as $category)
+                <a href="{{ route('front.chatList', ['astrologerCategoryId' => $category->id]) }}">{{ $category->name }}</a>
+                @endforeach</div>
+            @endforeach
+            <div><h4>Download Our Apps</h4>
+                @if (!empty($playstore->value))
+                <a class="ar-play" href="{{ $playstore->value }}" target="_blank" rel="noopener"><i class="fa-brands fa-google-play" aria-hidden="true"></i><span><small>Download the app on</small>Play Store</span></a>
+                @endif
+                @if (!empty($appstore->value))<a href="{{ $appstore->value }}" target="_blank" rel="noopener">App Store</a>@endif</div>
+            <div><h4>Follow Us</h4>
+                @foreach (['Facebook' => $facebook, 'LinkedIn' => $linkedIn, 'Instagram' => $instagram, 'YouTube' => $youtube, 'WhatsApp' => $whatsapp, 'Twitter' => $twitter, 'Telegram' => $telegram, 'Pinterest' => $pintrest] as $label => $social)
+                @if (!empty($social->value))<a href="{{ $social->value }}" target="_blank" rel="nofollow noopener">{{ $label }}</a>@endif
+                @endforeach</div>
+        </div>
+        <p class="ar-copy">Copyright © 2020-{{ date('Y') }} {{ ucfirst($appname) }}. All Rights Reserved
+            @foreach ($footerPages as $page) · <a href="{{ $page->type === 'privacy' ? route('front.privacyPolicy') : ($page->type ? url($page->type) : '#') }}">{{ $page->title }}</a>@endforeach
+        </p>
+    </div>
+</div>
+<dialog class="ar-side" id="arCart" aria-labelledby="arCartTitle" data-checkout="{{ url('/checkout') }}" data-login="{{ authcheck() ? '1' : '0' }}" data-fallback="{{ asset('public/frontend/newui/product.svg') }}">
+    <div class="ar-shead"><h2 id="arCartTitle">Your cart</h2><button type="button" class="ar-x" aria-label="Close cart">×</button></div>
+    <ul></ul>
+    <p class="ar-note">Each product is ordered and paid for separately.</p>
+</dialog>
+<script src="{{ asset('public/frontend/newui/site.js') }}?v={{ @filemtime(base_path('public/frontend/newui/site.js')) }}" defer></script>
+@endif
 <div id="footer" style="background: linear-gradient(180deg, #3a3a3a 0%, #202020 100%);">
+    @if (!$__env->hasSection('ar_ui'))
     <section class="pt-5 pb-4">
         <div class="container">
             <div class="row  text-md-left g-4">
@@ -126,6 +173,7 @@ $aiAstrologer = DB::table('systemflag')->where('name', 'AiAstrologer')->select('
             </div>
         </div>
     </section>
+    @endif
 
     @php
     $isProfileComplete=false;
@@ -147,6 +195,7 @@ $aiAstrologer = DB::table('systemflag')->where('name', 'AiAstrologer')->select('
     </div>
     @endif
 
+    @if (!$__env->hasSection('ar_ui'))
     <div class="text-center py-3" style="background-color: #2b2b2b;">
         <small class="text-gray-dark font-14">
             Copyright © 2020-{{ date('Y') }}
@@ -169,6 +218,7 @@ $aiAstrologer = DB::table('systemflag')->where('name', 'AiAstrologer')->select('
 
         </ul>
     </div>
+    @endif
 
     <style>
         .footer-heading {

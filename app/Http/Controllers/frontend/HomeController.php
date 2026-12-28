@@ -47,14 +47,6 @@ class HomeController extends Controller
         $session = new Session();
         $token = $session->get('token');
 
-        Artisan::call('cache:clear');
-        $session = new Session();
-        $token = $session->get('token');
-
-        $banner = Banner::query()->join('banner_types','banner_types.id','banners.bannerTypeId')->where('banners.isActive', '=', '1')->whereDate('fromDate', '<=', Carbon::today())->whereDate('ToDate', '>=', Carbon::today())
-                ->limit(10)->select('banners.*','banner_types.name as bannerType')->orderBy('banners.id', 'DESC')->get();
-        $blogs = Blog::query()->where('isActive', '=', '1')->orderBy('id', 'DESC')->limit(10)->get();
-        $productCategory = ProductCategory::query()->where('isActive', '=', '1')->orderBy('id', 'DESC')->limit(10)->get();
         $astrotalkInNews = AstrotalkInNews::query()->where('isActive', '=', '1')->orderBy('id', 'DESC')->limit(10)->get();
         $astrologyVideo = AstrologyVideo::query()->where('isActive', '=', '1')->orderBy('id', 'DESC')->limit(10)->get();
 
@@ -67,104 +59,6 @@ class HomeController extends Controller
 
         $horosign = Horosign::query()->where('isActive',1)->get();
 
-          $boostCutoff = Carbon::now()->subHours(24);
-          $astrologerQuery = Astrologer::query()
-          ->select('astrologers.*', DB::raw('
-              (CASE WHEN abp.astrologer_id IS NOT NULL THEN 1 ELSE 0 END) as is_boosted
-          '))
-          ->leftJoin('astrologer_boosted_profiles as abp', function ($join) use ($boostCutoff) {
-              $join->on('astrologers.id', '=', 'abp.astrologer_id')
-                   ->where('abp.boosted_datetime', '>=', $boostCutoff);
-          })
-          ->where([
-              ['astrologers.isActive', true],
-              ['astrologers.isVerified', true],
-              ['astrologers.isDelete', false]
-          ]);
-
-      // Search functionality
-      if ($s = trim($request->input('s'))) {
-          $matchingSkillIds = DB::table('skills')->where('name', 'LIKE', "%{$s}%")->pluck('id')->toArray();
-          $matchingCatIds = DB::table('astrologer_categories')->where('name', 'LIKE', "%{$s}%")->pluck('id')->toArray();
-          $matchingLangIds = DB::table('languages')->where('languageName', 'LIKE', "%{$s}%")->pluck('id')->toArray();
-          $matchingTypeIds = DB::table('astrologer_types')->where('name', 'LIKE', "%{$s}%")->pluck('id')->toArray();
-          $matchingTypeNames = DB::table('astrologer_types')->where('name', 'LIKE', "%{$s}%")->pluck('name')->toArray();
-
-          $astrologerQuery->where(function ($q) use ($s, $matchingSkillIds, $matchingCatIds, $matchingLangIds, $matchingTypeIds, $matchingTypeNames) {
-              $q->where('astrologers.name', 'LIKE', "%{$s}%")
-                ->orWhere('astrologers.loginBio', 'LIKE', "%{$s}%")
-                ->orWhere('astrologers.primarySkill', 'LIKE', "%{$s}%")
-                ->orWhere('astrologers.allSkill', 'LIKE', "%{$s}%")
-                ->orWhere('astrologers.astrologerCategoryId', 'LIKE', "%{$s}%")
-                ->orWhere('astrologers.astrologer_type', 'LIKE', "%{$s}%")
-                ->orWhere('astrologers.languageKnown', 'LIKE', "%{$s}%");
-
-              foreach ($matchingSkillIds as $skillId) {
-                  $q->orWhereRaw("FIND_IN_SET(?, astrologers.primarySkill)", [$skillId])
-                    ->orWhereRaw("FIND_IN_SET(?, astrologers.allSkill)", [$skillId]);
-              }
-
-              foreach ($matchingCatIds as $catId) {
-                  $q->orWhereRaw("FIND_IN_SET(?, astrologers.astrologerCategoryId)", [$catId]);
-              }
-
-              foreach ($matchingLangIds as $langId) {
-                  $q->orWhereRaw("FIND_IN_SET(?, astrologers.languageKnown)", [$langId]);
-              }
-
-              foreach ($matchingTypeIds as $tId) {
-                  $q->orWhereRaw("FIND_IN_SET(?, astrologers.astrologer_type)", [$tId]);
-              }
-
-              foreach ($matchingTypeNames as $tName) {
-                  $q->orWhereRaw("FIND_IN_SET(?, astrologers.astrologer_type)", [$tName]);
-              }
-          });
-      }
-
-      // Apply sorting by chatStatus, callStatus, boost status, and random order
-      $timeout = config('app.astrologer_online_timeout', 180);
-      $astrologerQuery->orderByRaw('
-          CASE
-              WHEN (astrologers.chatStatus = "online" OR astrologers.callStatus = "online") 
-                   AND astrologers.last_seen_at >= NOW() - INTERVAL ' . $timeout . ' SECOND THEN 1
-              ELSE 2
-          END
-      ')->orderByRaw('
-          CASE
-              WHEN abp.astrologer_id IS NOT NULL THEN 1
-              ELSE 2
-          END
-      ')->inRandomOrder();
-
-      // Fetch the results
-      $astrologer = $astrologerQuery->take(50)->get();
-
-
-        $astr = [];
-        foreach ($astrologer as $astro) {
-            $review = \App\Services\ReviewService::scopeVisible(DB::table('user_reviews'))
-                ->where('astrologerId', '=', $astro['id'])
-                ->get();
-
-                $astro['rating'] = 0;
-            if ($review && count($review) > 0) {
-                $avgRating = 0;
-                foreach ($review as $re) {
-                    $avgRating += $re->rating;
-                }
-                $avgRating = $avgRating / count($review);
-                $astro['rating'] = $avgRating;
-            }
-
-            array_push($astr, $astro);
-            $astro['reviews'] = $review ? count($review) : 0;
-        }
-
-        $astrologer = $astr;
-
-
-        $astromallProduct= AstromallProduct::orderBy('id', 'DESC')->get();
         $getsystemflag = SystemFlag::all();
         $currency = $getsystemflag->where('name', 'currencySymbol')->first();
         $freekundali = $getsystemflag->where('name', 'FreeKundali')->first();
@@ -212,70 +106,10 @@ class HomeController extends Controller
                 ->orderBy('latest_story_date', 'DESC')
                 ->get();
         }
-        $getstoriesbyid = AstrologerStory::select('*', DB::raw('(Select Count(story_view_counts.id) as StoryViewCount from story_view_counts where storyId=astrologer_stories.id) as StoryViewCount'))
-            ->where('created_at', '>=', $twentyFourHoursAgo)
-            ->where('created_at', '<=', Carbon::now())
-            ->where('astrologerId', $request->astrologerId)
-            ->orderBy('created_at', 'DESC')
-            ->get();
+            $Productlist = AstromallProduct::query()->where('isActive',1)->orderBy('created_at', 'desc')->take(4)->get();
+            $productRatings = \App\Services\ProductRatingService::forProducts($Productlist->pluck('id'));
 
-            $Productlist = AstromallProduct::query()->where('isActive',1)->orderBy('created_at', 'desc')->take(3)->get();
-
-            // ── PANCHANG (Vedika API v2) ───────────────────────────────────────────────
-            // Old: GET api.vedicastroapi.com/v3-json/panchang/panchang  (api_key param)
-            // New: POST api.vedika.io/v2/astrology/panchang              (Bearer header)
-            // Migrated: 2026-10-02 | Phase 1
-
-            // Get the user's IP address for geo-location
-            $ip = $request->ip();
-            if ($ip === '127.0.0.1' || $ip === '::1' || !$ip) {
-                $ip = '103.238.108.209';
-            }
-
-            $geoResponse = Http::get("http://ip-api.com/json/{$ip}");
-            $geoData     = $geoResponse->json();
-
-            $latitude  = $geoData['lat']  ?? 28.6139; // fallback: New Delhi
-            $longitude = $geoData['lon']  ?? 77.2090;
-            $timezone  = $geoData['timezone'] ?? 'Asia/Kolkata';
-
-            $date = date('d/m/Y');                          // DD/MM/YYYY (for ISO conversion)
-            $time = now($timezone)->format('H:i');          // current time in user's timezone
-
-            // Generate a unique session key based on the IP and date
-            $sessionKey = 'panchang_data_' . $ip . '_' . date('Y-m-d');
-
-            // Check if the panchang data is already stored in the session
-            if ($session->has($sessionKey)) {
-                $sessionData = $session->get($sessionKey);
-
-                // Check if the session data has expired
-                if (time() > $sessionData['expires_at']) {
-                    $session->remove($sessionKey);
-                } else {
-                    // Use the existing session data
-                    $Tpanchangs = $sessionData['data'];
-                }
-            }
-
-            // If the session does not exist or has expired, fetch new data from Vedika
-            if (!$session->has($sessionKey)) {
-
-                // Convert old-style date/time/tz to ISO 8601 required by Vedika v2
-                $tzOffset  = $this->getTimezoneOffset($timezone); // e.g. 5.5 for IST
-                $datetime  = VedikaApiService::toISO8601($date, $time, $tzOffset);
-
-                $vedikaService = new VedikaApiService();
-                $Tpanchangs    = $vedikaService->panchang($datetime, $latitude, $longitude);
-                // $Tpanchangs['response'] and $Tpanchangs['data'] both contain panchang fields
-                // (via adaptResponse adapter) — existing Blade views remain compatible.
-
-                // Store in session for 24 hours
-                $session->set($sessionKey, [
-                    'data'       => $Tpanchangs,
-                    'expires_at' => time() + (24 * 60 * 60),
-                ]);
-            }
+            // Today's Panchang is loaded by the page itself from front.todayPanchang.
 
         if($request->ref){
             $session->set('referrel_token', $request->ref);
@@ -285,11 +119,15 @@ class HomeController extends Controller
         $astrologerCategoryId=(int)$request->astrologerCategoryId;
         $searchTerm = $request->input('s');
 
-        $getIntakeForm = Http::withoutVerifying()->post(url('/') . '/api/chatRequest/getIntakeForm', [
-            'token' => $token,
-        ])->json();
-
-
+        // Read directly: calling our own API over HTTP ties up a second web worker for every visitor.
+        $getIntakeForm = ['recordList' => [], 'default_time' => null];
+        if ($userId) {
+            $intake = DB::table('intakeform')->where('userId', $userId)->latest()->first();
+            $getIntakeForm = [
+                'recordList' => $intake ? [(array) $intake] : [],
+                'default_time' => DB::table('systemflag')->where('name', 'defaultcalltime')->value('value'),
+            ];
+        }
 
         $isFreeChat = DB::table('systemflag')->where('name', 'FirstFreeChat')->select('value')->first();
         $isFreeAvailable=true;
@@ -428,6 +266,11 @@ class HomeController extends Controller
                 ->where('astrologerId', $astro->id)
                 ->avg('rating') ?? 0;
 
+            // Names of skills, languages and categories are only used by the JSON list
+            if (!$request->ajax()) {
+                continue;
+            }
+
             // Convert comma-separated values into arrays
             $astrologerCategoryIds = array_map('intval', explode(',', $astro->astrologerCategoryId));
             $allSkillIds = array_map('intval', explode(',', $astro->allSkill));
@@ -471,18 +314,13 @@ class HomeController extends Controller
         }
 
         $currentDatetime = \Carbon\Carbon::now();
-        $pujaCategories = PujaCategory::where('isActive',1)->paginate(3);
 
         return view('frontend.pages.index', [
             'token' => $token,
-            'banner'=>$banner,
-            'blogs'=>$blogs,
-            'productCategory'=>$productCategory,
             'astrotalkInNews'=>$astrotalkInNews,
             'astrologyVideo'=>$astrologyVideo,
             'liveAstrologer' => $liveAstrologer,
             'astrologer' => $astrologer,
-            'astromallProduct' => $astromallProduct,
             'currency' => $currency,
             'freekundali' => $freekundali,
             'kundali_matching' => $kundali_matching,
@@ -491,12 +329,10 @@ class HomeController extends Controller
             'panchang' => $panchang,
             'daily_horoscope' => $daily_horoscope,
             'stories' => $stories,
-            'getstoriesbyid' => $getstoriesbyid,
             'puja' => $puja,
             'horosign' => $horosign,
             'Productlist' => $Productlist,
-            'Tpanchangs' => $Tpanchangs,
-            'geoData'=>$geoData,
+            'productRatings' => $productRatings,
             'webfaqs'=>$webfaqs,
             'getAstrologer' => $astrologer,
             'getAstrologerCategory' => $getAstrologerCategory,
@@ -509,8 +345,48 @@ class HomeController extends Controller
             'Callsection' => $Callsection,
             'userId' => $userId,
             'walletAmount' => $userWalletAmount,
-            'pujaCategories' => $pujaCategories,
         ]);
+    }
+
+    /** Today's Panchang for New Delhi, for the card on the home page. Never sends made-up values. */
+    public function todayPanchang()
+    {
+        $now = now('Asia/Kolkata');
+        $key = 'home_panchang_' . $now->format('Y-m-d-H');
+        $data = Cache::get($key);
+
+        if ($data === null) {
+            $result = (new \App\Services\JyotishamApiService())
+                ->panchang($now->format('d/m/Y'), $now->format('H:i'), 28.6139, 77.2090, 5.5);
+            $r = $result['response'] ?? null;
+            $data = [];
+            if ((int) ($result['status'] ?? 0) === 200 && !empty($r['tithi']['name'])) {
+                $d = $r['advanced_details'] ?? [];
+                $till = fn ($part) => empty($r[$part]['end']) ? null : 'till ' . $r[$part]['end'];
+                $data = [
+                    'sunrise' => $d['sun_rise'] ?? null,
+                    'sunset' => $d['sun_set'] ?? null,
+                    'moonrise' => $d['moon_rise'] ?? null,
+                    'moonset' => $d['moon_set'] ?? null,
+                    'month' => $d['masa']['amanta_name'] ?? null,
+                    'samvat' => trim('Vikram ' . ($d['years']['vikram_samvaat'] ?? '') . ' - ' . ($d['years']['vikram_samvaat_name'] ?? ''), ' -'),
+                    'tithi' => $r['tithi']['name'],
+                    'tithi_end' => $till('tithi'),
+                    'nakshatra' => $r['nakshatra']['name'] ?? null,
+                    'nakshatra_end' => $till('nakshatra'),
+                    'karana' => $r['karana']['name'] ?? null,
+                    'karana_end' => $till('karana'),
+                    'yoga' => $r['yoga']['name'] ?? null,
+                    'yoga_end' => $till('yoga'),
+                ];
+            }
+            // A failure is remembered briefly so a service that is down is not called for every visitor
+            Cache::put($key, $data, $data ? now()->addHours(3) : now()->addMinutes(2));
+        }
+
+        return $data
+            ? response()->json($data)
+            : response()->json(['message' => 'Panchang is not available right now.'], 503);
     }
 
 

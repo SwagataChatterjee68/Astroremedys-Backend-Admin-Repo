@@ -122,6 +122,8 @@
     }
 </style>
 @php
+        $price = (float) $getproductdetails->amount;
+        $deliveryCharge = (float) $getproductdetails->delivery_charge;
         $countries = DB::table('countries2')
     ->get();
 
@@ -435,10 +437,10 @@ $(document).ready(function () {
                                                     @else
                                                         {{ $currency['value'] }}
                                                     @endif
-                                                    {{ number_format($getproductdetails->amount, 2) }}</span>
+                                                    {{ number_format($price, 2) }}</span>
                                                 </p><small>(incl of all taxes) </small>
                                                 <input type="hidden"
-                                                   value="{{ number_format($getproductdetails->amount, 2, '.', '') }}"
+                                                   value="{{ number_format($price, 2, '.', '') }}"
                                                    name="payableAmount">
 
                                             </div>
@@ -461,6 +463,25 @@ $(document).ready(function () {
                                                     name="gstPercent">
                                             </div>
                                         </div> --}}
+                                        <div class="row justify-content-between">
+                                            <div class="col-auto">
+                                                <p>Delivery charge:</p>
+                                            </div>
+                                            <div class="col-auto my-auto">
+                                                <p>
+                                                    @if($deliveryCharge > 0)
+                                                    @if($walletType == 'coin')
+                                                        <img src="{{ asset($coinIcon) }}" alt="Wallet Icon" width="15">
+                                                    @else
+                                                        {{ $currency['value'] }}
+                                                    @endif
+                                                    {{ number_format($deliveryCharge, 2) }}
+                                                    @else
+                                                    Free
+                                                    @endif
+                                                </p>
+                                            </div>
+                                        </div>
                                         <hr>
                                         <div class="row justify-content-between mb-2">
                                             <div class="col-auto">
@@ -473,10 +494,10 @@ $(document).ready(function () {
                                                     @else
                                                         {{ $currency['value'] }}
                                                     @endif
-                                                    {{ number_format($getproductdetails->amount, 2) }}</b>
+                                                    {{ number_format($price + $deliveryCharge, 2) }}</b>
                                                 </p>
                                                <input type="hidden"
-                                                   value="{{ number_format($getproductdetails->amount, 2, '.', '') }}"
+                                                   value="{{ number_format($price + $deliveryCharge, 2, '.', '') }}"
                                                    name="totalPayable" id="totalPayable">
 
                                             </div>
@@ -593,6 +614,11 @@ $(document).ready(function () {
                             data: formData,
                             success: function(response) {
                                 toastr.success('Product Ordered Successfully');
+                                try {
+                                    localStorage.setItem('ar_cart', JSON.stringify(JSON.parse(localStorage.getItem('ar_cart') || '[]').filter(function(p) {
+                                        return p.id !== '{{ $getproductdetails->id }}';
+                                    })));
+                                } catch (e) {}
                                 setTimeout(function() {
                                     window.location.href = '{{ route('front.home') }}';
                                 }, 1500);

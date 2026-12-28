@@ -605,7 +605,8 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
 
 
 
-<div class="header">
+@php $arHead = $__env->hasSection('ar_ui'); @endphp
+<div class="header {{ $arHead ? 'ar-head' : '' }}">
     <nav class="navbar navbar-expand-lg navbar-light top-navbar" style="z-index: 100500; position: relative; overflow: visible;">
         <div class="container d-flex justify-content-between align-items-center flex-nowrap">
             <!-- Left Side: Toggle Button + Logo + Subtext -->
@@ -631,6 +632,12 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
                 </a>
             </div>
 
+            @if ($arHead)
+            <div class="btn-groups d-flex">
+                <a class="ar-talk" href="{{ route('front.talkList') }}" aria-label="Talk to {{ $professionTitle }}"><span>Talk<span class="ar-talk-more"> to {{ $professionTitle }}</span></span><span class="ar-arrow" aria-hidden="true">⟶</span></a>
+                <a class="ar-app" href="{{ $playstore->value ?? '#' }}" target="_blank" rel="noopener"><i class="fa-solid fa-download" aria-hidden="true"></i>Download App</a>
+            </div>
+            @else
             <div class="btn-groups d-none d-lg-flex mr-md-3">
                 <a href="{{ route('front.talkList') }}" id="callPg" class="btn btn-chat-astro other-country enhanced-header-btn"><img
                         src="{{ asset('public/frontend/astrowaycdn/dashaspeaks/web/content/astroway/images/call.svg') }}"
@@ -638,6 +645,7 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
                 <a href="{{ $playstore->value ?? '#' }}" target="_blank" id="downloadAppPg" class="btn btn-chat-astro enhanced-header-btn"><i
                         class="fa-brands fa-google-play mr-2"></i> Download {{ $appName->value }} App</a>
             </div>
+            @endif
 
             <style>
                 .enhanced-header-btn,
@@ -681,6 +689,9 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
             </style>
 
             <div class="d-flex align-items-center header-action-group">
+                @if ($arHead)
+                <button type="button" class="ar-cart" aria-label="Cart"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10l2.5-8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><b hidden>0</b></button>
+                @endif
 
                 <div id="google_translate_button" class="d-none d-md-block header-lang-box"></div>
 
@@ -941,7 +952,7 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
             </div>
         </div>
     </nav>
-    <nav class="navbar navbar-expand-lg navbar-light" style="z-index: 10010; position: relative;">
+    <nav class="navbar navbar-expand-lg navbar-light {{ $arHead ? 'ar-nav' : '' }}" style="z-index: 10010; position: relative;">
         <div class="container">
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav mx-auto align-items-center justify-content-between w-100">

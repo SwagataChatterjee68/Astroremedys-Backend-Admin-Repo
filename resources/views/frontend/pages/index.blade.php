@@ -1,4 +1,5 @@
 @extends('frontend.layout.master')
+@section('ar_ui', '1')
 
 @section('content')
 @php
@@ -532,207 +533,6 @@ $siteLogoUrl = $siteLogoObj && !empty($siteLogoObj->value) ? asset($siteLogoObj-
 </script>
 
 <script>
-    $(document).ready(function() {
-        let nextPageUrl = "{{ $getAstrologer->nextPageUrl() }}";
-        $('#load-more').click(function() {
-            let $btn = $(this);
-            if (!nextPageUrl) {
-                console.log("No more pages to load!");
-                return;
-            }
-            $btn.prop('disabled', true).html('<span class="loader"></span> Loading...');
-            authcheck = "{{ authcheck() }}";
-            // Get current filters
-            let sortBy = $('select[name="sortBy"]').val(); // Sorting dropdown
-            let astrologerCategoryId = $('input[name="astrologerCategoryId"]').val(); // Hidden input or category filter
-            let searchTerm = $('input[name="s"]').val(); // Search box
-
-            // Add filters to the nextPageUrl if not already there
-            let url = new URL(nextPageUrl, window.location.origin);
-            if (sortBy) url.searchParams.set('sortBy', sortBy);
-            if (astrologerCategoryId) url.searchParams.set('astrologerCategoryId', astrologerCategoryId);
-            if (searchTerm) url.searchParams.set('s', searchTerm);
-            $.ajax({
-                url: url.toString(),
-                type: "GET",
-                success: function(response) {
-
-                    if (response.getAstrologer && response.getAstrologer.data.length > 0) {
-                        var html = '';
-                        response.getAstrologer.data.forEach(function(astrologer) {
-                            html += `
-                            <div id="ATAAIOfferTile" class="psychic-card overflow-hidden expertOnline ask-guruji" data-astrologer-id="${astrologer.id}">
-                                <a href="${astrologer.slug ? '/astrologer-details/' + astrologer.slug : '#'}" class="text-decoration-none">
-                                    ${astrologer.is_boosted == 1 ? `
-                                        <span class="must-try-badge font-10 position-absolute font-weight-semi text-center align-items-center justify-content-center text-white">Sponsored</span>
-                                    ` : ''}
-                                    <ul class="list-unstyled d-flex mb-0">
-                                        <li class="mr-3 position-relative psychic-presence status-online" data-status="online">
-                                            <div class="psyich-img position-relative">
-                                                ${astrologer.profileImage ? `
-                                                    <img src="/${astrologer.profileImage}" width="85" height="85" style="border-radius:50%;" loading="lazy">
-                                                ` : `
-                                                    <img src="{{ asset('public/frontend/astrowaycdn/dashaspeaks/web/content/images/user-img-new.png') }}" width="85" height="85" style="border-radius:50%;">
-                                                `}
-                                            </div>
-                                               ${astrologer.callStatus === 'Busy' ? `
-                                                <div class="status-badge specific-Clr-Busy" title="Online"></div>
-                                                <div class="status-badge-txt text-center specific-Clr-Busy">
-                                                    <span class="status-badge-txt specific-Clr-Busy tooltipex">${astrologer.callStatus}</span>
-                                                </div>
-                                            ` : (astrologer.callStatus === 'Offline' && astrologer.emergencyCallStatus) ?`
-                                              <div class="status-badge specific-Clr-Busy" title="Online"></div>
-                                                <div class="status-badge-txt text-center specific-Clr-Busy">
-                                                    <span class="status-badge-txt specific-Clr-Busy tooltipex">Emergency</span>
-                                                </div>
-                                            ` : (astrologer.callStatus === 'Offline' || !astrologer.callStatus) ? `
-                                                <div class="status-badge specific-Clr-Offline" title="Offline"></div>
-                                                <div class="status-badge-txt text-center specific-Clr-Offline">
-                                                    <span class="status-badge-txt specific-Clr-Offline tooltipex">${astrologer.callStatus || 'Offline'}</span>
-                                                </div>
-
-                                            ` : `
-                                                <div class="status-badge specific-Clr-Online" title="Online"></div>
-                                                <div class="status-badge-txt text-center specific-Clr-Online">
-                                                    <span class="status-badge-txt specific-Clr-Online tooltipex">${astrologer.callStatus}</span>
-                                                </div>
-                                            `}
-                                        </li>
-                                        <li class="w-100 colorblack">
-                                            <span class="colorblack font-weight-bold font16 mt-0 ml-0 mr-0 mb-0 p-0 text-capitalize d-block" data-toggle="tooltip" title="" style="font-weight: bold;color: #495057 !important;">
-                                                ${astrologer.name}
-                                                <svg id="Layer_1" fill="#495057" height="16" width="16" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 106.11 122.88">
-                                                    <path class="cls-1" d="M56.36,2.44A104.34,104.34,0,0,0,79.77,13.9a48.25,48.25,0,0,0,19.08,2.57l6.71-.61.33,6.74c1.23,24.79-2.77,46.33-11.16,63.32C86,103.6,72.58,116.37,55.35,122.85l-4.48,0c-16.84-6.15-30.16-18.57-39-36.47C3.62,69.58-.61,47.88.07,22l.18-6.65,6.61.34A64.65,64.65,0,0,0,28.23,13.5,60.59,60.59,0,0,0,48.92,2.79L52.51,0l3.85,2.44ZM52.93,19.3C66.46,27.88,78.68,31.94,89.17,31,91,68,77.32,96.28,53.07,105.41c-23.43-8.55-37.28-35.85-36.25-75,12.31.65,24.4-2,36.11-11.11ZM45.51,61.61a28.89,28.89,0,0,1,2.64,2.56,104.48,104.48,0,0,1,8.27-11.51c8.24-9.95,5.78-9.3,17.21-9.3L72,45.12a135.91,135.91,0,0,0-11.8,15.3,163.85,163.85,0,0,0-10.76,17.9l-1,1.91-.91-1.94a47.17,47.17,0,0,0-6.09-9.87,33.4,33.4,0,0,0-7.75-7.12c1.49-4.89,8.59-2.38,11.77.31Zm7.38-53.7c17.38,11,33.07,16.22,46.55,15,2.35,47.59-15.23,82.17-46.37,93.9C23,105.82,5.21,72.45,6.53,22.18,22.34,23,37.86,19.59,52.89,7.91Z"/>
-                                                </svg>
-                                            </span>
-                                            <span class="font-13 d-block color-red">
-                                                <img src="{{ asset('public/frontend/homeimage/horoscope2.svg') }}" height="16" width="16" alt="">&nbsp;
-                                                ${astrologer.primarySkill ? astrologer.primarySkill.split(',').slice(0, 3).join(' | ') : ''}
-                                            </span>
-                                            <span class="font-13 d-block exp-language">
-                                                <img src="{{ asset('public/frontend/homeimage/language-icon.svg') }}" height="16" width="16" alt="">&nbsp;
-                                                ${astrologer.languageKnown ? astrologer.languageKnown.split(',').slice(0, 3).join(' • ') : ''}
-                                            </span>
-                                            <span class="font-13 d-block">
-                                                <img src="{{ asset('public/frontend/homeimage/experience-expert-icon.svg') }}" height="16" width="16" alt="">&nbsp; Experience : ${astrologer.experienceInYears} Years
-                                            </span>
-                                            ${astrologer.emergencyCallStatus ? `
-                                              <span class="font-13 font-weight-semi-bold d-flex">
-                                                    <img src="{{ asset('public/frontend/homeimage/rupee-coin-outline-icon.svg') }}" height="16" width="16" alt="">&nbsp; &nbsp;
-                                                    <span class="exprt-price mr-2">
-                                                        <i class="fa-solid fa-phone mr-1"></i>${astrologer.emergency_audio_charge}
-                                                    </span>
-                                                    <i class="fa-solid fa-video mt-1 mr-1"></i>${astrologer.emergency_video_charge}
-                                                </span>
-                                            `: (astrologer.isFreeAvailable) ? `
-                                                <span class="font-13 font-weight-semi-bold d-flex">
-                                                    <span class="exprt-price">
-                                                        <img src="{{ asset('public/frontend/homeimage/rupee-coin-outline-icon.svg') }}" height="16" width="16" alt="">&nbsp; <del> ${astrologer.charge}</del>/Min
-                                                    </span>
-                                                    <span class="free-badge text-uppercase color-red ml-2">Free</span>
-                                                </span>
-                                            ` : `
-                                                <span class="font-13 font-weight-semi-bold d-flex">
-                                                    <img src="{{ asset('public/frontend/homeimage/rupee-coin-outline-icon.svg') }}" height="16" width="16" alt="">&nbsp; &nbsp;
-                                                    <span class="exprt-price mr-2">
-                                                        <i class="fa-solid fa-phone mr-1"></i>${astrologer.charge}
-                                                    </span>
-                                                    <i class="fa-solid fa-video mt-1 mr-1"></i>${astrologer.videoCallRate}
-                                                </span>
-                                            `}
-                                        </li>
-                                    </ul>
-                                    <div class="d-flex align-items-end position-relative">
-                                        <div class="d-block">
-                                            <div class="row">
-                                                <div class="psy-review-section col-12">
-                                                    <div>
-                                                        <span class="colorblack font-12 m-0 p-0 d-block">
-                                                            <span style="color: #495057;font-size: 14px;font-weight: bold;">${astrologer.rating}</span>
-                                                             <span>
-                                                                ${Array.from({ length: 5 }, (_, i) => `
-                            $ {
-                                i < astrologer.rating ? `
-                                                                        <i class="fas fa-star filled-star" style="font-size:10px"></i>
-                                                                    ` : `
-                                                                        <i class="far fa-star empty-star" style="font-size:10px"></i>
-                                                                    `
-                            }
-                            `).join('')}
-                                                            </span>
-                                                        </span>
-                                                    </div>
-                                                    <div>
-                                                        <span style="color: gray;font-size: 12px">${astrologer.totalOrder || 0} Sessions</span>
-                                                    </div>
-                                                </div>
-                                                <div class="col-3 responsiveCallBtn mt-1">
-                                                      ${
-                                                      astrologer.callStatus === 'Offline' && astrologer.emergencyCallStatus ? `
-                                                          <a class="btn-block btn btn-call btn-audio-call align-items-center" role="button" data-toggle="modal" ${!authcheck ? 'data-target="#loginSignUp"' : 'data-target="#callintake"'}>
-                                                              <i class="fa-solid fa-phone"></i>&nbsp;Call
-                                                          </a>
-                                                      ` : (
-                                                          astrologer.callStatus === 'Busy' || astrologer.callStatus === 'Offline' || !astrologer.callStatus ? `
-                                                              <a class="btn-block btn btn-call align-items-center" style="font-size: 14px !important;">
-                                                                  ${astrologer.callStatus || 'Offline'}
-                                                              </a>
-                                                          ` : `
-                                                              <a class="btn-block btn btn-call btn-audio-call align-items-center" role="button" data-toggle="modal" ${!authcheck ? 'data-target="#loginSignUp"' : 'data-target="#callintake"'}>
-                                                                  <i class="fa-solid fa-phone"></i>&nbsp;Call
-                                                              </a>
-                                                          `
-                                                      )
-                                                    }
-                                                </div>
-                                                <div class="col-3 responsiveVideoBtn mt-1">
-                                                    ${
-                                                    astrologer.callStatus === 'Offline' && astrologer.emergencyCallStatus ? `
-                                                        <a class="btn-block btn btn-call btn-video-call align-items-center" role="button" data-toggle="modal" ${!authcheck ? 'data-target="#loginSignUp"' : 'data-target="#callintake"'}>
-                                                            <i class="fa-solid fa-video"></i>&nbsp;Call
-                                                        </a>
-                                                    ` : (
-                                                        astrologer.callStatus === 'Busy' || astrologer.callStatus === 'Offline' || !astrologer.callStatus ? `
-                                                            <a class="btn-block btn btn-call align-items-center" style="font-size: 14px !important;">
-                                                                ${astrologer.callStatus || 'Offline'}
-                                                            </a>
-                                                        ` : `
-                                                            <a class="btn-block btn btn-call btn-video-call align-items-center" role="button" data-toggle="modal" ${!authcheck ? 'data-target="#loginSignUp"' : 'data-target="#callintake"'}>
-                                                                <i class="fa-solid fa-video"></i>&nbsp;Call
-                                                            </a>
-                                                        `
-                                                    )
-                                                   }
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </a>
-                            </div>
-                        `;
-                        });
-                        $('#expert-list').append(html);
-
-                        // Update the nextPageUrl for the next request
-                        nextPageUrl = response.getAstrologer.next_page_url;
-
-                        // If there's no next page, remove the button
-                        if (!response.getAstrologer.next_page_url) {
-                            $btn.remove();
-                        } else {
-                            $btn.prop('disabled', false).html('Load More');
-                        }
-                    } else {
-                        $btn.remove();
-                    }
-                },
-                error: function(xhr) {
-                    console.log("Error:", xhr.responseText);
-                }
-            });
-        });
-    });
-
     function initializeAutocomplete(inputId) {
         var input = document.getElementById(inputId);
         var autocomplete = new google.maps.places.Autocomplete(input);
@@ -761,7 +561,7 @@ $siteLogoUrl = $siteLogoObj && !empty($siteLogoObj->value) ? asset($siteLogoObj-
         });
     }
     // Initialize when the page loads
-    initializeAutocomplete('BirthPlace');
+    if (window.google && google.maps && google.maps.places) initializeAutocomplete('BirthPlace');
 </script>
 
 
@@ -937,1102 +737,207 @@ $siteLogoUrl = $siteLogoObj && !empty($siteLogoObj->value) ? asset($siteLogoObj-
     }
 </script>
 
-
-
-
-
-
-<style>
-    .panchang-enhanced-card {
-        background: linear-gradient(135deg, #fff8e1 0%, #ffe0b2 100%);
-        /* Light Cream to Soft Orange */
-        border-radius: 16px;
-        padding: 24px;
-        border: 2px solid #ffcc80;
-        /* Soft Orange border */
-        box-shadow: 0 10px 30px rgba(139, 0, 0, 0.1);
-        color: var(--text-main, #4e342e);
-    }
-
-    .panchang-header {
-        border-bottom: 2px solid rgba(139, 0, 0, 0.1);
-        padding-bottom: 15px;
-        margin-bottom: 20px;
-    }
-
-    .time-card-item {
-        background: #ffffff;
-        border-radius: 12px;
-        padding: 10px !important;
-        /* Increased padding */
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        gap: 5px !important;
-        /* Force gap */
-        font-size: 0.9rem;
-        transition: transform 0.2s, box-shadow 0.2s;
-        height: 100%;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
-    }
-
-    .time-card-item:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 6px 15px rgba(255, 153, 51, 0.2);
-    }
-
-    .panchang-details-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        padding: 10px 0;
-        border-bottom: 1px dotted rgba(78, 52, 46, 0.2);
-        font-size: 0.95rem;
-    }
-
-    .panchang-details-row:last-child {
-        border-bottom: none;
-    }
-
-    .detail-label {
-        color: var(--secondary-color, #8b0000);
-        /* Maroon for labels */
-        font-weight: 700;
-        min-width: 120px;
-    }
-
-    .detail-value {
-        text-align: right;
-        opacity: 1;
-        font-weight: 500;
-        color: var(--text-main, #4e342e);
-    }
-
-    .kundli-hover-effect {
-        transition: all 0.4s ease;
-        border-radius: 16px;
-        overflow: hidden;
-        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
-        height: 100%;
-        display: block;
-        background-color: var(--light-bg, #fff8e1);
-        border: 2px solid #ffcc80;
-    }
-
-    .kundli-hover-effect:hover img {
-        transform: scale(1.03);
-    }
-
-    .kundli-hover-effect img {
-        transition: transform 0.5s ease;
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        background-color: var(--light-bg, #fff8e1);
-    }
-
-    .detailed-btn {
-        background: linear-gradient(90deg, #FBC02D 0%, #FFA000 100%) !important;
-        color: #000000 !important;
-        padding: 10px 24px;
-        border-radius: 30px;
-        font-weight: 700;
-        display: inline-block;
-        transition: all 0.3s;
-        text-decoration: none;
-        box-shadow: 0 4px 14px rgba(251, 192, 45, 0.35) !important;
-    }
-
-    .detailed-btn:hover {
-        transform: translateY(-2px);
-        background: linear-gradient(90deg, #FFA000 0%, #FBC02D 100%) !important;
-        box-shadow: 0 8px 20px rgba(255, 160, 0, 0.45) !important;
-        color: #000000 !important;
-    }
-
-    .icon-gap-time {
-        margin-right: 12px !important;
-        /* Forces gap */
-        display: inline-block;
-        font-size: 1.2em;
-        /* Slightly larger icon */
-        vertical-align: middle;
-    }
-</style>
-
-<div class="container my-5 mt-5">
-    <div class="row g-4 align-items-stretch">
-        <!-- Kundli Analysis Section -->
-        <div class="col-md-6">
-            <div class="kundli-card kundli-hover-effect d-none d-md-block" data-aos="fade-right" data-aos-delay="200">
-                <a href="{{ route('front.getkundali') }}" class="h-100 w-100 d-block">
-                    <img src="{{ asset('public/frontend/homeimage/home-analyze.png') }}" alt="Sage Icon">
-                </a>
-            </div>
+@php
+$arUi = asset('public/frontend/newui');
+$arImg = fn ($path) => empty($path) ? $arUi . '/product.svg' : (Str::startsWith($path, ['http://', 'https://']) ? $path : '/' . ltrim($path, '/'));
+@endphp
+@php
+$person = "this.onerror=null;this.src='/build/assets/images/person.png';";
+$plain = fn ($html, $words) => Str::words(trim(html_entity_decode(strip_tags((string) $html), ENT_QUOTES | ENT_HTML5, 'UTF-8')), $words, '…');
+@endphp
+<div class="ar">
+<section class="ar-hero">
+    <div class="ar-in">
+        <div>
+            <h1>Analyze your <u>Kundli</u> in-depth for free</h1>
+            <p class="ar-lead">Get deep <b>insights</b> into your personality, <b>relationships</b>, luck and destiny based on <b>Vedic birth chart</b> analysis and ancient wisdom.</p>
+            <ul>
+                <li>Connect with your spiritual guidance.</li>
+                <li>Explore revelations about your true self.</li>
+            </ul>
+            <a class="ar-btn" href="{{ route('front.getkundali') }}">Analyze for Free Now →</a>
         </div>
-        {{-- @if (isset($Tpanchangs) && count($Tpanchangs) > 0 && $Tpanchangs['status'] != 402 && $Tpanchangs['status'] != 400) --}}
-        <!-- Panchang Section -->
-        <div class="col-md-6" data-aos="fade-left" data-aos-delay="200">
-            <div class="panchang-card panchang-enhanced-card h-100">
-                <div class="panchang-header">
-                    <h3 class="font-30 mb-1" style="color: var(--secondary-color, #8b0000)">Today's Panchang</h3>
-                    <p class="mb-0"><strong class="font-22" style="color: #4e342e">{{ $Tpanchangs['response']['date'] ?? date('d-m-Y h:i a') }}</strong></p>
-                </div>
-
-                <div class="row g-3 mb-4">
-                    <div class="col-6 mb-4 ">
-                        <div class="time-card-item">
-                            <small class="text-secondary d-block mb-1">Sunrise</small>
-                            <strong style="color: #4e342e"><span class="icon-gap-time">🌅</span>{{ $Tpanchangs['response']['advanced_details']['sun_rise'] ?? '7:00:50 AM' }}</strong>
-                        </div>
-                    </div>
-                    <div class="col-6 mb-4">
-                        <div class="time-card-item">
-                            <small class="text-secondary d-block mb-1">Sunset</small>
-                            <strong style="color: #4e342e"><span class="icon-gap-time">🌇</span>{{ $Tpanchangs['response']['advanced_details']['sun_set'] ?? '6:44:15 PM'}}</strong>
-                        </div>
-                    </div>
-                    <div class="col-6 mb-4">
-                        <div class="time-card-item">
-                            <small class="text-secondary d-block mb-1">Moonrise</small>
-                            <strong style="color: #4e342e"><span class="icon-gap-time">🌙</span>{{ $Tpanchangs['response']['advanced_details']['moon_rise'] ?? '7:45:26 AM'}}</strong>
-                        </div>
-                    </div>
-                    <div class="col-6 mb-4">
-                        <div class="time-card-item">
-                            <small class="text-secondary d-block mb-1">Moonset</small>
-                            <strong style="color: #4e342e"><span class="icon-gap-time">🌓</span>{{ $Tpanchangs['response']['advanced_details']['moon_set'] ?? '8:09:49 PM'}}</strong>
-                        </div>
-                    </div>
-                </div>
-                <div class="mt-3">
-                    <?php
-                    $todaysDate = date('D M d Y');
-                    ?>
-
-                    <div class="panchang-details-row">
-                        <span class="detail-label">Month (Amanta)</span>
-                        <span class="detail-value">{{ $Tpanchangs['response']['advanced_details']['masa']['amanta_name'] ?? 'Phalguna'}}</span>
-                    </div>
-                    <div class="panchang-details-row">
-                        <span class="detail-label">Samvat</span>
-                        <span class="detail-value">
-                            Vikram {{ $Tpanchangs['response']['advanced_details']['years']['vikram_samvaat'] ?? '2081'}} -
-                            {{ $Tpanchangs['response']['advanced_details']['years']['vikram_samvaat_name'] ?? 'Pingala'}}
-                        </span>
-                    </div>
-                    <div class="panchang-details-row">
-                        <span class="detail-label">Tithi</span>
-                        <span class="detail-value">
-                            {{ $Tpanchangs['response']['tithi']['name'] ?? 'Dwitiya'}}<br>
-                            <small class="text-muted">till {{ $Tpanchangs['response']['tithi']['end'] ?? "$todaysDate 1:18:41 PM"}}</small>
-                        </span>
-                    </div>
-                    <div class="panchang-details-row">
-                        <span class="detail-label">Nakshatra</span>
-                        <span class="detail-value">
-                            {{ $Tpanchangs['response']['nakshatra']['name'] ?? 'PurvaBhadra'}}<br>
-                            <small class="text-muted">till {{ $Tpanchangs['response']['nakshatra']['end'] ?? "$todaysDate 11:44:39 PM"}}</small>
-                        </span>
-                    </div>
-                    <div class="panchang-details-row">
-                        <span class="detail-label">Karan</span>
-                        <span class="detail-value">
-                            {{ $Tpanchangs['response']['karana']['name'] ?? 'Balava'}}<br>
-                            <small class="text-muted">till {{ $Tpanchangs['response']['karana']['end'] ?? "$todaysDate 10:57:29 AM"}}</small>
-                        </span>
-                    </div>
-                    <div class="panchang-details-row">
-                        <span class="detail-label">Yog</span>
-                        <span class="detail-value">
-                            {{ $Tpanchangs['response']['yoga']['name'] ?? 'Sadhya' }}<br>
-                            <small class="text-muted">till {{ $Tpanchangs['response']['yoga']['end'] ?? "$todaysDate 3:58:31 PM"}}</small>
-                        </span>
-                    </div>
-
-                    <div class="text-right mt-3">
-                        <a href="{{route('front.getPanchang')}}" class="detailed-btn">Detailed Panchang <i class="fa fa-arrow-right ml-1"></i></a>
-                    </div>
-                </div>
-            </div>
-        </div>
-        {{-- @elseif((isset($Tpanchangs) && ($Tpanchangs['status'] == 402 || $Tpanchangs['status'] = 400)))
-                <div class="col-md-6 align-content-center">
-                    <div class="alert alert-warning">
-                        <strong>Warning:</strong> {{ $Tpanchangs['response'] }}. Please renew your subscription to continue using the service.
-    </div>
-</div>
-@endif --}}
-</div>
-</div>
-
-
-
-@if (isset($liveAstrologer ) && count($liveAstrologer)>0)
-<div class="astroway-live-astrologers slider-bullets py-2 my-md-5 pt-md-5">
-    <div class="container">
-        <div class="row pb-2">
-            <div class="col-sm-12">
-                <h2 class="text-center text-black py-3 font-28">LIVE SESSIONS</h2>
-                <p class="text-md-center mb-1">Connect with top-rated {{ucfirst($professionTitle)}}s through live sessions for
-                    instant solutions</p>
-            </div>
-        </div>
-        <div class="row pt-3">
-            <div class="col-sm-12">
-                <div class="owl-carousel owl-theme owl-blur owl-mobile">
-                    @foreach ($liveAstrologer as $live)
-                    <div class="item gif-animation-enable mb-3"
-                        style="background:url('{{ $live->profileImage ? '/' . $live->profileImage : asset('public/frontend/astrowaycdn/dashaspeaks/web/content/images/user-img-new.png') }}')">
-                        <a @if(authcheck()) href="{{ route('front.LiveAstroDetails', ['astrologerId' => $live->astrologerId]) }}" @else data-toggle="modal" data-target="#loginSignUp" @endif"
-                            class="text-white">
-                            <div class="position-relative live-expert">
-                                <div class="position-absolute top-part">
-                                    <span
-                                        class="bg-red px-2 text-white d-inline-flex align-items-center rounded font-12"><i
-                                            class="fa fa-circle font-11 mr-1"></i>Live</span>
-                                </div>
-                                <div class="position-absolute bottom-part w-100 p-2">
-                                    <div class="d-flex h-100 align-items-center">
-                                        <div
-                                            class="position-relative profile-pic bg-white d-none d-md-flex align-items-center justify-content-center">
-                                            @if ($live->profileImage)
-                                            <img src="{{ Str::startsWith($live->profileImage, ['http://','https://']) ? $live->profileImage : '/' . $live->profileImage }}" onerror="this.onerror=null;this.src='/build/assets/images/person.png';" alt="Customer image" onclick="openImage('{{ $live->profileImage }}')" width="38"
-                                                height="38" loading="lazy" />
-                                            @else
-                                            <img src="{{ asset('public/frontend/astrowaycdn/dashaspeaks/web/content/images/user-img-new.png') }}"
-                                                width="38" height="38" loading="lazy" />
-                                            @endif
-                                        </div>
-                                        <div class=" ml-2">
-                                            <p class="mb-0 pb-0 text-white font-16 text-capitalize">
-                                                {{ $live->name }}
-                                            </p>
-                                            <p class="mb-0 pb-0 text-yellow  font-12 text-capitalize">{{ explode(',', $live->skill_names)[0] }}</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </a>
-                    </div>
+        <img src="{{ $arUi }}/sage.jpg" alt="Meditating sage" class="ar-sage">
+        <div class="ar-pan" id="arPanchang" data-url="{{ route('front.todayPanchang') }}">
+            <h2>Today’s Panchang</h2>
+            <small>{{ now('Asia/Kolkata')->format('d-m-Y') }} · New Delhi</small>
+            <div class="ar-pan-data">
+                <div class="ar-sun">
+                    @foreach(['sunrise' => 'Sunrise', 'sunset' => 'Sunset', 'moonrise' => 'Moonrise', 'moonset' => 'Moonset'] as $k => $label)
+                    <div><span>{{ $label }}</span><b data-k="{{ $k }}">…</b></div>
                     @endforeach
                 </div>
-                <div class="text-center pt-2">
-                    <a href="{{ route('front.getLiveAstro') }}"
-                        class="btn view-more colorblack font-weight-semi-bold">
-                        View More
-                    </a>
-                </div>
+                <div class="ar-kv"><span>Month (Amanta)</span><b data-k="month">…</b></div>
+                <div class="ar-kv"><span>Samvat</span><b data-k="samvat">…</b></div>
+                @foreach(['tithi' => 'Tithi', 'nakshatra' => 'Nakshatra', 'karana' => 'Karan', 'yoga' => 'Yog'] as $k => $label)
+                <div class="ar-kv"><span>{{ $label }}</span><div style="text-align:right"><b data-k="{{ $k }}">…</b><small data-k="{{ $k }}_end">&nbsp;</small></div></div>
+                @endforeach
             </div>
+            <p class="ar-pan-off" hidden>Today’s Panchang is not available right now. Please try again in a few minutes.</p>
+            <a class="ar-btn" href="{{ route('front.getPanchang') }}">Detailed Panchang →</a>
         </div>
     </div>
-</div>
+</section>
+
+@if (count($liveAstrologer) > 0)
+<section class="ar-sec ar-white">
+    <div class="ar-in">
+        <div class="ar-top"><div><h2>Live Sessions</h2><p>Connect with {{ ucfirst($professionTitle) }}s who are live now.</p></div><a class="ar-out" href="{{ route('front.getLiveAstro') }}">View More →</a></div>
+        <div class="ar-3">
+            @foreach ($liveAstrologer->take(6) as $live)
+            <div class="ar-box ar-as">
+                <img src="{{ $live->profileImage ? $arImg($live->profileImage) : '/build/assets/images/person.png' }}" onerror="{{ $person }}" alt="" loading="lazy">
+                <div><h3>{{ $live->name }}</h3><span class="ar-live">Live</span> <span>{{ explode(',', $live->skill_names)[0] }}</span></div>
+                <a class="ar-btn" href="{{ route('front.LiveAstroDetails', ['astrologerId' => $live->astrologerId]) }}" data-need-login>Join Live</a>
+            </div>
+            @endforeach
+        </div>
+    </div>
+</section>
 @endif
 
-<!-- ================= HOROSCOPE SECTION START ================= -->
-@if (isset($horosign) && count($horosign) > 0)
-<section class="as_padderTop80 as_padderBottom30" id="redirecthoroscope">
-    <div class="container">
-        <div class="col-lg-12 col-md-12 text-center">
-            <h2 class="as_heading" data-aos="fade-up">Horoscope Prediction</h2>
-            <p class="size_number" data-aos="fade-up">It is exciting to explore the possibilities of the future. With
-                horoscope predictions, you can gain daily, weekly, or even yearly insights into how celestial movements
-                impact your life.</p>
-        </div>
-        <div class="row">
+@if (count($horosign) > 0)
+<section class="ar-sec" id="redirecthoroscope">
+    <div class="ar-in">
+        <div class="ar-top"><div><h2>Horoscope Prediction</h2><p>It is exciting to explore the possibilities of the future. With horoscope predictions, you can gain daily, weekly, or even yearly insights into how celestial movements impact your life.</p></div></div>
+        <div class="ar-z">
             @foreach ($horosign as $sign)
-            <div class="col-6 col-md-3 col-lg-2 mb-3" data-aos="fade-up">
-                <div class="daily_horoscope_box text-center" data-horoscope="1" data-rasi="daily-{{ $sign->slug }}">
-                    <a href="{{ route('front.dailyHoroscope', ['slug' => $sign->slug]) }}" class="text-decoration-none text-dark">
-                        <img
-                            class="rasiImage img-fluid mb-2"
-                            src="{{ Str::startsWith($sign->image, ['http://','https://']) ? $sign->image : '/' . $sign->image }}"
-                            onerror="this.onerror=null;this.src='/build/assets/images/person.png';"
-                            alt="{{ $sign->name }}"
-                            onclick="openImage('{{ $sign->image }}')" />
-                        <h5 class="fw-semibold">{{ $sign->name }}</h5>
-                        {{-- <p><span>(Mar 21 - Apr 19)</span></p> --}}
-                    </a>
+            @php $file = 'public/frontend/newui/sign-' . basename((string) $sign->slug) . '.jpg'; @endphp
+            <a class="ar-box" href="{{ route('front.dailyHoroscope', ['slug' => $sign->slug]) }}">
+                <img src="{{ file_exists(base_path($file)) ? asset($file) : $arImg($sign->image) }}" onerror="{{ $person }}" alt="" loading="lazy"><b>{{ $sign->name }}</b>
+            </a>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
+@if (count($astrologer) > 0)
+<section class="ar-sec ar-tint">
+    <div class="ar-in">
+        <div class="ar-top"><div><h2>Our {{ ucfirst($professionTitle) }}s</h2><p>Get in touch with the best Online {{ ucfirst($professionTitle) }}s, anytime &amp; anywhere!</p></div><a class="ar-out" href="{{ route('front.chatList') }}">See All →</a></div>
+        <div class="ar-3">
+            @foreach ($astrologer->take(6) as $a)
+            <div class="ar-box ar-as">
+                <img src="{{ $a->profileImage ? $arImg($a->profileImage) : '/build/assets/images/person.png' }}" onerror="{{ $person }}" alt="" loading="lazy">
+                <div>
+                    <h3>{{ $a->name }}</h3>
+                    <span class="ar-stars" role="img" aria-label="{{ round($a->rating, 1) }} out of 5 stars">{{ str_repeat('★', (int) round($a->rating)) . str_repeat('☆', 5 - (int) round($a->rating)) }}</span>
+                    <span>Reviews: {{ $a->reviews }}@if ($a->is_boosted == 1) · Sponsored @endif</span>
                 </div>
+                <a class="ar-btn" href="{{ route('front.astrologerDetails', ['slug' => $a->slug]) }}">Chat Now</a>
             </div>
             @endforeach
         </div>
     </div>
 </section>
 @endif
-<style>
-    /*Horoscope style start */
-    .as_padderBottom30 {
-        padding-bottom: 30px;
-    }
 
-    .as_padderTop80 {
-        padding-top: 80px;
-    }
-
-    .daily_horoscope_box {
-        text-align: center;
-        padding-bottom: 25px;
-        display: block;
-        margin-top: 65px;
-        cursor: pointer;
-        /* Enhanced Premium Style matching Panchang */
-        background: linear-gradient(135deg, #fff8e1 0%, #ffe0b2 100%);
-        border-radius: 16px;
-        border: 2px solid #ffcc80;
-        box-shadow: 0 10px 30px rgba(139, 0, 0, 0.1);
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-        position: relative;
-    }
-
-    .daily_horoscope_box:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 15px 35px rgba(255, 153, 51, 0.3);
-    }
-
-    .daily_horoscope_box img {
-        height: 90px;
-        width: 90px;
-        object-fit: cover;
-        margin-top: -45px;
-        filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.1));
-        border-radius: 50%;
-        border: 4px solid #ffffff;
-        padding: 4px;
-        background-color: #fff;
-        transition: transform 0.3s ease;
-    }
-
-    .daily_horoscope_box:hover img {
-        transform: scale(1.1) rotate(5deg);
-    }
-
-    /*Horoscope style end*/
-</style>
-<!-- ================= HOROSCOPE SECTION END ================= -->
-<!-- ================= OUR AstrologerS  START================= -->
-@if (isset($astrologer) && count($astrologer )>0)
-<div class="astroway-astrologers py-5 bg-astrologer-pink-light">
-    <div class="container">
-        <div class="row pb-2">
-            <div class="col-sm-12">
-                <h2 class="text-center text-black py-3 font-28 heading" data-aos="fade-left">OUR {{ucfirst($professionTitle)}}S</h2>
-                <p class="text-md-center mb-1">Get in touch with the best Online {{ucfirst($professionTitle)}}s, anytime &amp;
-                    anywhere!</p>
+@if (count($stories) > 0)
+<section class="ar-sec ar-white">
+    <div class="ar-in">
+        <div class="ar-top"><div><h2>Stories</h2><p>See stories of our {{ ucfirst($professionTitle) }}s.</p></div></div>
+        <div class="ar-story">
+            @foreach ($stories as $story)
+            <div class="story {{ ($story->allStoriesViewed ?? 0) > 0 ? 'viewed' : '' }}" data-astrologer-id="{{ $story->astrologerId }}" data-astrologer-name="{{ $story->name }}" data-astrologer-profile="{{ $story->profileImage ? $arImg($story->profileImage) : '' }}">
+                <img src="{{ $story->profileImage ? $arImg($story->profileImage) : '/build/assets/images/person.png' }}" onerror="{{ $person }}" alt=""><p>{{ $story->name }}</p>
             </div>
-        </div>
-        <div class="row pt-3">
-            <div class="col-sm-12 " data-aos="fade-up">
-                <div class="owl-carousel owl-theme owl-blur owl-mobile">
-                    @foreach ($astrologer as $astrologer)
-                    <div class="item p-3 mb-3 expertOnline bg-white psychic-card overflow-hidden "
-                        data-psychic-id="{{ $astrologer->id }}">
-                        @if ($astrologer->is_boosted == 1)
-                        <span class=" must-try-badge font-11 position-absolute font-weight-semi text-center align-items-center justify-content-center text-white ">Sponsored</span>
-                        @endif
-                        <a href="{{ route('front.astrologerDetails',  ['slug' => $astrologer['slug']]) }}">
-                            <div class="astro-profile">
-                                <div>
-                                    @if ($astrologer->profileImage)
-                                    <img class="img-fluid" src="{{ Str::startsWith($astrologer->profileImage, ['http://','https://']) ? $astrologer->profileImage : '/' . $astrologer->profileImage }}" onerror="this.onerror=null;this.src='/build/assets/images/person.png';" alt="Customer image" onclick="openImage('{{ $astrologer->profileImage }}')" />
-                                    @else
-                                    <img src="{{ asset('public/frontend/astrowaycdn/dashaspeaks/web/content/images/user-img-new.png') }}"
-                                        class="img-fluid">
-                                    @endif
-                                </div>
-                                <p class="astro-name text-center colorblack text-capitalize"
-                                    data-toggle="tooltip" title="{{ $astrologer->name }}"
-                                    style="white-space: nowrap;text-overflow: ellipsis;display: block;overflow:hidden">
-                                    {{ $astrologer->name }}
-                                </p>
-                            </div>
-                            <div>
-                                <p class="mb-0 colorblack text-center">Reviews: <span
-                                        class="color-red">{{ $astrologer->reviews }}</span></p>
-                                <p class="mb-0 text-center">
-                                    @for ($i = 1; $i <= 5; $i++)
-                                        @if ($i <=$astrologer->rating)
-                                        <i class="fas fa-star filled-star"></i>
-                                        @else
-                                        <i class="far fa-star empty-star"></i>
-                                        @endif
-                                        @endfor
-                                </p>
-                            </div>
-                        </a>
-                    </div>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-@endif
-<!-- ================= OUR AstrologerS  END================= -->
-
-<style>
-    /* Premium Styling for Astrologer Cards - Matching Panchang/Horoscope Theme */
-    .psychic-card {
-        background: linear-gradient(135deg, #fff8e1 0%, #ffe0b2 100%) !important;
-        border-radius: 16px !important;
-        border: 2px solid #ffcc80 !important;
-        box-shadow: 0 10px 30px rgba(139, 0, 0, 0.1);
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-        padding: 20px !important;
-    }
-
-    .psychic-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 15px 35px rgba(255, 153, 51, 0.3);
-    }
-
-    .astro-profile img {
-        border: 3px solid #ffffff;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-        transition: transform 0.3s ease;
-        border-radius: 50%;
-        object-fit: cover;
-    }
-
-    .psychic-card:hover .astro-profile img {
-        transform: scale(1.08);
-        border-color: #ff9933;
-    }
-
-    .astro-name {
-        color: #8b0000 !important;
-        /* Maroon */
-        font-weight: 700 !important;
-        margin-top: 10px;
-        font-size: 1.05rem;
-    }
-
-    .psychic-card .color-red {
-        color: #d84315 !important;
-        font-weight: 600;
-    }
-
-    .psychic-card .filled-star {
-        color: #ffb300 !important;
-        /* Amber/Gold */
-    }
-
-    .psychic-card .empty-star {
-        color: #e0e0e0 !important;
-    }
-</style>
-
-<!-- ================= STORIES SECTION START================= -->
-@if (isset($stories) && count($stories)>0)
-<div class="container mt-5 mb-5{{ empty($liveAstrologer) ? 'mb-5' : '' }}">
-
-    <h2 class="text-center text-black py-3 heading font-28">Stories</h2>
-    <p class="text-center mb-4">See Stories of top-rated {{ucfirst($professionTitle)}}s</p>
-    <div class="stories-container">
-        @foreach($stories as $story)
-        <div class="story {{ $story->allStoriesViewed > 0 ? 'viewed' : '' }}" data-astrologer-id="{{ $story->astrologerId }}" data-astrologer-name="{{ $story->name }}" data-astrologer-profile="{{ $story->profileImage }}">
-            @if($story->profileImage)
-            <img src="{{ Str::startsWith($story->profileImage, ['http://','https://']) ? $story->profileImage : '/' . $story->profileImage }}" onerror="this.onerror=null;this.src='/build/assets/images/person.png';" alt="Customer image" onclick="openImage('{{ $story->profileImage }}')" />
-            @else
-            <img src="{{ asset('public/frontend/astrowaycdn/dashaspeaks/web/content/images/user-img-new.png') }}" alt="{{$story->name}}">
-            @endif
-            <p>{{$story->name}}</p>
-        </div>
-        @endforeach
-    </div>
-</div>
-@endif
-<!-- ================= STORIES SECTION END================= -->
-
-<!-- Story Modal START -->
-<div class="modal fade" id="storyModal" tabindex="-1" aria-labelledby="storyModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <img id="astrologerProfileImage" src="" alt="Astrologer Profile Image" class="rounded-circle" style="height: 40px;width:40px">
-                <span class="modal-title mt-2 ml-2" id="astrologerName"></span>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div id="carouselExampleIndicators" class="carousel slide" data-ride="carousel">
-                    <ol class="carousel-indicators" id="carouselIndicators"></ol>
-                    <div class="carousel-inner" id="carouselInner"></div>
-                    <a class="carousel-control-prev" href="#carouselExampleIndicators" role="button" data-slide="prev" style="margin-top:82px;">
-                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                        <span class="sr-only">Previous</span>
-                    </a>
-                    <a class="carousel-control-next" href="#carouselExampleIndicators" role="button" data-slide="next" style="margin-top:82px;">
-                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                        <span class="sr-only">Next</span>
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Story Modal END -->
-
-<!-- ================= Astrology Videos SECTION START================= -->
-@if (isset($astrologyVideo) && count($astrologyVideo) > 0)
-<section class="py-5 bg-white" id="calculator"
-    style="background: url('{{ asset('public/frontend/homeimage/videobackground.jpeg') }}');">
-    <div class="container-fluid">
-        <h2 class="text-center text-black py-3 font-28">Astrology Videos</h2>
-
-        <!-- Marquee Container -->
-        <div class="marquee-wrapper overflow-hidden position-relative">
-            <div class="marquee d-flex">
-                @foreach ($astrologyVideo as $video)
-                <a href="javascript:;"
-                    class="video-link mx-2"
-                    data-video="{{ $video->youtubeLink }}"
-                    data-description="{{ \Illuminate\Support\Str::words($video->description, 30, '...') }}"
-                    data-toggle="modal"
-                    data-target="#videoModal">
-                    <div class="video-card position-relative">
-                        <img class="video-thumbnail img-fluid" style="height:160px" src="{{ Str::startsWith($video->coverImage, ['http://','https://']) ? $video->coverImage : '/' . $video->coverImage }}" onerror="this.onerror=null;this.src='/build/assets/images/person.png';" alt="Customer image" onclick="openImage('{{ $video->coverImage }}')" />
-
-                        <img style="cursor: pointer;" class="position-absolute youtube-icon"
-                            src="{{ asset('public/frontend/homeimage/youtube.svg') }}" alt="">
-                        <div class="video-title text-center mt-2">{{ $video->videoTitle }}</div>
-                    </div>
-                </a>
-                @endforeach
-
-                <!-- Duplicate for infinite loop -->
-                @foreach ($astrologyVideo as $video)
-                <a href="javascript:;"
-                    class="video-link mx-2"
-                    data-video="{{ $video->youtubeLink }}"
-                    data-description="{{ \Illuminate\Support\Str::words($video->description, 30, '...') }}"
-                    data-toggle="modal"
-                    data-target="#videoModal">
-                    <div class="video-card position-relative">
-                        <img class="video-thumbnail img-fluid" style="height:160px" src="{{ Str::startsWith($video->coverImage, ['http://','https://']) ? $video->coverImage : '/' . $video->coverImage }}" onerror="this.onerror=null;this.src='/build/assets/images/person.png';" alt="Customer image" onclick="openImage('{{ $video->coverImage }}')" />
-
-                        <img style="cursor: pointer;" class="position-absolute youtube-icon"
-                            src="{{ asset('public/frontend/homeimage/youtube.svg') }}" alt="">
-                        <div class="video-title text-center mt-2">{{ $video->videoTitle }}</div>
-                    </div>
-                </a>
-                @endforeach
-            </div>
-        </div>
-    </div>
-</section>
-@endif
-
-<style>
-    /* Enhanced Stories Section */
-    .stories-container {
-        display: flex;
-        gap: 20px;
-        overflow-x: auto;
-        padding: 20px 5px;
-        scrollbar-width: thin;
-    }
-
-    .story {
-        flex: 0 0 auto;
-        width: 100px;
-        text-align: center;
-        cursor: pointer;
-        transition: transform 0.3s ease;
-    }
-
-    .story:hover {
-        transform: translateY(-5px);
-    }
-
-    .story img {
-        width: 80px;
-        height: 80px;
-        border-radius: 50%;
-        object-fit: cover;
-        border: 3px solid #ffcc80;
-        padding: 3px;
-        background: #fff;
-        box-shadow: 0 6px 15px rgba(139, 0, 0, 0.1);
-        transition: all 0.3s ease;
-    }
-
-    .story.viewed img {
-        border-color: #e0e0e0;
-    }
-
-    .story:hover img {
-        border-color: #ff9933;
-        box-shadow: 0 8px 20px rgba(255, 153, 51, 0.3);
-        transform: scale(1.05);
-    }
-
-    .story p {
-        margin-top: 8px;
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: #4e342e;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    /* Enhanced Video Card Styles - More Attractive */
-    .video-card {
-        background: radial-gradient(circle at center, #fff8e1 40%, #ffe0b2 100%);
-        /* Richer radial gradient */
-        border-radius: 16px;
-        /* Softer corners */
-        overflow: hidden;
-        border: 2px solid #ffb74d;
-        /* Stronger orange border */
-        box-shadow: 0 10px 25px rgba(139, 69, 19, 0.15);
-        /* Deeper shadow */
-        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        /* Bouncy transition */
-        margin-bottom: 20px;
-        position: relative;
-    }
-
-    .video-card:hover {
-        transform: translateY(-8px) scale(1.02);
-        box-shadow: 0 15px 35px rgba(255, 153, 51, 0.4);
-        border-color: #ff9800;
-    }
-
-    .video-thumbnail {
-        width: 100%;
-        height: 180px;
-        /* Previously 160px */
-        object-fit: cover;
-        border-bottom: 3px solid #ffb74d;
-        filter: brightness(0.95);
-        transition: filter 0.3s ease;
-    }
-
-    .video-card:hover .video-thumbnail {
-        filter: brightness(1.05);
-    }
-
-    .video-title {
-        padding: 15px;
-        font-family: 'Playfair Display', serif;
-        /* If available, else generic serif */
-        font-weight: 700;
-        font-size: 1.05rem;
-        color: #5d4037;
-        /* Dark brown */
-        text-align: center;
-        background: linear-gradient(to bottom, #ffffff, #fff3e0);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        letter-spacing: 0.5px;
-    }
-
-    .youtube-icon {
-        width: 55px;
-        /* Larger icon */
-        height: 55px;
-        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4));
-        transition: all 0.4s ease;
-        opacity: 0.9;
-        z-index: 10;
-        top: 40% !important;
-        /* Centered relative to thumbnail */
-    }
-
-    .video-card:hover .youtube-icon {
-        transform: translate(-50%, -50%) scale(1.2) rotate(10deg);
-        opacity: 1;
-        filter: drop-shadow(0 6px 12px rgba(255, 0, 0, 0.5));
-    }
-
-    /* Add a subtle overlay on hover */
-    .video-card::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: rgba(255, 255, 255, 0);
-        pointer-events: none;
-        transition: background 0.3s ease;
-    }
-
-    .video-card:hover::after {
-        background: rgba(255, 255, 255, 0.1);
-    }
-
-    /* Enhanced Modal Style */
-    #storyModal .modal-content,
-    #videoModal .modal-content {
-        background: linear-gradient(135deg, #fff8e1 0%, #ffe0b2 100%);
-        border: 2px solid #ffcc80;
-        border-radius: 16px;
-    }
-
-    #storyModal .modal-header,
-    #videoModal .modal-header {
-        border-bottom: 1px solid rgba(139, 0, 0, 0.1);
-    }
-
-    #storyModal .close,
-    #videoModal .close {
-        color: #8b0000;
-        opacity: 0.8;
-    }
-</style>
-
-<!-- Modal START -->
-<div class="modal fade mt-5" id="videoModal" tabindex="-1" role="dialog" aria-labelledby="videoModalLabel"
-    aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content">
-            <div class="modal-header border-0">
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="font-size: 30px;">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body p-0">
-                <div class="embed-responsive embed-responsive-16by9">
-                    <iframe class="embed-responsive-item" id="videoIframe" src="" allowfullscreen></iframe>
-                </div>
-                <h3 class="p-3 bg-success text-white">Video Description</h3>
-                <div class="video-description mt-2 p-3" id="videoDescription"></div>
-            </div>
-        </div>
-    </div>
-</div>
-
-
-
-
-
-@if (isset($Productlist) && count($Productlist) > 0)
-<div class="container pt-5 pb-5" data-aos="fade-up">
-
-    <div class="d-flex justify-content-between mt-4 mb-4 align-items-center flex-column flex-md-row">
-        <h2 class="text-left text-black py-2 font-28 text-center text-md-left heading-premium" style="max-width: 25rem;">
-            Shop Genuine and Energised Products by {{ ucfirst($appname) }}
-        </h2>
-        <a href="{{ route('front.getproducts') }}" class="button-blog py-2 mt-2 mt-md-0 enhanced-btn">See All Products</a>
-    </div>
-
-    <div class="row">
-        @php
-        $colors = [
-        0 => 'linear-gradient(135deg, #e0f7fa 0%, #b2ebf2 100%)', // Soft Cyan
-        1 => 'linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%)', // Soft Orange
-        2 => 'linear-gradient(135deg, #fbe9e7 0%, #ffccbc 100%)', // Soft Deep Orange
-        ];
-        @endphp
-
-        @foreach ($Productlist as $key => $product)
-        @php
-        $color = $colors[$key % 3]; // Loop through colors
-        @endphp
-        <div class="col-md-4 mb-4">
-            <div class="vedic-card enhanced-product-card"
-                style="background: {{ $color }};">
-                <h2 class="font-weight-bold text-start font-22 mb-2 product-title">{{ $product->name }}</h2>
-                <p class="vedic-description text-start font-16 mb-3 text-muted">
-                    {!! \Illuminate\Support\Str::words($product->features, 15) !!}
-                </p>
-                <div class="img-container">
-                    <span class="vedic-product-img">
-                        <img class="vedic-image mb-3" src="{{ Str::startsWith($product->profileImage, ['http://','https://']) ? $product->profileImage : '/' . $product->profileImage }}" onerror="this.onerror=null;this.src='/build/assets/images/person.png';" alt="Customer image" onclick="openImage('{{ $product->profileImage }}')" />
-                    </span>
-                </div>
-                <div class="vedic-product-footer mt-auto">
-                    <p class="vedic-price mb-3">Selling at
-                        <span class="price-highlight">
-                            @if($walletType == 'coin')
-                            <img src="{{ asset($coinIcon) }}" alt="Wallet Icon" width="18" style="vertical-align: text-bottom;">
-                            @else
-                            {{ $currency['value'] }}
-                            @endif
-                            {{ $product->amount }}
-                        </span>
-                    </p>
-                    <a href="{{ route('front.getproductDetails', ['slug' => $product->slug]) }}" class="vedic-button btn btn-dark w-100 enhanced-buy-btn">Buy Now</a>
-                </div>
-            </div>
-        </div>
-        @endforeach
-    </div>
-
-</div>
-@endif
-
-<style>
-    /* Enhanced Product Section Styles */
-    .heading-premium {
-        font-family: 'Playfair Display', serif;
-        color: #4e342e !important;
-        font-weight: 700;
-        letter-spacing: 0.5px;
-    }
-
-    .enhanced-btn {
-        background: transparent;
-        color: #d84315;
-        border: 2px solid #d84315;
-        border-radius: 30px;
-        font-weight: 600;
-        transition: all 0.3s ease;
-        padding: 8px 25px !important;
-    }
-
-    .enhanced-btn:hover {
-        background: #d84315;
-        color: #fff;
-        transform: translateY(-2px);
-        box-shadow: 0 4px 10px rgba(216, 67, 21, 0.3);
-    }
-
-    .enhanced-product-card {
-        border-radius: 20px !important;
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08) !important;
-        padding: 25px !important;
-        border: 1px solid rgba(0, 0, 0, 0.05);
-        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        position: relative;
-        overflow: hidden;
-    }
-
-    .enhanced-product-card:hover {
-        transform: translateY(-10px);
-        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.12) !important;
-    }
-
-    .product-title {
-        color: #3e2723;
-        font-family: 'Playfair Display', serif;
-    }
-
-    .img-container {
-        flex-grow: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin: 15px 0;
-    }
-
-    .vedic-image {
-        max-width: 100%;
-        height: 200px;
-        object-fit: contain;
-        transition: transform 0.5s ease;
-        filter: drop-shadow(0 5px 15px rgba(0, 0, 0, 0.1));
-    }
-
-    .enhanced-product-card:hover .vedic-image {
-        transform: scale(1.1) rotate(2deg);
-    }
-
-    .price-highlight {
-        color: #bf360c;
-        font-weight: 800;
-        font-size: 1.2rem;
-    }
-
-    .vedic-price {
-        font-size: 0.95rem;
-        color: #5d4037;
-        font-weight: 600;
-    }
-
-    .enhanced-buy-btn {
-        background: linear-gradient(90deg, #FBC02D 0%, #FFA000 100%) !important;
-        color: #000000 !important;
-        border: none !important;
-        border-radius: 30px !important;
-        font-weight: 700 !important;
-        padding: 10px 24px !important;
-        transition: all 0.3s ease !important;
-        box-shadow: 0 4px 14px rgba(251, 192, 45, 0.35) !important;
-    }
-
-    .enhanced-buy-btn:hover {
-        transform: translateY(-2px);
-        background: linear-gradient(90deg, #FFA000 0%, #FBC02D 100%) !important;
-        box-shadow: 0 8px 20px rgba(255, 160, 0, 0.45) !important;
-        color: #000000 !important;
-    }
-
-    /* Subtle texture overlay for cards */
-    .enhanced-product-card::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-image: radial-gradient(#000 1px, transparent 1px);
-        background-size: 20px 20px;
-        opacity: 0.03;
-        pointer-events: none;
-    }
-</style>
-
-
-@if (isset($astrotalkInNews) && count($astrotalkInNews) > 0)
-<section class=" backimage mt-4 mb-4">
-    <h3 class=" text-center pt-3 font-28 heading-premium">As Seen On</h3>
-    <div class="owl-carousel owl-theme news-sections m-auto container p-3">
-        @foreach ($astrotalkInNews as $news)
-        <div class="item">
-            <div class="video-card pb-3"> <!-- Added padding bottom -->
-                <img style="height:160px;" alt="Video 1" class="video-thumbnail" src="{{ Str::startsWith($news->bannerImage, ['http://','https://']) ? $news->bannerImage : '/' . $news->bannerImage }}" onerror="this.onerror=null;this.src='/build/assets/images/person.png';" alt="Customer image" onclick="openImage('{{ $news->bannerImage }}')" />
-                <div class="video-title">{{ $news->channel }}</div>
-                <div class="px-3"> <!-- Added padding horizontal wrapper -->
-                    <a href="{{ route('news.show', $news->id) }}" class="enhanced-buy-btn w-100 d-block text-center text-white text-decoration-none">View More</a>
-                </div>
-            </div>
-        </div>
-        @endforeach
-    </div>
-</section>
-@endif
-
-<style>
-    .decoration:hover {
-        text-decoration: none !important;
-        color: black !important;
-    }
-
-    .enhanced-blog-card {
-        border-radius: 16px !important;
-        /* Softer corners */
-        border: 2px solid #ffcc80 !important;
-        /* Soft orange border */
-        box-shadow: 0 8px 20px rgba(139, 0, 0, 0.08) !important;
-        transition: transform 0.3s ease, box-shadow 0.3s ease !important;
-        background: #fff;
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .enhanced-blog-card:hover {
-        transform: translateY(-8px);
-        box-shadow: 0 12px 30px rgba(255, 153, 51, 0.15) !important;
-        border-color: #ff9933 !important;
-    }
-
-    .blog-img-container {
-        height: 220px;
-        position: relative;
-        overflow: hidden;
-        border-bottom: 2px solid #ffe0b2;
-    }
-
-    .blog-img-container img {
-        transition: transform 0.5s ease;
-        object-fit: cover;
-    }
-
-    .enhanced-blog-card:hover .blog-img-container img {
-        transform: scale(1.1);
-    }
-
-    .blog-content {
-        padding: 20px;
-        flex-grow: 1;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .blog-title {
-        font-family: 'Playfair Display', serif;
-        font-weight: 700;
-        color: #4e342e;
-        margin-bottom: 10px;
-        line-height: 1.3;
-    }
-
-    .blog-text {
-        font-size: 0.95rem;
-        color: #6d4c41;
-        flex-grow: 1;
-        margin-bottom: 15px;
-    }
-
-    .read-more-btn {
-        color: #bf360c !important;
-        font-weight: 600;
-        font-size: 0.9rem;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        display: flex;
-        align-items: center;
-        gap: 5px;
-        transition: gap 0.3s ease;
-    }
-
-    .enhanced-blog-card:hover .read-more-btn {
-        gap: 10px;
-        color: #ff5722 !important;
-    }
-</style>
-@if (isset($blog) && count($blog) > 0)
-<section class="py-5 bg-white">
-    <div class="container ">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2 class="text-left py-2 font-28 heading-premium mb-0">Latest Blogs</h2>
-            <a href="{{ route('front.getBlog') }}" class="enhanced-btn text-decoration-none">See All Articles</a>
-        </div>
-        <div class="row justify-content-strat">
-
-            @foreach ($blog as $key => $bloglist)
-
-            <div class="col-md-4 mt-4">
-                <a href="{{ route('front.getBlogDetails', ['slug' => $bloglist->slug]) }}" class="text-decoration-none h-100 d-block">
-                    <div class="enhanced-blog-card overflow-hidden">
-                        <div class="blog-img-container">
-                            <img class="product-image position-absolute w-100 h-100" style="top: 0; left: 0;" src="{{ Str::startsWith($bloglist->blogImage, ['http://','https://']) ? $bloglist->blogImage : '/' . $bloglist->blogImage }}" onerror="this.onerror=null;this.src='/build/assets/images/person.png';" alt="Customer image" onclick="openImage('{{ $bloglist->blogImage }}')" />
-                        </div>
-                        <div class="blog-content">
-                            <h3 class="font-20 blog-title">{{$bloglist->title}}</h3>
-                            <p class="blog-text">
-                                {!! \Illuminate\Support\Str::words($bloglist->description, 15) !!}
-                            </p>
-                            <div class="d-flex justify-content-end mt-auto">
-                                <span class="read-more-btn">
-                                    Read More <i class="fas fa-arrow-right"></i>
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </a>
-            </div>
-
             @endforeach
-
         </div>
     </div>
 </section>
 @endif
-<div class="py-5 bg-pink-light">
-    <div class="container">
-        <div class="row ">
-            <div class="col-sm-12">
-                <h2 class="heading text-center">What Is Astrology?<span onclick="toggleIcon(this)" class="ml-3" data-toggle="collapse"
-                        href="#collapse-faq" role="button" aria-expanded="false"
-                        aria-controls="collapse-faq"><i class="fa fa-chevron-down color-red"></i></span></h2>
-            </div>
+
+@if (count($Productlist) > 0)
+<section class="ar-sec ar-white">
+    <div class="ar-in">
+        <div class="ar-top"><h2>Shop Genuine and Energised Products by {{ ucfirst($appname) }}</h2></div>
+        <div class="ar-grid">
+            @foreach ($Productlist as $p)
+            @php
+                $img = $arImg($p->productImage);
+                $amount = (float) $p->amount; // each read of "amount" looks up the viewer's country
+                $price = ($walletType == 'coin' ? '' : ($currency['value'] ?? '₹') . ' ') . number_format($amount, fmod($amount, 1) ? 2 : 0);
+                $rating = $productRatings[$p->id] ?? null;
+            @endphp
+            <article class="ar-pcard">
+                <a class="ar-photo" href="{{ route('front.getproductDetails', ['slug' => $p->slug]) }}" tabindex="-1" aria-hidden="true">
+                    <img src="{{ $img }}" onerror="this.onerror=null;this.src='{{ $arUi }}/product.svg';" alt="" loading="lazy">
+                    @if($rating)<span class="ar-rate">{{ $rating }} <b>★</b></span>@endif
+                </a>
+                <h3><a href="{{ route('front.getproductDetails', ['slug' => $p->slug]) }}">{{ $p->name }}</a></h3>
+                <div class="ar-price">
+                    <strong>@if($walletType == 'coin')<img src="{{ asset($coinIcon) }}" alt="Coins" width="16"> @endif{{ $price }}</strong>
+                    <span class="ar-tag">Energized ✦</span>
+                </div>
+                <button type="button" class="ar-btn" data-add="{{ $p->id }}" data-name="{{ $p->name }}" data-price="{{ $price }}" data-img="{{ $img }}">Add To Cart</button>
+            </article>
+            @endforeach
         </div>
-        <div class="row">
-            <div class="col-sm-12">
-                <div class="collapse py-4 font-14" id="collapse-faq">
+        <div class="ar-center"><a class="ar-btn" href="{{ route('front.getproducts') }}">Visit Shop →</a></div>
+    </div>
+</section>
+@endif
+
+@if (count($astrologyVideo) > 0)
+<section class="ar-sec">
+    <div class="ar-in">
+        <div class="ar-top"><h2>Astrology Videos</h2></div>
+        <div class="ar-2">
+            @foreach ($astrologyVideo as $video)
+            <a class="ar-box ar-vid" href="{{ $video->youtubeLink }}" data-video="{{ $video->youtubeLink }}" data-description="{{ $plain($video->description, 30) }}">
+                <span><img src="{{ $arImg($video->coverImage) }}" onerror="{{ $person }}" alt="" loading="lazy"></span>
+                <h3>{{ $video->videoTitle }}</h3>
+            </a>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
+@if (count($astrotalkInNews) > 0)
+<section class="ar-sec">
+    <div class="ar-in">
+        <div class="ar-top"><h2>As Seen On</h2></div>
+        <div class="ar-3">
+            @foreach ($astrotalkInNews as $news)
+            <div class="ar-box ar-seen">
+                <img src="{{ $arImg($news->bannerImage) }}" onerror="{{ $person }}" alt="" loading="lazy">
+                <div><h3>{{ $news->channel }}</h3><a class="ar-out" href="{{ route('news.show', $news->id) }}">View More</a></div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
+@if (count($blog) > 0)
+<section class="ar-sec ar-tint">
+    <div class="ar-in">
+        <div class="ar-top"><h2>Latest Blogs</h2><a class="ar-out" href="{{ route('front.getBlog') }}">See All Articles →</a></div>
+        <div class="ar-3">
+            @foreach ($blog as $b)
+            <article class="ar-box ar-bl">
+                <img src="{{ $arImg($b->blogImage) }}" onerror="{{ $person }}" alt="" loading="lazy">
+                <div><h3>{{ $b->title }}</h3><p>{{ $plain($b->description, 15) }}</p><a class="ar-more" href="{{ route('front.getBlogDetails', ['slug' => $b->slug]) }}" aria-label="Read more: {{ $b->title }}">Read More →</a></div>
+            </article>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
+<section class="ar-sec">
+    <div class="ar-in">
+        <div class="ar-top ar-mid"><div><h2>Why Choose {{ ucfirst($appname) }}?</h2><p>Connect with experienced and verified {{ ucfirst($professionTitle) }}s on the most trusted online astrology platform.</p></div></div>
+        <div class="ar-3 ar-why">
+            <div class="ar-box"><h3>Verified Experts</h3><p>100% Genuine &amp; Experienced Professionals</p></div>
+            <div class="ar-box"><h3>Multiple Support Channels</h3><p>Chat, Call, or Video for Instant Solutions</p></div>
+            <div class="ar-box"><h3>100% Privacy</h3><p>Your Data &amp; Consultations are Secure</p></div>
+        </div>
+        <details class="ar-box">
+            <summary>What is Astrology?</summary>
+            <div class="ar-long">
                     <h3 class="font-weight-bold">Astrology Is The Language Of The Universe</h3>
                     <p>Astrology predictions are based on the position and movements of planets and
                         celestial bodies in the Universe that impact our life quality. This can be studied
@@ -2366,300 +1271,68 @@ $siteLogoUrl = $siteLogoObj && !empty($siteLogoObj->value) ? asset($siteLogoObj-
                             </li>
                         </ol>
                     </div>
+            </div>
+        </details>
+        @foreach ($webfaqs as $faqItem)
+        <details class="ar-box"><summary>{{ $faqItem->title }}</summary><p>{{ $faqItem->description }}</p></details>
+        @endforeach
+    </div>
+</section>
+</div>
+
+<!-- Story Modal START -->
+<div class="modal fade" id="storyModal" tabindex="-1" aria-labelledby="storyModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <img id="astrologerProfileImage" src="" alt="Astrologer Profile Image" class="rounded-circle" style="height: 40px;width:40px">
+                <span class="modal-title mt-2 ml-2" id="astrologerName"></span>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="carouselExampleIndicators" class="carousel slide" data-ride="carousel">
+                    <ol class="carousel-indicators" id="carouselIndicators"></ol>
+                    <div class="carousel-inner" id="carouselInner"></div>
+                    <a class="carousel-control-prev" href="#carouselExampleIndicators" role="button" data-slide="prev" style="margin-top:82px;">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="sr-only">Previous</span>
+                    </a>
+                    <a class="carousel-control-next" href="#carouselExampleIndicators" role="button" data-slide="next" style="margin-top:82px;">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="sr-only">Next</span>
+                    </a>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<div class="astroway-about py-5 bg-why-section">
-    <div class="container">
-        <!-- Desktop/Mobile Unified Header -->
-        <div class="row justify-content-center mb-5">
-            <div class="col-lg-8 text-center">
-                <h2 class="heading-premium mb-3">Why Choose {{ ucfirst($appname) }}?</h2>
-                <p class="text-muted font-16">
-                    Connect with experienced and verified {{ucfirst($professionTitle)}}s on the most trusted online astrology platform.
-                </p>
-            </div>
-        </div>
+<!-- Story Modal END -->
 
-        <!-- Professional Icons Grid (Replacing Childish Mobile View) -->
-        <div class="row mb-5 justify-content-center">
-            <div class="col-md-4 col-sm-6 mb-4 text-center feature-box">
-                <div class="icon-circle mb-3">
-                    <i class="fas fa-check-circle fa-2x text-orange"></i>
-                </div>
-                <h5 class="font-weight-bold mb-2">Verified Experts</h5>
-                <p class="text-muted small">100% Genuine & Experienced Professionals</p>
+<div class="modal fade mt-5" id="videoModal" tabindex="-1" role="dialog" aria-labelledby="videoModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="font-size: 30px;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
             </div>
-            <div class="col-md-4 col-sm-6 mb-4 text-center feature-box">
-                <div class="icon-circle mb-3">
-                    <i class="fas fa-comments fa-2x text-orange"></i>
+            <div class="modal-body p-0">
+                <div class="embed-responsive embed-responsive-16by9">
+                    <iframe class="embed-responsive-item" id="videoIframe" src="" allowfullscreen></iframe>
                 </div>
-                <h5 class="font-weight-bold mb-2">Multiple Support Channels</h5>
-                <p class="text-muted small">Chat, Call, or Video for Instant Solutions</p>
-            </div>
-            <div class="col-md-4 col-sm-6 mb-4 text-center feature-box">
-                <div class="icon-circle mb-3">
-                    <i class="fas fa-user-shield fa-2x text-orange"></i>
-                </div>
-                <h5 class="font-weight-bold mb-2">100% Privacy</h5>
-                <p class="text-muted small">Your Data & Consultations are Secure</p>
-            </div>
-        </div>
-
-        <!-- Sleek Modern Accordion -->
-        <div class="row justify-content-center">
-            <div class="col-lg-12">
-                <div class="accordion custom-accordion" id="faq">
-                    <?php foreach ($webfaqs as $index => $faqItem): ?>
-                        <div class="card border-0 mb-3 shadow-sm rounded-lg overflow-hidden">
-                            <div class="card-header bg-white p-0" id="faqhead<?php echo $index + 1; ?>">
-                                <h3 class="mb-0">
-                                    <button class="btn btn-block text-left p-4 d-flex justify-content-between align-items-center font-weight-bold text-dark accordion-btn collapsed"
-                                        type="button"
-                                        data-toggle="collapse"
-                                        data-target="#faq<?php echo $index + 1; ?>"
-                                        aria-expanded="false"
-                                        aria-controls="faq<?php echo $index + 1; ?>">
-                                        <span class="faq-title">{{$faqItem->title}}</span>
-                                        <i class="fas fa-chevron-down text-orange transition-icon"></i>
-                                    </button>
-                                </h3>
-                            </div>
-
-                            <div id="faq<?php echo $index + 1; ?>" class="collapse" aria-labelledby="faqhead<?php echo $index + 1; ?>"
-                                data-parent="#faq">
-                                <div class="card-body p-4 pt-0 text-muted font-15 bg-white border-top-0">
-                                    {{$faqItem->description}}
-                                </div>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
+                <h3 class="p-3 bg-success text-white">Video Description</h3>
+                <div class="video-description mt-2 p-3" id="videoDescription"></div>
             </div>
         </div>
     </div>
 </div>
-
-<style>
-    .bg-why-section {
-        background: linear-gradient(to bottom, #ffffff, #fff8e1);
-    }
-
-    .text-orange {
-        color: #ff9800 !important;
-    }
-
-    .icon-circle {
-        width: 70px;
-        height: 70px;
-        background: #fff;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin: 0 auto;
-        box-shadow: 0 5px 15px rgba(255, 152, 0, 0.2);
-        transition: transform 0.3s ease;
-    }
-
-    .feature-box:hover .icon-circle {
-        transform: translateY(-5px);
-        box-shadow: 0 8px 20px rgba(255, 152, 0, 0.3);
-    }
-
-    /* Custom Accordion Styles */
-    .custom-accordion .card {
-        background: #fff;
-        border-radius: 12px !important;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02) !important;
-        border: 1px solid rgba(0, 0, 0, 0.05) !important;
-    }
-
-    .accordion-btn {
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        font-size: 1.1rem;
-        color: #4e342e !important;
-        transition: color 0.3s ease;
-    }
-
-    .accordion-btn:hover {
-        color: #d84315 !important;
-        text-decoration: none;
-    }
-
-    .accordion-btn[aria-expanded="true"] {
-        color: #d84315 !important;
-        background-color: #fff8e1 !important;
-        /* Slight highlight when open */
-    }
-
-    .transition-icon {
-        transition: transform 0.3s ease;
-    }
-
-    .accordion-btn[aria-expanded="true"] .transition-icon {
-        transform: rotate(180deg);
-    }
-
-    .accordion-btn:focus {
-        outline: none;
-        box-shadow: none;
-    }
-</style>
-
-
-
 @endsection
 
 @section('scripts')
-
-<style>
-    .marquee-wrapper {
-        width: 100%;
-        overflow: hidden;
-    }
-
-    .marquee {
-        display: flex;
-        animation: marquee 10s linear infinite;
-    }
-
-    .marquee a {
-        flex-shrink: 0;
-        text-decoration: none;
-    }
-
-    /* Pause marquee on hover */
-    .marquee a:hover,
-    .marquee:hover {
-        animation-play-state: paused;
-    }
-
-    @keyframes marquee {
-        0% {
-            transform: translateX(0);
-        }
-
-        100% {
-            transform: translateX(-50%);
-        }
-    }
-
-    .youtube-icon {
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 40px;
-        height: 40px;
-    }
-
-    .video-card {
-        position: relative;
-    }
-</style>
-
-<script>
-    $(document).ready(function() {
-        // Open modal with selected video and description
-        $('.video-link').on('click', function() {
-            var videoUrl = $(this).data('video');
-            var description = $(this).data('description');
-            $('#videoIframe').attr('src', videoUrl + "?autoplay=1");
-            $('#videoDescription').html(description);
-        });
-
-        // Stop video when modal is closed
-        $('#videoModal').on('hidden.bs.modal', function() {
-            $('#videoIframe').attr('src', '');
-        });
-    });
-</script>
-<script>
-    $(document).ready(function() {
-        var owl = $('.astroway-astrologers .owl-carousel');
-
-        if ($(window).width() > 767) {
-            owl.owlCarousel({
-                margin: 0,
-                responsive: {
-                    0: {
-                        items: 2,
-                        slideBy: 2
-                    },
-                    370: {
-                        items: 2.3,
-                        slideBy: 2
-                    },
-                    768: {
-                        items: 2.4,
-                        slideBy: 2,
-                        nav: true
-                    },
-                    992: {
-                        nav: true,
-                        items: 3
-                    },
-                    1199: {
-                        nav: true,
-                        items: 5
-                    }
-                }
-            });
-        }
-        owl.removeClass('owl-blur');
-
-        $('#main_nav').on('shown.bs.collapse', function() {
-            $('#navbarDropdown').dropdown('toggle');
-        });
-
-        $(".news-sections").owlCarousel({
-            loop: false,
-            nav: true,
-            dots: true,
-
-            responsive: {
-                0: {
-                    items: 1
-                },
-                600: {
-                    items: 2
-                },
-                1000: {
-                    items: 3
-                }
-            }
-        });
-    });
-
-    $(document).ready(function() {
-        $(".astrology-video-carousel").owlCarousel({
-            loop: false,
-            nav: true,
-            dots: true,
-            autoplay: true,
-            autoplayTimeout: 3000,
-            autoplayHoverPause: true,
-            margin: 15,
-            responsive: {
-                0: {
-                    items: 1
-                },
-                600: {
-                    items: 2
-                },
-                1000: {
-                    items: 3
-                }
-            }
-        });
-    });
-</script>
-
 <script>
     $(document).ready(function() {
         $('.story').on('click', function() {
@@ -2669,7 +1342,7 @@ $siteLogoUrl = $siteLogoObj && !empty($siteLogoObj->value) ? asset($siteLogoObj-
             // console.log(astrologerProfile);
 
             if (!astrologerProfile) {
-                astrologerProfile = 'public/frontend/astrowaycdn/dashaspeaks/web/content/images/user-img-new.png';
+                astrologerProfile = '/public/frontend/astrowaycdn/dashaspeaks/web/content/images/user-img-new.png';
             }
             // Make an AJAX request to get the stories
             $.ajax({
@@ -2784,39 +1457,14 @@ $siteLogoUrl = $siteLogoObj && !empty($siteLogoObj->value) ? asset($siteLogoObj-
 </script>
 <script>
     $(document).ready(function() {
-        $('a[data-video]').click(function(e) {
+        $('a[data-video]').on('click', function(e) {
+            var m = String($(this).data('video')).match(/(?:youtu\.be\/|\/shorts\/|\/embed\/|[?&]v=)([\w-]{6,})/);
+            if (!m) return; // not a YouTube address: open the link normally
             e.preventDefault();
-            var videoUrl = $(this).data('video');
-            var videoId = '';
-
-            // Handle shorts
-            if (videoUrl.includes('youtube.com/shorts/')) {
-                videoId = videoUrl.split('/shorts/')[1];
-                var qmark = videoId.indexOf('?');
-                if (qmark !== -1) {
-                    videoId = videoId.substring(0, qmark);
-                }
-            }
-            // Handle normal YouTube link
-            else if (videoUrl.includes('youtube.com/watch')) {
-                videoId = videoUrl.split('v=')[1];
-                var ampersandPosition = videoId.indexOf('&');
-                if (ampersandPosition !== -1) {
-                    videoId = videoId.substring(0, ampersandPosition);
-                }
-            }
-            // Handle short youtu.be link
-            else if (videoUrl.includes('youtu.be')) {
-                videoId = videoUrl.split('/').pop();
-            } else {
-                videoId = videoUrl; // assume already video ID
-            }
-
-            var embedUrl = 'https://www.youtube.com/embed/' + videoId + '?autoplay=1';
-            $('#videoIframe').attr('src', embedUrl);
+            $('#videoIframe').attr('src', 'https://www.youtube.com/embed/' + m[1] + '?autoplay=1');
+            $('#videoDescription').text($(this).data('description') || '');
             $('#videoModal').modal('show');
         });
-
         $('#videoModal').on('hidden.bs.modal', function() {
             $('#videoIframe').attr('src', '');
         });
@@ -2824,41 +1472,24 @@ $siteLogoUrl = $siteLogoObj && !empty($siteLogoObj->value) ? asset($siteLogoObj-
 </script>
 @if (request('error'))
 <script>
-    toastr.error("{{ request('error') }}");
+    toastr.error(@json((string) (is_string(request('error')) ? request('error') : '')));
 
     if (window.history.replaceState) {
         window.history.replaceState(null, null, window.location.pathname);
     }
 </script>
 @endif
-@endsection
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-
-@if(Auth::check())
+@if(Auth::check() && $isFreeAvailable == true)
 <script>
-    document.addEventListener("DOMContentLoaded", function() {
-        if (!localStorage.getItem("hidemyModal")) {
-            var modalElement = document.getElementById('autoModal');
-            var myModal = new bootstrap.Modal(modalElement);
-            myModal.show();
-
-            // document.getElementById('doNotShowmodule').addEventListener('click', function() {
-            //   localStorage.setItem("hidemyModal", "true");
-            //   myModal.hide();
-            // });
-
-            var _closeModalBtn = document.getElementById('closeModalBtn');
-            if (_closeModalBtn) {
-                _closeModalBtn.addEventListener('click', function() {
-                    myModal.hide();
-                });
-            }
+    // Bootstrap is loaded with "async", so wait for the whole page
+    $(window).on('load', function() {
+        if (!localStorage.getItem('hidemyModal')) {
+            $('#autoModal').modal('show');
         }
+        $('#closeModalBtn').on('click', function() {
+            $('#autoModal').modal('hide');
+        });
     });
 </script>
 @endif
-
-</body>
-
-</html>
+@endsection
