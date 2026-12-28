@@ -443,6 +443,8 @@ Route::match(['get', 'post'], 'KundaliMatching/report', [KundaliMatchingControll
 Route::match(['get', 'post'], 'KundaliMatching/pdf/price', [KundaliMatchingController::class, 'getMatchingPdfPrice'])->middleware('api.auth');
 Route::post('KundaliMatching/pdf', [KundaliMatchingController::class, 'generateMatchingPdf'])->middleware('api.auth');
 Route::post('my-kundali-matching-pdfs', [KundaliMatchingController::class, 'myMatchingPdfs'])->middleware('api.auth');
+Route::post('my-kundali-matchings', [KundaliMatchingController::class, 'myMatchings'])->middleware('api.auth');
+Route::post('my-kundali-matchings/delete', [KundaliMatchingController::class, 'deleteMyMatching'])->middleware('api.auth');
 Route::post('get-kundali-matching-report-pdf', [KundaliMatchingController::class, 'generateMatchingPdf'])->middleware('api.auth');
 Route::get('KundaliMatching/nakshatra-options', [KundaliMatchingController::class, 'nakshatraOptions']);
 Route::post('getKundaliReportById', [KundaliController::class, 'getKundaliReportById'])->name('api.getKundaliReportById')->middleware('api.auth');

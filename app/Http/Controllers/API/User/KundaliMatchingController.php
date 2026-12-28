@@ -1180,6 +1180,87 @@ class KundaliMatchingController extends Controller
     /**
      * Generate and download the paid Kundli Matching PDF (Rs 99 + 18% GST = Rs 116.82).
      */
+    /** The logged-in customer's own matches, newest first; the same couple with the same birth details is listed once. */
+    public function myMatchings(Request $req)
+    {
+        $user = resolveUserAndToken($req)['user'] ?? null;
+        if (!$user) {
+            return response()->json(['message' => 'Unauthenticated', 'status' => 401], 401);
+        }
+
+        // Matches do not store which kundlis they created, so those are found by the same birth details.
+        $kundalis = Kundali::query()
+            ->where('createdBy', (string) $user->id)
+            ->where('forMatch', '1')
+            ->orderBy('id')
+            ->get(['id', 'name', 'gender', 'birthDate', 'birthTime', 'birthPlace'])
+            ->mapWithKeys(fn ($k) => [$k->gender . '|' . $this->personKey($k->name, $k->birthDate, $k->birthTime, $k->birthPlace) => $k->id]);
+
+        $matches = [];
+        foreach ($this->ownMatchings($user->id)->orderByDesc('id')->limit(200)->get() as $m) {
+            $key = $this->matchingKey($m);
+            if (isset($matches[$key])) {
+                continue;
+            }
+            $matches[$key] = [
+                'id' => (string) $m->id,
+                'matching_id' => $m->id,
+                'male_kundli_id' => $kundalis['Male|' . $this->personKey($m->boyName, $m->boyBirthDate, $m->boyBirthTime, $m->boyBirthPlace)] ?? null,
+                'female_kundli_id' => $kundalis['Female|' . $this->personKey($m->girlName, $m->girlBirthDate, $m->girlBirthTime, $m->girlBirthPlace)] ?? null,
+                'boy_name' => $m->boyName,
+                'boy_birth_date' => date('d-m-Y', strtotime($this->normalizeDate($m->boyBirthDate))),
+                'boy_birth_time' => $m->boyBirthTime,
+                'boy_birth_place' => $m->boyBirthPlace,
+                'girl_name' => $m->girlName,
+                'girl_birth_date' => date('d-m-Y', strtotime($this->normalizeDate($m->girlBirthDate))),
+                'girl_birth_time' => $m->girlBirthTime,
+                'girl_birth_place' => $m->girlBirthPlace,
+                'created_at' => $m->created_at ? Carbon::parse($m->created_at)->toIso8601String() : null,
+            ];
+        }
+
+        return response()->json(['status' => 200, 'recordList' => array_values($matches)]);
+    }
+
+    /** Hides a match (and its repeats) from the customer's list. Rows are kept: paid PDFs take their names from them. */
+    public function deleteMyMatching(Request $req)
+    {
+        $user = resolveUserAndToken($req)['user'] ?? null;
+        if (!$user) {
+            return response()->json(['message' => 'Unauthenticated', 'status' => 401], 401);
+        }
+        $matches = $this->ownMatchings($user->id)->get();
+        $match = $matches->firstWhere('id', (int) $req->input('matching_id'));
+        if (!$match) {
+            return response()->json(['message' => 'Match not found', 'status' => 404], 404);
+        }
+        $key = $this->matchingKey($match);
+        KundaliMatching::whereIn('id', $matches->filter(fn ($m) => $this->matchingKey($m) === $key)->pluck('id'))
+            ->update(['isDelete' => 1]);
+
+        return response()->json(['message' => 'Match deleted', 'status' => 200]);
+    }
+
+    private function ownMatchings($userId)
+    {
+        return KundaliMatching::query()
+            ->where('createdBy', (string) $userId)
+            ->where(fn ($q) => $q->whereNull('isDelete')->orWhere('isDelete', 0));
+    }
+
+    private function matchingKey($m): string
+    {
+        return $this->personKey($m->boyName, $m->boyBirthDate, $m->boyBirthTime, $m->boyBirthPlace)
+            . '|' . $this->personKey($m->girlName, $m->girlBirthDate, $m->girlBirthTime, $m->girlBirthPlace);
+    }
+
+    private function personKey($name, $date, $time, $place): string
+    {
+        $timestamp = strtotime((string) $time);
+
+        return mb_strtolower(implode('|', [trim((string) $name), $this->normalizeDate($date), $timestamp ? date('H:i', $timestamp) : $time, trim((string) $place)]));
+    }
+
     /** Every matching report PDF the logged-in customer has paid for, newest first. */
     public function myMatchingPdfs(Request $req)
     {
