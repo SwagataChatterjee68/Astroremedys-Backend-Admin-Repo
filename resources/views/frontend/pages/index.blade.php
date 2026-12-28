@@ -863,7 +863,7 @@ $plain = fn ($html, $words) => Str::words(trim(html_entity_decode(strip_tags((st
             @endphp
             <article class="ar-pcard">
                 <a class="ar-photo" href="{{ route('front.getproductDetails', ['slug' => $p->slug]) }}" tabindex="-1" aria-hidden="true">
-                    <img src="{{ $img }}" onerror="this.onerror=null;this.src='{{ $arUi }}/product.svg';" alt="" loading="lazy">
+                    <img src="{{ $img }}" onerror="arRetry(this,'{{ $arUi }}/product.svg')" alt="" loading="lazy">
                     @if($rating)<span class="ar-rate">{{ $rating }} <b>★</b></span>@endif
                 </a>
                 <h3><a href="{{ route('front.getproductDetails', ['slug' => $p->slug]) }}">{{ $p->name }}</a></h3>

@@ -7,17 +7,18 @@ $arImg = fn ($path) => empty($path) ? $arUi . '/product.svg' : (Str::startsWith(
 @endphp
 @php $current = $categories->firstWhere('id', $productCategoryId); @endphp
 <div class="ar">
-    <section class="ar-banner" aria-label="Offers">
+    <div class="ar-stick" id="arStick"><section class="ar-banner" aria-label="Offers">
         @forelse ($banners as $banner)
         <img src="{{ $arImg($banner) }}" alt="" onerror="this.remove()">
         @empty
         <div class="ar-banner-own"><p>Shop Genuine and <u>Energised</u> Products</p><img src="{{ $arUi }}/sage.jpg" alt=""></div>
         @endforelse
-    </section>
+    </section></div>
 
     <div class="ar-search">
         <form action="{{ route('front.getproducts') }}" method="get" role="search">
             <input type="search" name="s" value="{{ $searchTerm }}" placeholder="Search Products" aria-label="Search products" enterkeyhint="search">
+            <button type="submit" class="ar-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</button>
         </form>
     </div>
 
@@ -27,7 +28,7 @@ $arImg = fn ($path) => empty($path) ? $arUi . '/product.svg' : (Str::startsWith(
             @foreach ($categories as $category)
             <li class="{{ $productCategoryId == $category->id ? 'on' : '' }}">
                 <a href="{{ route('front.getproducts', ['productCategoryId' => $category->id]) }}" @if ($productCategoryId == $category->id) aria-current="true" @endif>
-                    <span class="ar-thumb"><img src="{{ $arImg($category->categoryImage) }}" onerror="this.onerror=null;this.src='{{ $arUi }}/product.svg';" alt="" loading="lazy"></span>{{ $category->name }}
+                    <span class="ar-thumb"><img src="{{ $arImg($category->categoryImage) }}" onerror="arRetry(this,'{{ $arUi }}/product.svg')" alt="" loading="lazy"></span>{{ $category->name }}
                 </a>
             </li>
             @endforeach
@@ -60,7 +61,7 @@ $arImg = fn ($path) => empty($path) ? $arUi . '/product.svg' : (Str::startsWith(
             @endphp
             <article class="ar-pcard">
                 <a class="ar-photo" href="{{ route('front.getproductDetails', ['slug' => $p->slug]) }}" tabindex="-1" aria-hidden="true">
-                    <img src="{{ $img }}" onerror="this.onerror=null;this.src='{{ $arUi }}/product.svg';" alt="" loading="lazy">
+                    <img src="{{ $img }}" onerror="arRetry(this,'{{ $arUi }}/product.svg')" alt="" loading="lazy">
                     @if($rating)<span class="ar-rate">{{ $rating }} <b>★</b></span>@endif
                 </a>
                 <h3><a href="{{ route('front.getproductDetails', ['slug' => $p->slug]) }}">{{ $p->name }}</a></h3>

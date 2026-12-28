@@ -269,6 +269,13 @@ class HomeAndShopPagesTest extends TestCase
         $this->get("/products?productCategoryId=$other")->assertOk()->assertDontSee('Blue Sapphire')->assertSee('id="arTabs"', false);
     }
 
+    public function test_shop_has_a_search_button_and_a_banner_that_stays_on_top(): void
+    {
+        $this->product(['name' => 'Silver Band', 'slug' => 'silver-band']);
+        $this->get('/products?s=silver')->assertOk()->assertSee('Silver Band')->assertSee('id="arStick"', false)
+            ->assertSeeInOrder(['type="search" name="s" value="silver"', '<button type="submit"', 'Search</button>'], false);
+    }
+
     public function test_style_and_script_addresses_change_with_the_file_content(): void
     {
         // The live server gives every file the same date, so a date cannot tell browsers that a file is new

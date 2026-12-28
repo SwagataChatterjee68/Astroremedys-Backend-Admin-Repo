@@ -38,7 +38,7 @@ $waNumber = preg_match('~(?:wa\.me/|phone=)\+?(\d{10,15})~', (string) systemflag
     <div class="ar-backbar"><a href="{{ route('front.getproducts', ['productCategoryId' => $product->productCategoryId]) }}">← Back to shop</a></div>
     <div class="ar-pwrap">
         <div class="ar-gal">
-            <div class="ar-main"><img id="arMain" src="{{ $main }}" onerror="this.onerror=null;this.src='{{ $arUi }}/product.svg';" alt="{{ $product->name }}"></div>
+            <div class="ar-main"><img id="arMain" src="{{ $main }}" onerror="arRetry(this,'{{ $arUi }}/product.svg')" alt="{{ $product->name }}"></div>
             @if (count($photos) > 1)
             <div class="ar-thumbs">
                 @foreach ($photos as $photo)
@@ -138,7 +138,7 @@ $waNumber = preg_match('~(?:wa\.me/|phone=)\+?(\d{10,15})~', (string) systemflag
                 $pPrice = $sign . $money($pAmount);
             @endphp
             <article>
-                <a href="{{ route('front.getproductDetails', ['slug' => $p->slug]) }}" tabindex="-1" aria-hidden="true"><img src="{{ $img }}" onerror="this.onerror=null;this.src='{{ $arUi }}/product.svg';" alt="" loading="lazy"></a>
+                <a href="{{ route('front.getproductDetails', ['slug' => $p->slug]) }}" tabindex="-1" aria-hidden="true"><img src="{{ $img }}" onerror="arRetry(this,'{{ $arUi }}/product.svg')" alt="" loading="lazy"></a>
                 <a href="{{ route('front.getproductDetails', ['slug' => $p->slug]) }}">{{ $p->name }}</a>
                 <strong>@if($walletType == 'coin')<img src="{{ asset($coinIcon) }}" alt="Coins" width="16"> @endif{{ $pPrice }}</strong>
                 <button type="button" class="ar-btn" data-add="{{ $p->id }}" data-name="{{ $p->name }}" data-price="{{ $pPrice }}" data-img="{{ $img }}">Add to cart</button>

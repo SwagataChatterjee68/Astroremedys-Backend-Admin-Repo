@@ -17,6 +17,8 @@ body.ar-ui .wrapper{background-color:var(--cream)!important;padding-top:0!import
 .ar :focus-visible,.ar-foot :focus-visible,.ar-side :focus-visible,.ar-topbar :focus-visible,.ar-topnav :focus-visible{outline:3px solid #d9540f;outline-offset:2px}
 
 /* header */
+/* The old layout hides sideways overflow on both html and body, which stops position:sticky from working */
+body.ar-ui:not(.modal-open){overflow:visible!important}
 .header.ar-head{display:contents}
 .ar-topbar{position:relative;z-index:1010;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px var(--g);background:#fff!important;color:#000;line-height:normal}
 .ar-topbar a,.ar-topnav a{color:inherit;text-decoration:none}
@@ -167,15 +169,19 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
 .ar-long h3{margin-top:18px!important}.ar-long ul{list-style:disc;padding-left:20px!important;margin-top:8px!important;line-height:1.65}.ar-long ol{padding-left:20px}.ar-long li{margin-top:6px}
 
 /* shop */
-.ar-banner{height:150px;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#2a2262;scrollbar-width:none}
+/* The banner stays under the menu while scrolling and shrinks from --bh to --bs (site.js sets --p, the pixels it has shrunk) */
+.ar-stick{--bh:150px;--bs:64px;position:sticky;top:calc(var(--nav,48px) - var(--bh) + var(--bs));z-index:900;height:var(--bh);pointer-events:none}
+.ar-stick .ar-banner{position:absolute;left:0;right:0;bottom:0;pointer-events:auto}
+.ar-banner{height:calc(var(--bh,150px) - var(--p,0px));display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#2a2262;scrollbar-width:none}
 .ar-banner::-webkit-scrollbar{display:none}
 .ar .ar-banner>img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}
 .ar-banner-own{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(16px,6vw,90px);padding:0 var(--g);color:#fff;overflow:hidden}
-.ar .ar-banner-own p{max-width:560px;font:700 clamp(20px,3.4vw,40px)/1.2 Lora,Georgia,serif}.ar-banner-own u{text-decoration-color:var(--y);text-underline-offset:6px}
+.ar .ar-banner-own p{max-width:560px;font:700 min(clamp(20px,3.4vw,40px),calc((var(--bh) - var(--p,0px))*.34))/1.2 Lora,Georgia,serif}.ar-banner-own u{text-decoration-color:var(--y);text-underline-offset:6px}
 .ar .ar-banner-own img{flex:none;align-self:flex-end;height:88%!important;width:auto!important;border-radius:120px 120px 0 0}
 .ar-search{padding:8px var(--g);background:#ffc4a3}
-.ar-search form{margin:0;padding:0;background:none!important}
-.ar-ui .ar .ar-search input[type=search]{display:block;width:100%;height:34px;margin:0;padding:0 14px;border:0!important;border-radius:9px!important;background:#fff!important;box-shadow:none!important;color:#000;font:500 16px Inter,Arial,sans-serif!important}
+.ar-search form{display:flex;gap:8px;margin:0;padding:0;background:none!important}
+.ar-ui .ar .ar-search .ar-btn{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;width:auto;height:34px;min-height:0;margin:0;padding:0 14px;border-radius:9px!important;font-size:14px!important}
+.ar-ui .ar .ar-search input[type=search]{display:block;flex:1;min-width:0;width:100%;height:34px;margin:0;padding:0 14px;border:0!important;border-radius:9px!important;background:#fff!important;box-shadow:none!important;color:#000;font:500 16px Inter,Arial,sans-serif!important}
 .ar-head2{display:flex;justify-content:space-between;align-items:flex-end;padding:16px var(--g) 10px}
 .ar .ar-head2 h2{font:600 19px/normal Inter,Arial,sans-serif;padding-bottom:5px;border-bottom:3px solid var(--y)}
 .ar .ar-head2 button{margin:0;padding:0 0 9px;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#c2480a!important;font:500 13px/1 Inter,Arial,sans-serif!important;cursor:pointer}
@@ -297,7 +303,7 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
  .ar-price{flex-flow:row wrap;justify-content:space-between;align-items:center}
  .ar-price del{font-size:13px}.ar-price strong{font-size:18px}.ar-tag{font-size:11px}
  .ar .ar-pcard .ar-btn{min-height:44px;font-size:14px!important}
- .ar-banner{height:240px}
+ .ar-stick{--bh:240px;--bs:90px}.ar-ui .ar .ar-search .ar-btn{height:41px;padding:0 20px;border-radius:11px!important}
  .ar-search{padding:12px var(--g)}.ar-ui .ar .ar-search input[type=search]{max-width:440px;height:41px;padding:0 16px;border-radius:11px!important;font-size:14px!important}
  .ar-head2{padding:24px var(--g) 12px}.ar .ar-head2 h2{font-size:28px}.ar .ar-head2 button{font-size:17px!important}
  .ar .ar-cats{gap:18px;padding:16px var(--g)}.ar-cats li{flex-basis:128px;font-size:13px}.ar-thumb{height:128px}

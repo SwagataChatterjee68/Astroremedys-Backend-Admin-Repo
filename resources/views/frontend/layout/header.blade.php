@@ -703,7 +703,7 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
                             data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="text-decoration: none;">
 
                             @if (authcheck()['profile'])
-                                <img src="{{ authcheck()['profile'] }}" alt="User" class="profile-avatar-icon shadow-sm">
+                                <img src="{{ Str::startsWith(authcheck()['profile'], ['http://', 'https://', '/']) ? authcheck()['profile'] : '/' . authcheck()['profile'] }}" onerror="this.onerror=null;this.src='/build/assets/images/person.png';" alt="User" class="profile-avatar-icon shadow-sm">
                             @else
                                 <div class="profile-avatar-icon d-flex align-items-center justify-content-center" style="background: #9e9e9e; color: #ffffff;">
                                     <i class="fa-solid fa-user" style="font-size: 14px;"></i>
@@ -719,7 +719,7 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
                             <div class="px-3 py-4 text-center border-bottom position-relative" style="background: #FFFDF0;">
                                 <div class="mb-2 position-relative d-inline-block">
                                     @if (authcheck()['profile'])
-                                        <img src="{{ authcheck()['profile'] }}" alt="User" class="rounded-circle shadow-sm" style="width: 76px; height: 76px; object-fit: cover; border: 3px solid #FBC02D; box-shadow: 0 4px 15px rgba(251, 192, 45, 0.35) !important;">
+                                        <img src="{{ Str::startsWith(authcheck()['profile'], ['http://', 'https://', '/']) ? authcheck()['profile'] : '/' . authcheck()['profile'] }}" onerror="this.onerror=null;this.src='/build/assets/images/person.png';" alt="User" class="rounded-circle shadow-sm" style="width: 76px; height: 76px; object-fit: cover; border: 3px solid #FBC02D; box-shadow: 0 4px 15px rgba(251, 192, 45, 0.35) !important;">
                                     @else
                                         <div class="mx-auto d-flex align-items-center justify-content-center rounded-circle shadow-sm" style="width: 76px; height: 76px; background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%); color: #475569; border: 3px solid #FBC02D; box-shadow: 0 4px 15px rgba(251, 192, 45, 0.35) !important;">
                                             <i class="fa-solid fa-user" style="font-size: 38px;"></i>

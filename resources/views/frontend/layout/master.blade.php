@@ -1449,6 +1449,14 @@
 </style>
 @hasSection('ar_ui')
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" rel="stylesheet">
+    <script>
+        // A picture that fails to load is tried once more before the placeholder is shown
+        function arRetry(img, placeholder) {
+            if (img.dataset.retried) { img.onerror = null; img.src = placeholder; return; }
+            img.dataset.retried = 1;
+            setTimeout(function () { img.src = img.src + (img.src.indexOf('?') < 0 ? '?' : '&') + 'retry=1'; }, 1200);
+        }
+    </script>
     <link rel="stylesheet" href="{{ asset('public/frontend/newui/site.css') }}?v={{ substr((string) @md5_file(base_path('public/frontend/newui/site.css')), 0, 10) }}">
 @endif
 

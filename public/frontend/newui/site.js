@@ -173,3 +173,21 @@
   window.addEventListener('resize', update);
   update();
 })();
+
+/* Shop banner: shrinks to a slim strip under the menu while scrolling */
+(function () {
+  var box = document.getElementById('arStick'), nav = document.querySelector('.ar-topnav');
+  if (!box) return;
+  var waiting = false;
+  function draw() {
+    waiting = false;
+    var navH = nav ? nav.offsetHeight : 0, css = getComputedStyle(box);
+    var most = parseFloat(css.getPropertyValue('--bh')) - parseFloat(css.getPropertyValue('--bs'));
+    box.style.setProperty('--nav', navH + 'px');
+    box.style.setProperty('--p', Math.max(0, Math.min(most, navH - box.getBoundingClientRect().top)) + 'px');
+  }
+  function ask() { if (!waiting) { waiting = true; requestAnimationFrame(draw); } }
+  window.addEventListener('scroll', ask, { passive: true });
+  window.addEventListener('resize', ask);
+  draw();
+})();
