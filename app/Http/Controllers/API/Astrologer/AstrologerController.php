@@ -47,6 +47,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use App\Helpers\StorageHelper;
+use Tymon\JWTAuth\Exceptions\JWTException;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 
 class AstrologerController extends Controller
@@ -4092,30 +4094,23 @@ class AstrologerController extends Controller
     public function validateSession(Request $req)
     {
         try {
-            $user = User::find($req->id);
-
-            // Authenticate user using API guard
-
-            $token = auth('api')->login($user);
-
-            // $user = Auth::guard('api')->user();
-
-            // if (!$token) {
-            // $user = $req->contactNo
-            //     ? User::where('contactNo', $req->contactNo)->first()
-            //     : User::where('email', $req->email)->first();
-            //  $token = auth('api')->login($user);
-            // // Check if the user is authenticated via API guard
-            // // if (!Auth::guard('api')->user()) {
-            if (!$token) {
+            // The customer comes from the login token, never from the id in the request.
+            // Always answer in JSON: published apps wait forever on the loading screen if they cannot read the answer.
+            $token = $req->bearerToken();
+            try {
+                // Not toUser(): it reads the admin model, which would still accept deleted customers.
+                $user = $token ? User::find(JWTAuth::setToken($token)->getPayload()->get('sub')) : null;
+            } catch (JWTException $e) {
+                $user = null;
+            }
+            if (!$user) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Login credentials are invalid.',
-                ], 400);
+                    'message' => 'Your session has expired. Please log in again.',
+                    'status' => 401,
+                ], 401);
             } else {
-                // Get the authenticated user
-                // $user = Auth::guard('api')->user();
-                // $user = User::find($user->id);
+                Auth::guard('api')->setUser($user);
 
                 // Add session token info
                 $user->sessionToken = $req->header('Authorization');
@@ -4203,10 +4198,11 @@ class AstrologerController extends Controller
                     'recordList' => $user,
                 ], 200);
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            Log::error('validateSession failed', ['error' => $e->getMessage()]);
             return response()->json([
                 'error' => true,
-                'message' => $e->getMessage(),
+                'message' => 'Something went wrong. Please try again.',
                 'status' => 500,
             ], 500);
         }
