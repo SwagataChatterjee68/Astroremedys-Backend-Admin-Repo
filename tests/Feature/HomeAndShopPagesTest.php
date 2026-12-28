@@ -207,6 +207,69 @@ class HomeAndShopPagesTest extends TestCase
         $this->get('/product/not-there')->assertRedirect('404');
     }
 
+    public function test_product_page_shows_the_old_price_only_when_the_admin_typed_a_higher_one(): void
+    {
+        $this->product(['slug' => 'plain', 'amount' => '399']);
+        $this->get('/product/plain')->assertOk()->assertDontSee('% OFF')->assertDontSee('<del', false);
+
+        Schema::table('astromall_products', fn (Blueprint $t) => $t->decimal('mrp', 10, 2)->nullable());
+        DB::table('astromall_products')->update(['mrp' => 1000]);
+        $this->product(['slug' => 'wrong', 'amount' => '399', 'mrp' => 300]);
+        $this->get('/product/plain')->assertSee('₹ 1,000</del>', false)->assertSee('60% OFF');
+        $this->get('/product/wrong')->assertOk()->assertDontSee('% OFF');
+        $this->assertSame(1, substr_count($this->get('/products')->getContent(), '<del'));
+    }
+
+    public function test_product_page_never_shows_made_up_reviews_or_payment_options(): void
+    {
+        $this->product(['slug' => 'new']);
+        $this->get('/product/new')->assertOk()->assertSee('No reviews yet')->assertDontSee('590')
+            ->assertDontSee('Sample buyer')->assertDontSee('What buyers say')->assertDontSee('Cash on delivery')->assertDontSee('wa.me');
+
+        DB::table('systemflag')->insert(['name' => 'Whatsapp', 'value' => 'https://wa.me/911234567890']);
+        $this->get('/product/new')->assertSee('https://wa.me/911234567890?text=Hi', false);
+    }
+
+    public function test_benefits_and_first_lines_come_from_the_description(): void
+    {
+        $html = '<h1>Moon Bracelet</h1><p>Moon Bracelet<br>A beautiful bracelet that people wear for calm. It is made by hand.</p><h3>Key Benefits</h3>'
+            . '<p>1. Peace &amp; Relaxation<br>Calm mind.</p><p>2. Cures diabetes</p><ul><li>💜 Believed to support <b>good sleep</b></li></ul><h3>Care</h3><ul><li>Keep it dry</li></ul>';
+        $this->assertSame(['Peace & Relaxation', 'Good sleep'], \App\Services\ShopProductService::benefits($html));
+        $this->assertSame('A beautiful bracelet that people wear for calm. It is made by hand.', \App\Services\ShopProductService::lead($html));
+        $this->assertSame(['Keep it dry'], \App\Services\ShopProductService::care($html));
+        $this->assertSame([], \App\Services\ShopProductService::benefits(null));
+
+        $plain = '<p>Benefits:<br>• Helps balance energy.<br>• Positive Energy: Believed to help.</p><p>Suitable For: Home, Office</p><h3>How to Use:</h3><p>Wear it daily.</p><p>Note: Colours vary.</p>';
+        $this->assertSame(['Helps balance energy', 'Positive Energy'], \App\Services\ShopProductService::benefits($plain));
+        $this->assertSame(['Home, Office'], \App\Services\ShopProductService::whoIsItFor($plain));
+        $this->assertSame(['Wear it daily.'], \App\Services\ShopProductService::howToUse($plain));
+        $this->assertSame('', \App\Services\ShopProductService::lead('<p>This Yantra is used to cure a patient of any disease you have.</p>'));
+    }
+
+    public function test_product_page_has_no_sample_text_when_the_admin_wrote_nothing(): void
+    {
+        $this->product(['slug' => 'bare', 'amount' => '399', 'delivery_charge' => '45', 'description' => '<p>A simple mala.</p>']);
+        $this->get('/product/bare')->assertOk()->assertSee('A simple mala.')->assertSee('Delivery ₹ 45')->assertDontSee('id="arChips"', false)
+            ->assertDontSee('buri nazar')->assertDontSee('Who is it for?')->assertDontSee('<summary>Care', false)->assertDontSee('Fast delivery');
+    }
+
+    public function test_quantity_can_be_chosen_only_when_orders_can_store_it(): void
+    {
+        $id = $this->product(['slug' => 'many', 'amount' => '100', 'delivery_charge' => '45']);
+        DB::table('users')->insert(['id' => 1, 'name' => 'Asha', 'countryCode' => '+91']);
+        (new \Symfony\Component\HttpFoundation\Session\Session())->set('token', \Tymon\JWTAuth\Facades\JWTAuth::fromUser(User::find(1)));
+
+        $this->get('/product/many')->assertOk()->assertDontSee('data-q=', false);
+        $this->get("/checkout/$id?qty=3")->assertSee('name="quantity" value="1"', false)->assertSee('value="145.00"', false);
+
+        Schema::create('order_request', function (Blueprint $t) { $t->id(); $t->integer('quantity')->nullable(); });
+        Cache::flush();
+        $this->get('/product/many')->assertSee('data-q=', false);
+        $this->get("/checkout/$id?qty=3")->assertSee('name="quantity" value="3"', false)->assertSeeInOrder(['value="300.00"', 'value="345.00"'], false);
+        $this->get("/checkout/$id?qty=999")->assertSee('name="quantity" value="10"', false);
+        $this->get("/checkout/$id?qty=-4")->assertSee('name="quantity" value="1"', false);
+    }
+
     public function test_checkout_lists_only_the_customers_own_addresses(): void
     {
         $id = $this->product(['name' => 'Moon Bracelet', 'delivery_charge' => '45.00']);

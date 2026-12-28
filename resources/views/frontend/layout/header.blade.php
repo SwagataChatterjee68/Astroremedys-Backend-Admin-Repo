@@ -607,6 +607,15 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
 
 @php $arHead = $__env->hasSection('ar_ui'); @endphp
 <div class="header {{ $arHead ? 'ar-head' : '' }}">
+@if ($arHead)
+    <header class="ar-topbar">
+        <a class="ar-brand" href="{{ route('front.home') }}"><img src="/{{ $logo->value }}" alt="{{ $appName->value }} home"><span class="ar-wide notranslate">{{ $appName->value }}</span></a>
+        <a class="ar-talk" href="{{ route('front.talkList') }}">Talk to {{ $professionTitle }}<svg width="28" height="12" viewBox="0 0 28 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 6h26M20 1l6 5-6 5"/></svg></a>
+        <a class="ar-app" href="{{ $playstore->value ?? '#' }}" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Download App</a>
+        <div class="ar-actions">
+            <button type="button" class="ar-cart ar-cart-top" aria-label="Cart"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10l2.5-8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><b hidden>0</b></button>
+            <div id="google_translate_button" class="ar-lang"></div>
+@else
     <nav class="navbar navbar-expand-lg navbar-light top-navbar" style="z-index: 100500; position: relative; overflow: visible;">
         <div class="container d-flex justify-content-between align-items-center flex-nowrap">
             <!-- Left Side: Toggle Button + Logo + Subtext -->
@@ -632,12 +641,6 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
                 </a>
             </div>
 
-            @if ($arHead)
-            <div class="btn-groups d-flex">
-                <a class="ar-talk" href="{{ route('front.talkList') }}" aria-label="Talk to {{ $professionTitle }}"><span>Talk<span class="ar-talk-more"> to {{ $professionTitle }}</span></span><span class="ar-arrow" aria-hidden="true">⟶</span></a>
-                <a class="ar-app" href="{{ $playstore->value ?? '#' }}" target="_blank" rel="noopener"><i class="fa-solid fa-download" aria-hidden="true"></i>Download App</a>
-            </div>
-            @else
             <div class="btn-groups d-none d-lg-flex mr-md-3">
                 <a href="{{ route('front.talkList') }}" id="callPg" class="btn btn-chat-astro other-country enhanced-header-btn"><img
                         src="{{ asset('public/frontend/astrowaycdn/dashaspeaks/web/content/astroway/images/call.svg') }}"
@@ -645,7 +648,6 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
                 <a href="{{ $playstore->value ?? '#' }}" target="_blank" id="downloadAppPg" class="btn btn-chat-astro enhanced-header-btn"><i
                         class="fa-brands fa-google-play mr-2"></i> Download {{ $appName->value }} App</a>
             </div>
-            @endif
 
             <style>
                 .enhanced-header-btn,
@@ -689,11 +691,9 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
             </style>
 
             <div class="d-flex align-items-center header-action-group">
-                @if ($arHead)
-                <button type="button" class="ar-cart" aria-label="Cart"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10l2.5-8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><b hidden>0</b></button>
-                @endif
 
                 <div id="google_translate_button" class="d-none d-md-block header-lang-box"></div>
+@endif
 
                 @if (authcheck())
 
@@ -938,6 +938,8 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
                 </li>
 
                 {{-- End --}}
+                @elseif ($arHead)
+                <a class="ar-signin" href="#" role="button" data-toggle="modal" data-target="#loginSignUp" aria-label="Sign in"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span class="ar-wide">Sign in</span></a>
                 @else
                 <a class="btn p-0 d-flex align-items-center justify-content-center top-signin-btn" data-toggle="modal" data-target="#loginSignUp" style="cursor: pointer; text-decoration: none;">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
@@ -949,10 +951,45 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
                     <span class="loginSignUp">Sign In</span>
                 </a>
                 @endif
+@if ($arHead)
+        </div>
+    </header>
+    @php
+        $arTypes = DB::table('astrologer_types')->where('isActive', 1)->pluck('name');
+        $arShop = request()->routeIs('front.getproducts', 'front.getproductDetails');
+    @endphp
+    <nav class="ar-topnav" aria-label="Main menu">
+        <details id="arNav"><summary aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary></details>
+        <div class="ar-menu">
+            <details class="ar-dd"><summary>Kundali<i></i></summary><div>
+                <a href="{{ route('front.getkundali') }}">Janam Kundli</a>
+                <a href="{{ route('front.kundaliMatch') }}">Kundli Matching</a></div></details>
+            <a href="{{ route('front.getPanchang') }}">Panchang</a>
+            <a href="{{ route('front.pujaCategory') }}">Puja</a>
+            <a href="{{ route('front.horoScope') }}">Horoscope</a>
+            <details class="ar-dd"><summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg>Categories<i></i></summary><div>
+                @foreach ($arTypes as $arType)
+                <a href="{{ route('front.consultationDetails') }}?service={{ urlencode($arType) }}">{{ $arType }}</a>
+                @endforeach</div></details>
+            <a href="{{ route('front.getproducts') }}" @if ($arShop) class="ar-now" aria-current="page" @endif>Shop</a>
+            <details class="ar-dd"><summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f36b0a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 13h3v5H4zM17 13h3v5h-3zM20 18c0 2-3 3-6 3"/></svg>Astro Service<i></i></summary><div>
+                <a href="{{ route('front.consultationServices') }}">Consultation with Experts</a>
+                <a href="{{ route('front.pujaCategory') }}">Pooja</a>
+                <a href="{{ route('front.talkList') }}?s=Reiki">Reiki</a>
+                <a href="{{ route('front.reportList') }}">Get {{ $professionTitle }} Report</a></div></details>
+            <details class="ar-dd"><summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d9480f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5"/></svg>Education &amp; Reports<i></i></summary><div>
+                <a href="{{ route('front.astroEducation') }}">Astro Education &amp; Courses</a>
+                <a href="{{ route('front.reportList') }}">Get {{ $professionTitle }} Report</a></div></details>
+            <a href="{{ route('front.getBlog') }}">Blog</a>
+            <a class="ar-only-small" href="{{ $playstore->value ?? '#' }}" target="_blank" rel="noopener">Download App</a>
+        </div>
+        <button type="button" class="ar-cart" aria-label="Cart"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10l2.5-8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><b hidden>0</b></button>
+    </nav>
+@else
             </div>
         </div>
     </nav>
-    <nav class="navbar navbar-expand-lg navbar-light {{ $arHead ? 'ar-nav' : '' }}" style="z-index: 10010; position: relative;">
+    <nav class="navbar navbar-expand-lg navbar-light" style="z-index: 10010; position: relative;">
         <div class="container">
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav mx-auto align-items-center justify-content-between w-100">
@@ -1116,6 +1153,7 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
             </div>
         </div>
     </nav>
+@endif
 </div>
 
 <style>

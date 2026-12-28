@@ -193,7 +193,7 @@
                 <tbody>
                     <tr>
                         <td>{{ $order->categoryName }}</td>
-                        <td>{{ $order->productName }}</td>
+                        <td>{{ $order->productName }}@if (($order->quantity ?? 1) > 1) × {{ $order->quantity }}@endif</td>
                         <td class="text-center">
                             <img src="{{ url($order->productImage) }}" alt="Product Image">
                         </td>

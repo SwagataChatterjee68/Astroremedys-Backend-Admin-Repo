@@ -13,6 +13,7 @@ use App\Models\UserModel\OrderAddress;
 use App\Models\UserModel\ProductCategory;
 use App\Models\UserModel\ProductSubCategory;
 use App\Services\ProductRatingService;
+use App\Services\ShopProductService;
 use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
@@ -26,10 +27,10 @@ class ProductController extends Controller
 
         $categories = ProductCategory::where('isActive', 1)
             ->orderByRaw('displayOrder IS NULL')->orderBy('displayOrder')->orderBy('id')->get();
-        $subCategories = $productCategoryId
-            ? ProductSubCategory::where('isActive', 1)->where('productCategoryId', $productCategoryId)
-                ->orderByRaw('displayOrder IS NULL')->orderBy('displayOrder')->orderBy('id')->get()
-            : collect();
+        // Without a chosen category the bar offers the sub categories of every category
+        $subCategories = ProductSubCategory::where('isActive', 1)
+            ->whereIn('productCategoryId', $productCategoryId ? [$productCategoryId] : $categories->pluck('id'))
+            ->orderByRaw('displayOrder IS NULL')->orderBy('displayOrder')->orderBy('id')->get();
 
         $currency = SystemFlag::where('name', 'currencySymbol')->first();
 
@@ -75,19 +76,27 @@ class ProductController extends Controller
         ->where('astromall_products.slug', '=', $request->slug)
         ->select('astromall_products.*', 'product_categories.name as productCategory')
         ->first() ?? abort(404);
-        $productfaq=DB::table('product_details')->where('astromallProductId',$getproductdetails->id)->get();
+        $productfaq=DB::table('product_details')->where('astromallProductId',$getproductdetails->id)
+            ->where('isActive', 1)->where('isDelete', 0)->get();
         $getsystemflag = SystemFlag::all();
         $currency = $getsystemflag->where('name', 'currencySymbol')->first();
 
-        $productlist = Product::query()->where('isActive', 1)->where('id', '!=', $getproductdetails->id)->orderBy('created_at', 'desc')->take(4)->get();
+        $productlist = Product::query()->where('isActive', 1)->where('id', '!=', $getproductdetails->id)
+            ->orderByRaw('productCategoryId = ? DESC', [$getproductdetails->productCategoryId])->orderBy('created_at', 'desc')->take(4)->get();
         
 
+        $visibleReviews = ProductRatingService::visible()->where('astromallProductId', $getproductdetails->id);
+
         return view('frontend.pages.product-details', [
+            // number of reviews for each star, from the customers of this product
+            'reviewCounts' => (clone $visibleReviews)->selectRaw('ROUND(rating) as stars, COUNT(*) as total')
+                ->groupByRaw('ROUND(rating)')->pluck('total', 'stars')->all(),
+            'canChooseQuantity' => ShopProductService::quantityIsSaved(),
             'getproductdetails' => $getproductdetails,
             'currency' => $currency,
             'productlist' => $productlist,
             'productRatings' => ProductRatingService::forProducts($productlist->pluck('id')->push($getproductdetails->id)),
-            'reviews' => ProductRatingService::visible()->where('astromallProductId', $getproductdetails->id)
+            'reviews' => $visibleReviews
                 ->orderByDesc('id')->limit(6)->get(['user_name', 'rating', 'review']),
             'productfaq' => $productfaq,
 
@@ -119,6 +128,7 @@ class ProductController extends Controller
             'getproductdetails' => $getproductdetails,
             'getOrderAddress' => $getOrderAddress,
             'gstvalue' => $gstvalue,
+            'quantity' => ShopProductService::quantity($request->query('qty', 1)),
             'currency' => $currency,
 
 

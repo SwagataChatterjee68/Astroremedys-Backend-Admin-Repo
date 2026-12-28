@@ -134,6 +134,7 @@ class UserOrderController extends Controller
                 $contactNo = $addr->phoneNumber ?? $user->contactNo ?? null;
             }
 
+            $price = null;
             if (!$promoResult) {
                 // Same currency rule as the prices the customer sees (Product::getAmountAttribute)
                 $inRupees = $user_country || viewerUsesRupees($user->countryCode);
@@ -155,7 +156,7 @@ class UserOrderController extends Controller
             $pro_reccommend=DB::table('product_recommends')->where('userId',$id)->where('productId',$req->productId)->where('recommDateTime', '>=', Carbon::now()->subDay())->latest()->first();
 
             $chargeToCheck = (float) ($req->totalPayable > 0 ? $req->totalPayable : $req->payableAmount);
-            $txResult = DB::transaction(function () use ($req, $id, $contactNo, $pro_reccommend, $deliveryCharge, $inr_usd_conv_rate, $promoResult, $originalSubtotal, $promoDiscount, $chargeToCheck) {
+            $txResult = DB::transaction(function () use ($req, $id, $contactNo, $pro_reccommend, $deliveryCharge, $inr_usd_conv_rate, $promoResult, $originalSubtotal, $promoDiscount, $chargeToCheck, $price) {
                 $wallet = DB::table('user_wallets')
                     ->where('userId', '=', $id)
                     ->lockForUpdate()
@@ -183,6 +184,10 @@ class UserOrderController extends Controller
                 ]);
                 $order->created_at = now();
                 $order->updated_at = now();
+                $quantity = $price['quantity'] ?? (int) $req->quantity;
+                if ($quantity > 0 && \Illuminate\Support\Facades\Schema::hasColumn('order_request', 'quantity')) {
+                    $order->quantity = $quantity;
+                }
                 if (!empty($promoResult['usage'])) {
                     $order->couponCode = $promoResult['code'] ?? null;
                     if (\Illuminate\Support\Facades\Schema::hasColumn('order_request', 'promo_code_id')) {
@@ -270,6 +275,7 @@ class UserOrderController extends Controller
         $delivery = (float) ($product->delivery_charge ?? 0);
         $gst = (float) ($req->gstPercent ?? 0) / 100;
         $price = fn (int $qty) => [
+            'quantity' => $qty,
             'subtotal' => round($unit * $qty, 2),
             'total' => round($unit * $qty * (1 + $gst) + $delivery, 2),
         ];

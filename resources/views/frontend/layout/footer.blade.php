@@ -52,7 +52,7 @@ $aiAstrologer = DB::table('systemflag')->where('name', 'AiAstrologer')->select('
             @endforeach
             <div><h4>Download Our Apps</h4>
                 @if (!empty($playstore->value))
-                <a class="ar-play" href="{{ $playstore->value }}" target="_blank" rel="noopener"><i class="fa-brands fa-google-play" aria-hidden="true"></i><span><small>Download the app on</small>Play Store</span></a>
+                <a class="ar-play" href="{{ $playstore->value }}" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span><small>Download the app on</small>Play Store</span></a>
                 @endif
                 @if (!empty($appstore->value))<a href="{{ $appstore->value }}" target="_blank" rel="noopener">App Store</a>@endif</div>
             <div><h4>Follow Us</h4>
@@ -65,7 +65,7 @@ $aiAstrologer = DB::table('systemflag')->where('name', 'AiAstrologer')->select('
         </p>
     </div>
 </div>
-<dialog class="ar-side" id="arCart" aria-labelledby="arCartTitle" data-checkout="{{ url('/checkout') }}" data-login="{{ authcheck() ? '1' : '0' }}" data-fallback="{{ asset('public/frontend/newui/product.svg') }}">
+<dialog class="ar-side" id="arCart" aria-labelledby="arCartTitle" data-checkout="{{ url('/checkout') }}" data-login="{{ authcheck() ? '1' : '0' }}" data-qty="{{ \App\Services\ShopProductService::quantityIsSaved() ? '1' : '0' }}" data-fallback="{{ asset('public/frontend/newui/product.svg') }}">
     <div class="ar-shead"><h2 id="arCartTitle">Your cart</h2><button type="button" class="ar-x" aria-label="Close cart">×</button></div>
     <ul></ul>
     <p class="ar-note">Each product is ordered and paid for separately.</p>

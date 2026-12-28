@@ -122,7 +122,7 @@
     }
 </style>
 @php
-        $price = (float) $getproductdetails->amount;
+        $price = (float) $getproductdetails->amount * $quantity;
         $deliveryCharge = (float) $getproductdetails->delivery_charge;
         $countries = DB::table('countries2')
     ->get();
@@ -413,7 +413,7 @@ $(document).ready(function () {
                                                 </div>
                                                 <div class="media-body">
                                                         <p class="mb-0">
-                                                            <b>{{ $getproductdetails->name }}</b></p>
+                                                            <b>{{ $getproductdetails->name }}@if ($quantity > 1) × {{ $quantity }}@endif</b></p>
                                                         <small
                                                             class="text-muted">{!! \Illuminate\Support\Str::limit($getproductdetails->features, 200) !!}</small>
                                                     </div>
@@ -424,6 +424,7 @@ $(document).ready(function () {
                                                 value="{{ $getproductdetails->productCategoryId }}">
                                              <input type="hidden" name="productId"
                                                 value="{{ $getproductdetails->id }}">
+                                             <input type="hidden" name="quantity" value="{{ $quantity }}">
 
                                         </div>
                                         <div class="row justify-content-between ">

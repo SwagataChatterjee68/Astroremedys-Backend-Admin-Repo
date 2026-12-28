@@ -60,6 +60,15 @@
                             </div>
                         </div>
                         
+                        @if (Schema::hasColumn('astromall_products', 'mrp'))
+                        <!-- Old price, shown crossed out on the website -->
+                        <div class="mt-3">
+                            <label for="mrp" class="form-label">Old Price / MRP (INR, optional)</label>
+                            <input type="text" id="mrp" name="mrp" class="form-control"
+                                placeholder="Leave empty if there is no discount" onkeydown="numbersOnly(event)">
+                        </div>
+                        @endif
+
                         <!-- Best Selling Checkbox -->
                         <div class="mt-3 flex items-center">
                             <input id="is_best_selling" class="form-check-input border" type="checkbox" name="is_best_selling" value="1">

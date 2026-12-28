@@ -162,7 +162,7 @@
                                                 <i class="fa-solid fa-file-pdf color-red mr-1"></i> Invoice
                                             </a>
                                         </td>
-                                        <td class="font-weight-bold text-dark">{{$orderdata['productName']}}</td>
+                                        <td class="font-weight-bold text-dark">{{$orderdata['productName']}}@if (($orderdata['quantity'] ?? 1) > 1) × {{ $orderdata['quantity'] }}@endif</td>
                                         <td class="text-center">
                                             <img class="rounded-circle shadow-sm" src="{{ Str::startsWith($orderdata['productImage'], ['http://','https://']) ? $orderdata['productImage'] : '/' . $orderdata['productImage'] }}" onerror="this.onerror=null;this.src='/build/assets/images/person.png';" alt="Product image" style="width: 48px; height: 48px; object-fit: cover;" onclick="openImage('{{ $orderdata['productImage'] }}')" />
                                         </td>

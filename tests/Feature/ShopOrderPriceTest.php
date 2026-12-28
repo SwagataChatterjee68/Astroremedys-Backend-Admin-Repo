@@ -104,6 +104,25 @@ class ShopOrderPriceTest extends TestCase
         ];
     }
 
+    public function test_the_number_of_pieces_is_saved_with_the_order(): void
+    {
+        // Before the new column exists an order works as before
+        $this->order(['payableAmount' => 798, 'totalPayable' => 843, 'quantity' => 2])->assertOk();
+
+        DB::table('astromall_products')->where('id', 1)->update(['name' => 'Kept']);
+        Schema::table('astromall_products', fn (Blueprint $t) => $t->text('note')->nullable());
+        $migration = require database_path('migrations/2026_12_28_180000_add_mrp_and_quantity_to_shop.php');
+        $migration->up();
+        $migration->up(); // running it twice is harmless
+        $this->assertSame('Kept', DB::table('astromall_products')->where('id', 1)->value('name'));
+        $this->assertSame(1, DB::table('order_request')->count());
+
+        // The website sends the quantity, installed apps send only the total
+        $this->order(['payableAmount' => 1197, 'totalPayable' => 1242, 'quantity' => 3])->assertOk();
+        $this->order(['payableAmount' => 843, 'totalPayable' => 843])->assertOk();
+        $this->assertEquals([null, 3, 2], DB::table('order_request')->orderBy('id')->pluck('quantity')->all());
+    }
+
     private function cancel(int $orderId, int $userId = 1)
     {
         return $this->withHeader('Authorization', 'Bearer ' . JWTAuth::fromUser(User::find($userId)))

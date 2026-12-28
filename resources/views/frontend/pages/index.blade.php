@@ -760,7 +760,7 @@ $plain = fn ($html, $words) => Str::words(trim(html_entity_decode(strip_tags((st
         <img src="{{ $arUi }}/sage.jpg" alt="Meditating sage" class="ar-sage">
         <div class="ar-pan" id="arPanchang" data-url="{{ route('front.todayPanchang') }}">
             <h2>Today’s Panchang</h2>
-            <small>{{ now('Asia/Kolkata')->format('d-m-Y') }} · New Delhi</small>
+            <small title="Times for New Delhi">{{ now('Asia/Kolkata')->format('d-m-Y h:i a') }}</small>
             <div class="ar-pan-data">
                 <div class="ar-sun">
                     @foreach(['sunrise' => 'Sunrise', 'sunset' => 'Sunset', 'moonrise' => 'Moonrise', 'moonset' => 'Moonset'] as $k => $label)
@@ -815,9 +815,9 @@ $plain = fn ($html, $words) => Str::words(trim(html_entity_decode(strip_tags((st
 @if (count($astrologer) > 0)
 <section class="ar-sec ar-tint">
     <div class="ar-in">
-        <div class="ar-top"><div><h2>Our {{ ucfirst($professionTitle) }}s</h2><p>Get in touch with the best Online {{ ucfirst($professionTitle) }}s, anytime &amp; anywhere!</p></div><a class="ar-out" href="{{ route('front.chatList') }}">See All →</a></div>
+        <div class="ar-top"><div><h2>Our {{ ucfirst($professionTitle) }}s</h2><p>Get in touch with the best Online {{ ucfirst($professionTitle) }}s, anytime &amp; anywhere!</p></div></div>
         <div class="ar-3">
-            @foreach ($astrologer->take(6) as $a)
+            @foreach ($astrologer->take(3) as $a)
             <div class="ar-box ar-as">
                 <img src="{{ $a->profileImage ? $arImg($a->profileImage) : '/build/assets/images/person.png' }}" onerror="{{ $person }}" alt="" loading="lazy">
                 <div>
@@ -859,6 +859,7 @@ $plain = fn ($html, $words) => Str::words(trim(html_entity_decode(strip_tags((st
                 $amount = (float) $p->amount; // each read of "amount" looks up the viewer's country
                 $price = ($walletType == 'coin' ? '' : ($currency['value'] ?? '₹') . ' ') . number_format($amount, fmod($amount, 1) ? 2 : 0);
                 $rating = $productRatings[$p->id] ?? null;
+                $old = \App\Services\ShopProductService::oldPrice($p, $amount, $walletType);
             @endphp
             <article class="ar-pcard">
                 <a class="ar-photo" href="{{ route('front.getproductDetails', ['slug' => $p->slug]) }}" tabindex="-1" aria-hidden="true">
@@ -867,8 +868,8 @@ $plain = fn ($html, $words) => Str::words(trim(html_entity_decode(strip_tags((st
                 </a>
                 <h3><a href="{{ route('front.getproductDetails', ['slug' => $p->slug]) }}">{{ $p->name }}</a></h3>
                 <div class="ar-price">
-                    <strong>@if($walletType == 'coin')<img src="{{ asset($coinIcon) }}" alt="Coins" width="16"> @endif{{ $price }}</strong>
-                    <span class="ar-tag">Energized ✦</span>
+                    <p>@if ($old)<del aria-label="Old price">₹ {{ number_format($old, fmod($old, 1) ? 2 : 0) }}</del> @endif<strong>@if($walletType == 'coin')<img src="{{ asset($coinIcon) }}" alt="Coins" width="16"> @endif{{ $price }}</strong></p>
+                    <span class="ar-tag">Energized <svg class="ar-ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8zM19 15v5M16.500 17.500h5"/></svg></span>
                 </div>
                 <button type="button" class="ar-btn" data-add="{{ $p->id }}" data-name="{{ $p->name }}" data-price="{{ $price }}" data-img="{{ $img }}">Add To Cart</button>
             </article>

@@ -104,6 +104,7 @@
 
                             <td class="text-center">
                                 {{ $currency->value }}{{ $request->payableAmount }}
+                                @if (($request->quantity ?? 1) > 1)<div class="font-medium whitespace-nowrap">Quantity: {{ $request->quantity }}</div>@endif
                             </td>
                             {{-- <td class="text-center">
                                 {{ $currency->value }}{{ number_format($request->gstAmount, 2, '.', ',') }}

@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use App\Helpers\StorageHelper;
@@ -354,6 +355,10 @@ class AstroMallController extends Controller
             'is_best_selling' => $req->has('is_best_selling') ? 1 : 0,
         ]);
 
+        if (Schema::hasColumn('astromall_products', 'mrp')) {
+            DB::table('astromall_products')->where('id', $astromallProduct->id)->update(['mrp' => $req->filled('mrp') ? (float) $req->mrp : null]);
+        }
+
         // Handle multiple other images & videos
         if ($req->hasFile('other_images')) {
             $otherMediaList = [];
@@ -525,6 +530,9 @@ class AstroMallController extends Controller
         $product->amount = $request->amount;
         $product->usd_amount = $request->usd_amount ?? 0;
         $product->delivery_charge = $request->delivery_charge ?? 0;
+        if ($request->has('mrp') && Schema::hasColumn('astromall_products', 'mrp')) {
+            $product->mrp = $request->filled('mrp') ? (float) $request->mrp : null;
+        }
         $product->description = $request->description;
         $product->is_best_selling = $request->has('is_best_selling') ? 1 : 0;
 
