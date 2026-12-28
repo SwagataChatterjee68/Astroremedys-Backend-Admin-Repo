@@ -253,6 +253,15 @@ class HomeAndShopPagesTest extends TestCase
             ->assertDontSee('buri nazar')->assertDontSee('Who is it for?')->assertDontSee('<summary>Care', false)->assertDontSee('Fast delivery');
     }
 
+    public function test_style_and_script_addresses_change_with_the_file_content(): void
+    {
+        // The live server gives every file the same date, so a date cannot tell browsers that a file is new
+        $page = $this->get('/products')->assertOk();
+        foreach (['site.css', 'site.js'] as $file) {
+            $page->assertSee("newui/$file?v=" . substr(md5_file(base_path("public/frontend/newui/$file")), 0, 10), false);
+        }
+    }
+
     public function test_quantity_can_be_chosen_only_when_orders_can_store_it(): void
     {
         $id = $this->product(['slug' => 'many', 'amount' => '100', 'delivery_charge' => '45']);

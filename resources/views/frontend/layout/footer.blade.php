@@ -70,7 +70,7 @@ $aiAstrologer = DB::table('systemflag')->where('name', 'AiAstrologer')->select('
     <ul></ul>
     <p class="ar-note">Each product is ordered and paid for separately.</p>
 </dialog>
-<script src="{{ asset('public/frontend/newui/site.js') }}?v={{ @filemtime(base_path('public/frontend/newui/site.js')) }}" defer></script>
+<script src="{{ asset('public/frontend/newui/site.js') }}?v={{ substr((string) @md5_file(base_path('public/frontend/newui/site.js')), 0, 10) }}" defer></script>
 @endif
 <div id="footer" style="background: linear-gradient(180deg, #3a3a3a 0%, #202020 100%);">
     @if (!$__env->hasSection('ar_ui'))

@@ -1449,7 +1449,7 @@
 </style>
 @hasSection('ar_ui')
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('public/frontend/newui/site.css') }}?v={{ @filemtime(base_path('public/frontend/newui/site.css')) }}">
+    <link rel="stylesheet" href="{{ asset('public/frontend/newui/site.css') }}?v={{ substr((string) @md5_file(base_path('public/frontend/newui/site.css')), 0, 10) }}">
 @endif
 
 </head>
