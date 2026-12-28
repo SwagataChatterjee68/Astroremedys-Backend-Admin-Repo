@@ -253,6 +253,18 @@ class HomeAndShopPagesTest extends TestCase
             ->assertDontSee('buri nazar')->assertDontSee('Who is it for?')->assertDontSee('<summary>Care', false)->assertDontSee('Fast delivery');
     }
 
+    public function test_sub_categories_are_shown_only_inside_their_own_category(): void
+    {
+        $this->product(['name' => 'Silver Band', 'slug' => 'silver-band']);
+        $gem = DB::table('product_categories')->insertGetId(['name' => 'Gemstone Test', 'isActive' => 1]);
+        $other = DB::table('product_categories')->insertGetId(['name' => 'Bracelet Test', 'isActive' => 1]);
+        DB::table('product_sub_categories')->insert(['name' => 'Blue Sapphire', 'productCategoryId' => $gem, 'isActive' => 1]);
+
+        $this->get('/products')->assertOk()->assertSee('All Products')->assertSee('Silver Band')->assertDontSee('Blue Sapphire')->assertDontSee('id="arTabs"', false);
+        $this->get("/products?productCategoryId=$gem")->assertOk()->assertSee('Blue Sapphire')->assertSee('id="arTabs"', false);
+        $this->get("/products?productCategoryId=$other")->assertOk()->assertDontSee('Blue Sapphire')->assertDontSee('id="arTabs"', false);
+    }
+
     public function test_style_and_script_addresses_change_with_the_file_content(): void
     {
         // The live server gives every file the same date, so a date cannot tell browsers that a file is new

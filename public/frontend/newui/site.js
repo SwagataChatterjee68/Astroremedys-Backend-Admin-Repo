@@ -113,7 +113,7 @@
 /* Shop: category list and sub category bar */
 (function () {
   var cats = document.getElementById('arCats'), tabs = document.getElementById('arTabs');
-  if (!cats || !tabs) return;
+  if (!cats) return; // the sub category bar (tabs) is there only when the category has sub categories
   var all = document.getElementById('arAllCats');
   all.addEventListener('click', function () {
     var open = cats.classList.toggle('ar-open');
@@ -123,7 +123,7 @@
   document.querySelectorAll('.ar-arrows button').forEach(function (b) {
     b.addEventListener('click', function () { tabs.scrollBy({ left: b.dataset.dir * 180, behavior: 'smooth' }); });
   });
-  [cats, tabs].forEach(function (box) {
+  [cats, tabs].filter(Boolean).forEach(function (box) {
     var on = box.querySelector('.on'), x = null, start = 0, moved = false;
     if (on) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
     box.addEventListener('pointerdown', function (e) { moved = false; if (e.pointerType === 'mouse') { x = e.clientX; start = box.scrollLeft; } });

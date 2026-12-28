@@ -27,9 +27,9 @@ class ProductController extends Controller
 
         $categories = ProductCategory::where('isActive', 1)
             ->orderByRaw('displayOrder IS NULL')->orderBy('displayOrder')->orderBy('id')->get();
-        // Without a chosen category the bar offers the sub categories of every category
-        $subCategories = ProductSubCategory::where('isActive', 1)
-            ->whereIn('productCategoryId', $productCategoryId ? [$productCategoryId] : $categories->pluck('id'))
+        // Sub categories belong to one category, so they are offered only after a category is chosen
+        $subCategories = !$productCategoryId ? collect() : ProductSubCategory::where('isActive', 1)
+            ->where('productCategoryId', $productCategoryId)
             ->orderByRaw('displayOrder IS NULL')->orderBy('displayOrder')->orderBy('id')->get();
 
         $currency = SystemFlag::where('name', 'currencySymbol')->first();
