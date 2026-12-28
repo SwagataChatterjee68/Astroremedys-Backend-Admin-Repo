@@ -203,8 +203,8 @@
                                             @endforeach
                                         </select>
                                         <div class="text-slate-500 text-xs mt-1">
-                                            For the banner on the website's shop page choose <b>Website Shop</b>.
-                                            Best picture size: 1600 x 400 (JPG, PNG or WEBP, up to 5 MB).
+                                            <b>Astroshop</b>: website shop page and customer app home. <b>Website Shop</b>: website shop page only.
+                                            Use a wide picture. On the website 1600 x 400 fills the whole width (JPG, PNG or WEBP, up to 5 MB).
                                         </div>
                                     </div>
                                 </div>
@@ -268,8 +268,8 @@
                                             @endforeach
                                         </select>
                                         <div class="text-slate-500 text-xs mt-1">
-                                            For the banner on the website's shop page choose <b>Website Shop</b>.
-                                            Best picture size: 1600 x 400 (JPG, PNG or WEBP, up to 5 MB).
+                                            <b>Astroshop</b>: website shop page and customer app home. <b>Website Shop</b>: website shop page only.
+                                            Use a wide picture. On the website 1600 x 400 fills the whole width (JPG, PNG or WEBP, up to 5 MB).
                                         </div>
                                     </div>
                                 </div>

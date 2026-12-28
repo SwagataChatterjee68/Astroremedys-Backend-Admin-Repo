@@ -174,9 +174,11 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
 .ar-stick .ar-banner{position:absolute;left:0;right:0;bottom:0;pointer-events:auto}
 .ar-banner{height:calc(var(--bh,150px) - var(--p,0px));display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#2a2262;scrollbar-width:none}
 .ar-banner::-webkit-scrollbar{display:none}
-.ar .ar-banner>img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}
-.ar-banner>img~.ar-banner-own{display:none}
-.ar-stick:has(.ar-banner>img){--bh:clamp(96px,25vw,400px)}
+.ar-slide{position:relative;flex:0 0 100%;height:100%;overflow:hidden;scroll-snap-align:center}
+.ar-slide::before{content:"";position:absolute;inset:-30px;background:var(--pic) center/cover;filter:blur(18px) brightness(.75)}
+.ar .ar-slide img{position:relative;width:100%;height:100%;object-fit:contain}
+.ar-slide:not(.on),.ar-slide.on~.ar-banner-own{display:none}
+.ar-stick:has(.ar-slide){--bh:clamp(96px,calc(100vw/var(--ratio,2)),480px)}
 .ar-banner-own{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(16px,6vw,90px);padding:0 var(--g);color:#fff;overflow:hidden}
 .ar .ar-banner-own p{max-width:560px;font:700 min(clamp(20px,3.4vw,40px),calc((var(--bh) - var(--p,0px))*.34))/1.2 Lora,Georgia,serif}.ar-banner-own u{text-decoration-color:var(--y);text-underline-offset:6px}
 .ar .ar-banner-own img{flex:none;align-self:flex-end;height:88%!important;width:auto!important;border-radius:120px 120px 0 0}

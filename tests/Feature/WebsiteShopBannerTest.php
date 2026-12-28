@@ -111,13 +111,16 @@ class WebsiteShopBannerTest extends TestCase
         $this->assertSame(['Astroshop'], collect(DB::select($query['query'], $query['bindings']))->pluck('bannerType')->all());
     }
 
-    public function test_expired_and_app_banners_stay_off_the_shop_page(): void
+    public function test_astroshop_banners_also_show_but_expired_and_other_types_do_not(): void
     {
         $this->openAdminPage();
         $this->upload(['fromDate' => '2020-01-01', 'toDate' => '2020-02-01']);
-        $this->upload(['bannerTypeId' => DB::table('banner_types')->where('name', 'Astroshop')->value('id')]);
+        $this->upload(['bannerTypeId' => DB::table('banner_types')->where('name', 'Astrologer')->value('id')]);
         $this->assertSame(2, DB::table('banners')->count());
         $this->get('/products')->assertOk()->assertDontSee('/banners/banner_', false)->assertSee(self::BUILT_IN);
+
+        $this->upload(['bannerTypeId' => DB::table('banner_types')->where('name', 'Astroshop')->value('id')]);
+        $this->get('/products')->assertOk()->assertSee(DB::table('banners')->orderByDesc('id')->value('bannerImage'), false);
     }
 
     public function test_a_wrong_file_is_refused_with_a_clear_message(): void

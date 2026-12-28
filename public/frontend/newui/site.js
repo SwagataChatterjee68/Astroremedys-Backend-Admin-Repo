@@ -191,9 +191,22 @@
   window.addEventListener('resize', ask);
   draw();
 
+  // The strip takes the shape of the first uploaded picture; the space beside it shows the same picture blurred
+  box.querySelectorAll('.ar-slide img').forEach(function (img, i) {
+    function fit() {
+      if (!img.naturalWidth) return;
+      if (!i) box.style.setProperty('--ratio', img.naturalWidth / img.naturalHeight);
+      img.parentNode.style.setProperty('--pic', 'url("' + img.src + '")');
+      img.parentNode.classList.add('on'); // until then the built-in banner stays
+      ask();
+    }
+    img.addEventListener('load', fit);
+    fit();
+  });
+
   // Several uploaded banners change by themselves; touching the banner stops that
   var strip = box.querySelector('.ar-banner');
-  if (strip.querySelectorAll(':scope > img').length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (strip.querySelectorAll('.ar-slide').length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   var timer = setInterval(function () {
     var w = strip.clientWidth, next = Math.round(strip.scrollLeft / w) + 1;
     strip.scrollTo({ left: next * w < strip.scrollWidth - 1 ? next * w : 0, behavior: 'smooth' });
