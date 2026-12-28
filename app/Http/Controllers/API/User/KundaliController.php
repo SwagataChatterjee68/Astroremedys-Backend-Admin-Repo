@@ -2039,7 +2039,7 @@ public function getKundaliPrice(Request $req)
             $reqUserId = $request->userId ?? '0';
     
         // Create unique session key
-        $sessionKey = 'astakvarga_kundali_' . $reqId . '_' . ($reqUserId ?? '0') . '_' . ($request->language ?? 'en') . '_v2';
+        $sessionKey = 'astakvarga_kundali_' . $reqId . '_' . ($reqUserId ?? '0') . '_' . ($request->language ?? 'en') . '_v3';
     
         // Check if data exists in session
         if ($session->has($sessionKey)) {
@@ -2080,25 +2080,22 @@ public function getKundaliPrice(Request $req)
 
     // Ashtakvarga from AstrologyAPI
     $ashtakData = $astrologyApi->sarvashtak($d, $m, $y, $h, $mi, (float)$coords['lat'], (float)$coords['lon'], $tz);
-    $planetKey = strtolower($request->planet ?? 'Sun');
-    $ashtakPoints = $ashtakData['response']['ashtak_points'] ?? [];
-    $binnashtakPoints = [];
-    foreach ($ashtakPoints as $sign => $pts) {
-        $binnashtakPoints[$sign] = $pts[$planetKey] ?? 0;
-    }
-    $binnashtakData = [
-        'status'   => 200,
-        'response' => ['planet' => $request->planet ?? 'Sun', 'points' => $binnashtakPoints],
-        'data'     => ['planet' => $request->planet ?? 'Sun', 'points' => $binnashtakPoints],
-    ];
+    $jyotisham = new JyotishamApiService();
+    $dob       = JyotishamApiService::toDdMmYyyy($kundali->birthDate);
+    $tob       = JyotishamApiService::toHHMM(Carbon::parse($kundali->birthTime)->format('H:i'));
+    $lang      = $jyotisham->normalizeLanguage($request->language ?? 'en');
 
     if (($ashtakData['status'] ?? 0) !== 200 || empty($ashtakData['response'])) {
-        $jyotisham = new JyotishamApiService();
-        $dob       = JyotishamApiService::toDdMmYyyy($kundali->birthDate);
-        $tob       = JyotishamApiService::toHHMM(Carbon::parse($kundali->birthTime)->format('H:i'));
-        $lang      = $jyotisham->normalizeLanguage($request->language ?? 'en');
-        $ashtakData    = $jyotisham->ashtakvarga($dob, $tob, $coords['lat'], $coords['lon'], $tz, $lang);
-        $binnashtakData = $jyotisham->binnashtakvarga($dob, $tob, $coords['lat'], $coords['lon'], $tz, $request->planet ?? 'Sun', $lang);
+        $ashtakData = $jyotisham->ashtakvarga($dob, $tob, $coords['lat'], $coords['lon'], $tz, $lang);
+    }
+    $ashtakData = $this->withAshtakvargaTable($ashtakData);
+
+    // The PDF report does not print the second table, so it does not request it.
+    $binnashtakData = ['status' => 200, 'response' => (object) []];
+    if (($ashtakData['status'] ?? 0) === 200 && !$request->boolean('without_binnashtakvarga')) {
+        $binnashtakData['response'] = $this->binnashtakvargaTable(
+            $jyotisham->binnashtakvarga($dob, $tob, $coords['lat'], $coords['lon'], $tz, $request->planet ?? 'Sun', $lang)
+        );
     }
 
     if (($ashtakData['status'] ?? 0) !== 200) {
@@ -2117,10 +2114,55 @@ public function getKundaliPrice(Request $req)
         'status'          => 200,
     ];
 
-    // Store in session
-    $session->set($sessionKey, $responseData);
+    // Store in session (an incomplete answer is asked for again next time)
+    if ((array) $binnashtakData['response'] !== []) {
+        $session->set($sessionKey, $responseData);
+    }
 
     return response()->json($responseData, 200);
+    }
+
+    /**
+     * Adds the planet-by-sign table that the app and website show (ashtakvarga_order / _points / _total)
+     * to an AstrologyAPI answer, which only has points by sign. The original fields stay for the PDF report.
+     */
+    private function withAshtakvargaTable(array $data): array
+    {
+        $bySign = $data['response']['ashtak_points'] ?? null;
+        if (!is_array($bySign) || !empty($data['response']['ashtakvarga_points'])) {
+            return $data;
+        }
+        $signs = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
+        $bySign = array_change_key_case($bySign);
+        if (array_diff($signs, array_keys($bySign))) {
+            return $data; // incomplete: do not show wrong zeros
+        }
+        $planets = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'];
+        $data['response']['ashtakvarga_order'] = $planets;
+        $data['response']['ashtakvarga_points'] = array_map(
+            fn ($planet) => array_map(fn ($sign) => (int) ($bySign[$sign][strtolower($planet)] ?? 0), $signs),
+            $planets
+        );
+        $data['response']['ashtakvarga_total'] = array_map(fn ($sign) => (int) ($bySign[$sign]['total'] ?? 0), $signs);
+
+        return $data;
+    }
+
+    /** ['Ascendant' => 12 points, 'Sun' => 12 points, ...]: the names the app reads; the provider sends them in lower case. */
+    private function binnashtakvargaTable(array $data)
+    {
+        $rows = ($data['status'] ?? 0) === 200 && is_array($data['response'] ?? null)
+            ? array_change_key_case($data['response'])
+            : [];
+        $table = [];
+        foreach (['Ascendant', 'Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Saturn', 'Venus', 'Total'] as $name) {
+            $points = $rows[strtolower($name)] ?? null;
+            if (is_array($points) && count($points) === 12) {
+                $table[$name] = array_map('intval', array_values($points));
+            }
+        }
+
+        return $table ?: (object) [];
     }
     
 
@@ -3438,7 +3480,7 @@ public function getKundaliPrice(Request $req)
             ];
         }
 
-        $astak = $section('getAstakvargaKundali');
+        $astak = $section('getAstakvargaKundali', ['without_binnashtakvarga' => true]);
         $ascendant = $section('getAscendantKundali');
 
         // Three planets for small, all nine for medium/large
