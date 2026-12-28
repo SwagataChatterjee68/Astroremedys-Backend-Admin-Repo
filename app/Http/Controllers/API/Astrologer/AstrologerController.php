@@ -4871,23 +4871,7 @@ class AstrologerController extends Controller
                     $booking->images = $booking->images; // From the accessor
                     $booking->total_amount = (float) $booking->total_amount;
 
-                    $status = 'Not Started';
-                    try {
-                        $now = \Carbon\Carbon::now();
-                        $start = \Carbon\Carbon::parse($booking->booking_date . ' ' . $booking->booking_time);
-                        $end = $start->copy()->addHours(1); // Assuming 1 hour duration
-
-                        if (strtolower($booking->status) == 'completed') {
-                            $status = 'Completed';
-                        } elseif ($now >= $start && $now <= $end) {
-                            $status = 'In Progress';
-                        } elseif ($now > $end) {
-                            $status = 'Completed';
-                        }
-                    } catch (\Exception $e) {
-                        // ignore parsing error
-                    }
-                    $booking->progress_status = $status;
+                    $booking->progress_status = $booking->progressStatus();
 
                     return $booking;
                 });

@@ -264,6 +264,23 @@ class ConsultationBooking extends Model
     }
 
     /**
+     * Progress text of the astrologer's booking list. Follows booking_status: a slot that
+     * is over does not make a rejected, cancelled or missed booking "Completed".
+     */
+    public function progressStatus(): string
+    {
+        return [
+            'completed' => 'Completed',
+            'cancelled' => 'Cancelled',
+            'rejected' => 'Cancelled',
+            'missed' => 'Missed',
+            'ready' => 'In Progress',
+            'ringing' => 'In Progress',
+            'in_progress' => 'In Progress',
+        ][$this->booking_status] ?? 'Not Started';
+    }
+
+    /**
      * Normalized status shared by the Customer and Astrologer apps:
      * pending | upcoming | ready | ringing | in_progress | completed | missed | rejected | cancelled
      */
