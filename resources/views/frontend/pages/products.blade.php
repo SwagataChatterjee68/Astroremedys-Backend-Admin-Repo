@@ -8,11 +8,11 @@ $arImg = fn ($path) => empty($path) ? $arUi . '/product.svg' : (Str::startsWith(
 @php $current = $categories->firstWhere('id', $productCategoryId); @endphp
 <div class="ar">
     <div class="ar-stick" id="arStick"><section class="ar-banner" aria-label="Offers">
-        @forelse ($banners as $banner)
-        <img src="{{ $arImg($banner) }}" alt="" onerror="this.remove()">
-        @empty
+        {{-- Uploaded in Admin > Banner Management (type "Website Shop"). The built-in banner shows when there is none. --}}
+        @foreach ($banners as $banner)
+        <img src="{{ $arImg($banner) }}" alt="" onerror="this.dataset.retried ? this.remove() : arRetry(this)">
+        @endforeach
         <div class="ar-banner-own"><p>Shop Genuine and <u>Energised</u> Products</p><img src="{{ $arUi }}/sage.jpg" alt=""></div>
-        @endforelse
     </section></div>
 
     <div class="ar-search">

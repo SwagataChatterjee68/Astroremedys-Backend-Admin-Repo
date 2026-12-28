@@ -202,6 +202,10 @@
                                                 </option>
                                             @endforeach
                                         </select>
+                                        <div class="text-slate-500 text-xs mt-1">
+                                            For the banner on the website's shop page choose <b>Website Shop</b>.
+                                            Best picture size: 1600 x 400 (JPG, PNG or WEBP, up to 5 MB).
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -263,6 +267,10 @@
                                                 </option>
                                             @endforeach
                                         </select>
+                                        <div class="text-slate-500 text-xs mt-1">
+                                            For the banner on the website's shop page choose <b>Website Shop</b>.
+                                            Best picture size: 1600 x 400 (JPG, PNG or WEBP, up to 5 MB).
+                                        </div>
                                     </div>
                                 </div>
                             </div>

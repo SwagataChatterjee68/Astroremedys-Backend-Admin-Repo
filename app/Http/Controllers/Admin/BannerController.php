@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use App\Models\AdminModel\Banner;
 use Carbon\Carbon;
@@ -21,6 +22,25 @@ class BannerController extends Controller
     public $limit = 15;
     public $paginationStart;
 
+    /** A wrong date, type or picture is explained on the banner page (a validation exception would only show "Something Went Wrong") */
+    private function problemWith(Request $req)
+    {
+        $check = Validator::make($req->all(), [
+            'fromDate' => 'required|date',
+            'toDate' => 'required|date|after_or_equal:fromDate',
+            'bannerTypeId' => 'required|integer',
+            'bannerImage' => ($req->filled('filed_id') ? 'nullable' : 'required') . '|file|mimes:jpg,jpeg,png,webp|max:5120',
+        ], [
+            'toDate.after_or_equal' => 'The To Date must be the same as or after the From Date.',
+            'bannerTypeId.required' => 'Please choose a Banner Type.',
+            'bannerImage.required' => 'Please choose a banner picture.',
+            'bannerImage.mimes' => 'The banner picture must be a JPG, PNG or WEBP file.',
+            'bannerImage.max' => 'The banner picture must be smaller than 5 MB.',
+            'bannerImage.uploaded' => 'The banner picture could not be uploaded. Please choose a smaller picture.',
+        ]);
+        return $check->fails() ? $check->errors() : null;
+    }
+
     public function addBanner()
     {
         return view('pages.banner-list');
@@ -32,12 +52,9 @@ class BannerController extends Controller
         if (Auth::guard('web')->check()) {
 
             // Step 1: Validate inputs
-            $req->validate([
-                'fromDate' => 'required|date',
-                'toDate' => 'required|date',
-                'bannerTypeId' => 'required|integer',
-                'bannerImage' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:5120',
-            ]);
+            if ($problem = $this->problemWith($req)) {
+                return redirect()->route('banners')->withErrors($problem);
+            }
 
             // Step 2: Create banner record first (to get ID)
             $banner = Banner::create([
@@ -107,6 +124,13 @@ class BannerController extends Controller
                 $start = $paginationStart + 1;
                 $end = min($paginationStart + $this->limit, $totalRecords);
                 
+                // The type for the website's shop page is added the first time this page is opened
+                if (!DB::table('banner_types')->where('name', Banner::WEBSITE_SHOP)->exists()) {
+                    DB::table('banner_types')->insert([
+                        'name' => Banner::WEBSITE_SHOP, 'appId' => 1, 'isActive' => 1, 'created_at' => now(), 'updated_at' => now(),
+                    ]);
+                }
+
                 // Fetching banner types
                 $bannerType = DB::table('banner_types')->where('isActive', '=', 1)->get();
                 
@@ -130,6 +154,10 @@ class BannerController extends Controller
 {
     try {
         if (Auth::guard('web')->check()) {
+
+            if ($problem = $this->problemWith($req)) {
+                return redirect()->route('banners')->withErrors($problem);
+            }
 
             // Step 1: Find existing banner
             $banner = Banner::find($req->filed_id);

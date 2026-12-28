@@ -47,7 +47,7 @@ class CustomerHomeController extends Controller
             $banner = Banner::query()
                 ->join('banner_types', 'banner_types.id', 'banners.bannerTypeId')
                 ->where('banners.isActive', '1')
-                ->where('banner_types.name', '!=', 'Remedy')
+                ->whereNotIn('banner_types.name', ['Remedy', Banner::WEBSITE_SHOP])
                 ->whereDate('fromDate', '<=', Carbon::today())
                 ->whereDate('ToDate', '>=', Carbon::today())
                 ->limit(10)

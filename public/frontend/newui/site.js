@@ -182,7 +182,7 @@
   function draw() {
     waiting = false;
     var navH = nav ? nav.offsetHeight : 0, css = getComputedStyle(box);
-    var most = parseFloat(css.getPropertyValue('--bh')) - parseFloat(css.getPropertyValue('--bs'));
+    var most = box.offsetHeight - parseFloat(css.getPropertyValue('--bs'));
     box.style.setProperty('--nav', navH + 'px');
     box.style.setProperty('--p', Math.max(0, Math.min(most, navH - box.getBoundingClientRect().top)) + 'px');
   }
@@ -190,4 +190,13 @@
   window.addEventListener('scroll', ask, { passive: true });
   window.addEventListener('resize', ask);
   draw();
+
+  // Several uploaded banners change by themselves; touching the banner stops that
+  var strip = box.querySelector('.ar-banner');
+  if (strip.querySelectorAll(':scope > img').length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var timer = setInterval(function () {
+    var w = strip.clientWidth, next = Math.round(strip.scrollLeft / w) + 1;
+    strip.scrollTo({ left: next * w < strip.scrollWidth - 1 ? next * w : 0, behavior: 'smooth' });
+  }, 5000);
+  ['pointerdown', 'wheel'].forEach(function (n) { strip.addEventListener(n, function () { clearInterval(timer); }, { passive: true }); });
 })();

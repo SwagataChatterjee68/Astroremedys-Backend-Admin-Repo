@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\frontend;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminModel\Banner;
 use App\Models\AdminModel\SystemFlag;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -48,7 +49,7 @@ class ProductController extends Controller
             ->paginate(12)->withQueryString();
 
         $banners = DB::table('banners')->join('banner_types', 'banner_types.id', '=', 'banners.bannerTypeId')
-            ->where('banner_types.name', 'Astroshop')->where('banners.isActive', 1)
+            ->where('banner_types.name', Banner::WEBSITE_SHOP)->where('banners.isActive', 1)->where('banners.bannerImage', '!=', '')
             ->whereDate('fromDate', '<=', now())->whereDate('toDate', '>=', now())
             ->orderByDesc('banners.id')->limit(5)->pluck('bannerImage');
 
