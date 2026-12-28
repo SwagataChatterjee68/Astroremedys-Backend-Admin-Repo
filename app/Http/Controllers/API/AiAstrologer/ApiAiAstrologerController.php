@@ -26,13 +26,8 @@ class ApiAiAstrologerController extends Controller
                 $userId=authcheck()['id'];
             }
             
-            $session = new Session();
-            $token = $session->get('token');
-            $getsystemflag = Http::withoutVerifying()->post(url('/') . '/api/getSystemFlag',[
-                'token' => $token,
-                ])->json();
-                $getsystemflag  = collect($getsystemflag['recordList']);
-                $currency       = $getsystemflag->where('name', 'currencySymbol')->first();
+            // Read directly: calling our own API from here ties up a second server process and stalls when several apps open at once.
+            $currency = \App\Models\AdminModel\SystemFlag::where('name', 'currencySymbol')->first();
                 
                 $astroAiBanners = \App\Models\AdminModel\AstroAiBanner::where('is_active', true)
                     ->orderBy('display_order', 'ASC')
@@ -132,8 +127,9 @@ class ApiAiAstrologerController extends Controller
                     'status' => 200,
                 ], 200);
                 
-            } catch (Exception $e) {
-                return dd($e->getMessage());
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('AI astrologer list failed', ['error' => $e->getMessage()]);
+                return response()->json(['message' => 'Unable to load AI services. Please try again.', 'status' => 500], 500);
             }
         }
         

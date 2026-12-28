@@ -913,17 +913,7 @@ class ChatRequestController extends Controller
             // $astrologercountry=Astrologer::where('id', $chatData[0]->astrologerId)->where('country','India')->first();
             $astrologercountry=Astrologer::where('id', $chatRow->astrologerId)->where('countryCode', '+91')->first();
 
-                $addCallStatus = Http::withoutVerifying()->post(url('/') . '/api/addCallStatus', [
-                'token' => $req->token,
-                'status'=>'Online',
-                'astrologerId'=>$chatRow->astrologerId
-            ])->json();
-
-            $addChatStatus = Http::withoutVerifying()->post(url('/') . '/api/addStatus', [
-                'token' => $req->token,
-                'status'=>'Online',
-                'astrologerId'=>$chatRow->astrologerId
-                ])->json();
+            \App\Services\AstrologerOnlineNotifier::markAvailable($req, $chatRow->astrologerId);
 
             $freeTrialMode = ChatFreeTrialService::mode();
             $billingColumns = ChatFreeTrialService::schemaReady();
@@ -1264,17 +1254,7 @@ class ChatRequestController extends Controller
                 ],
 
             );
-            $addCallStatus = Http::withoutVerifying()->post(url('/') . '/api/addCallStatus', [
-                'token' => $req->token,
-                'status'=>'Online',
-                'astrologerId'=>$chatData->astrologerId
-            ])->json();
-
-            $addChatStatus = Http::withoutVerifying()->post(url('/') . '/api/addStatus', [
-                'token' => $req->token,
-                'status'=>'Online',
-                'astrologerId'=>$chatData->astrologerId
-                ])->json();
+            \App\Services\AstrologerOnlineNotifier::markAvailable($req, $chatData->astrologerId);
             if ($chatData) {
                 $chatData->delete();
             }

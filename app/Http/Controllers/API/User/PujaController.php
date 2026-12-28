@@ -40,7 +40,7 @@ class PujaController extends Controller
                 }
 
                 $minPrice = null;
-                $pujas = \App\Models\Puja::where('category_id', $category->id)->where('puja_status', 1)->get();
+                $pujas = Puja::where('category_id', $category->id)->where('puja_status', 1)->get();
                 foreach ($pujas as $puja) {
                     if (is_array($puja->package_id) && count($puja->package_id) > 0) {
                         $packages = $puja->package();
@@ -111,7 +111,7 @@ class PujaController extends Controller
     public function getPujaList(Request $request)
     {
         try {
-            $currentDatetime = \Carbon\Carbon::now();
+            $currentDatetime = Carbon::now();
 
             // Upcoming puja fetch
             $Pujalist = Puja::where('puja_status', 1)
@@ -1401,18 +1401,31 @@ class PujaController extends Controller
     }
 
     #-----------------------------------------------------------------------------------------------------------------------------------
+    /** The astrologer who is logged in; an astrologer_id sent by the client is never trusted. [id, null] or [null, refusal]. */
+    private function loggedInAstrologer(Request $request): array
+    {
+        $user = resolveUserAndToken($request)['user'] ?? null;
+        if (!$user) {
+            return [null, response()->json(['error' => 'Unauthorized', 'status' => 401], 401)];
+        }
+        $astrologerId = (int) DB::table('astrologers')->where('userId', $user->id)->value('id');
+        if (!$astrologerId) {
+            return [null, response()->json(['error' => 'Only astrologers can use profile boost.', 'status' => 403], 403)];
+        }
+
+        return [$astrologerId, null];
+    }
+
     public function getProfileboost(Request $request)
     {
         try {
-            $auth = resolveUserAndToken($request);
-            $user = $auth['user'];
-            $token = $auth['token'];
-            if (!$token) {
-                return response()->json(['error' => 'Unauthorized', 'status' => 401], 401);
+            [$astrologerId, $refusal] = $this->loggedInAstrologer($request);
+            if ($refusal) {
+                return $refusal;
             }
             $profileboostListing = ProfileBoost::first();
 
-            $monthlyBoostCount = ProfileBoosted::where('astrologer_id', $request->astrologer_id)
+            $monthlyBoostCount = ProfileBoosted::where('astrologer_id', $astrologerId)
                 ->whereYear('boosted_datetime', Carbon::now()->year)
                 ->whereMonth('boosted_datetime', Carbon::now()->month)
                 ->count();
@@ -1435,33 +1448,10 @@ class PujaController extends Controller
     public function boostProfile(Request $request)
     {
         try {
-            $auth = resolveUserAndToken($request);
-            $user = $auth['user'];
-            $token = $auth['token'];
-            if (!$token) {
-                return response()->json(['error' => 'Unauthorized', 'status' => 401], 401);
+            [$astrologerId, $refusal] = $this->loggedInAstrologer($request);
+            if ($refusal) {
+                return $refusal;
             }
-            $data = $request->only(
-                'astrologer_id'
-            );
-
-            $validator = Validator::make($data, [
-                'astrologer_id' => 'required'
-            ]);
-
-            if ($validator->fails()) {
-                DB::rollback();
-                return response()->json([
-                    'error' => $validator->messages(),
-                    'status' => 400,
-                ], 400);
-            }
-
-            if ($slotError = $this->validatePujaSlotIfProvided($req, (int) $id)) {
-                return $slotError;
-            }
-
-            $astrologerId = $request->astrologer_id;
             $lastBoostedProfile = ProfileBoosted::where('astrologer_id', $astrologerId)->latest()->first();
             if ($lastBoostedProfile) {
                 $lastBoostedTime = Carbon::parse($lastBoostedProfile->boosted_datetime);
@@ -1523,34 +1513,11 @@ class PujaController extends Controller
     public function Profileboosthistory(Request $request)
     {
         try {
-             $auth = resolveUserAndToken($request);
-            $user = $auth['user'];
-            $token = $auth['token'];
-            if(!$token){
-                return response()->json(['error' => 'Unauthorized', 'status' => 401], 401);
-            
+            [$astrologerId, $refusal] = $this->loggedInAstrologer($request);
+            if ($refusal) {
+                return $refusal;
             }
-            $data = $request->only(
-                'astrologer_id'
-            );
-
-            $validator = Validator::make($data, [
-                'astrologer_id' => 'required'
-            ]);
-
-            if ($validator->fails()) {
-                DB::rollback();
-                return response()->json([
-                    'error' => $validator->messages(),
-                    'status' => 400,
-                ], 400);
-            }
-
-            if ($slotError = $this->validatePujaSlotIfProvided($req, (int) $id)) {
-                return $slotError;
-            }
-
-            $profileboostListing = ProfileBoosted::where('astrologer_id', $request->astrologer_id)->latest()
+            $profileboostListing = ProfileBoosted::where('astrologer_id', $astrologerId)->latest()
                 ->get();
 
             return response()->json([
@@ -1846,7 +1813,7 @@ class PujaController extends Controller
                         ]);
                     }
                 } catch (\Exception $ex) {
-                    Log::error('Astro cancel notif error: ' . $ex->getMessage());
+                    \Illuminate\Support\Facades\Log::error('Astro cancel notif error: ' . $ex->getMessage());
                 }
             }
 
@@ -1924,6 +1891,7 @@ class PujaController extends Controller
                 return asset($clean);
             };
 
+            /** @var \Illuminate\Pagination\LengthAwarePaginator $orders */
             $orders->getCollection()->transform(function ($order) use ($userId, $formatMediaUrl) {
                 $order->enrichWithFormAndCustomerDetails();
 

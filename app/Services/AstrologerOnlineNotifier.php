@@ -30,6 +30,21 @@ class AstrologerOnlineNotifier
     private const COOLDOWN_KEY = 'astro_online_push:';
 
     /**
+     * A chat or call is over: the astrologer can take the next one. Done here directly; asking our own API over HTTP
+     * ties up a second server process and stalls when the server is busy. Never stops the caller.
+     */
+    public static function markAvailable(Request $request, $astrologerId): void
+    {
+        try {
+            self::updateStatus(new Request(['token' => $request->token]), $astrologerId, [
+                'chatStatus' => 'Online', 'chatWaitTime' => null, 'callStatus' => 'Online', 'callWaitTime' => null,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Astrologer status reset failed', ['astrologerId' => self::idForLog($astrologerId), 'error' => class_basename($e)]);
+        }
+    }
+
+    /**
      * @param mixed $astrologerId the raw request value, used for the update exactly as before
      * @param array $status       the same ['chatStatus'|'callStatus' => ..., '*WaitTime' => ...] the controller built
      */

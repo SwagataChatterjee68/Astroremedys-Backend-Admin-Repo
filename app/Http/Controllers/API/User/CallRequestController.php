@@ -1530,17 +1530,7 @@ public function addCallRequest(Request $req)
 
             $deduction = (float) ($final['deduction'] ?? 0);
 
-            foreach (['/api/addCallStatus', '/api/addStatus'] as $statusPath) {
-                try {
-                    Http::withoutVerifying()->timeout(5)->post(url('/') . $statusPath, [
-                        'token' => $req->token,
-                        'status' => 'Online',
-                        'astrologerId' => $callData->astrologerId
-                    ]);
-                } catch (\Throwable $e) {
-                    logger()->warning('Call end: astrologer status reset failed', ['callId' => $req->callId, 'path' => $statusPath, 'error' => class_basename($e)]);
-                }
-            }
+            \App\Services\AstrologerOnlineNotifier::markAvailable($req, $callData->astrologerId);
 
             try {
                 $firebaseProjectId = DB::table('systemflag')->where('name', 'firebaseprojectId')->select('value')->first();
@@ -1632,17 +1622,7 @@ public function addCallRequest(Request $req)
 
             CallEventNotifier::notifyAstrologerCancelled($callData);
 
-            foreach (['/api/addCallStatus', '/api/addStatus'] as $statusPath) {
-                try {
-                    Http::withoutVerifying()->timeout(5)->post(url('/') . $statusPath, [
-                        'token' => $req->token,
-                        'status' => 'Online',
-                        'astrologerId' => $callData->astrologerId
-                    ])->json();
-                } catch (\Throwable $e) {
-                    logger()->warning('Call cancel: astrologer status reset failed', ['callId' => $callData->id, 'path' => $statusPath, 'error' => class_basename($e)]);
-                }
-            }
+            \App\Services\AstrologerOnlineNotifier::markAvailable($req, $callData->astrologerId);
             DB::table('astrologers')->where('id', $callData->astrologerId)->update([
                 'callStatus' => 'Online',
                 'chatStatus' => 'Online',

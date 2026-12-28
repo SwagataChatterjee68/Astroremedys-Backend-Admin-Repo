@@ -217,14 +217,8 @@ class ApiMasterAiChatBotController extends Controller
         $auth = resolveUserAndToken($request);
         if ($auth['user']) {
             $userId=$auth['user']->id;
-            $session        = new Session();
-            $token          = $session->get('token');
-            $getsystemflag  = Http::withoutVerifying()->post(url('/') . '/api/getSystemFlag',[
-                'token' => $token,
-                ])->json();
-                
-                $getsystemflag  = collect($getsystemflag['recordList']);
-                $currency       = $getsystemflag->where('name', 'currencySymbol')->first();
+            // Read directly: calling our own API from here ties up a second server process and stalls when several apps open at once.
+            $currency = \App\Models\AdminModel\SystemFlag::where('name', 'currencySymbol')->first();
                 
                 $user_balance   = UserWallet::where('userId', $userId)->value('amount');
                 $astrologer     = AiAstrologer::where('type','master')->first();
@@ -280,13 +274,8 @@ class ApiMasterAiChatBotController extends Controller
            $auth = resolveUserAndToken($request);
            if ($auth['user']) {
                 $userId         = $auth['user']->id;
-                $session        = new Session();
-                $token          = $session->get('token');
-                $getsystemflag  = Http::withoutVerifying()->post(url('/') . '/api/getSystemFlag',[
-                    'token' => $token,
-                    ])->json();
-                    $getsystemflag  = collect($getsystemflag['recordList']);
-                    $currency       = $getsystemflag->where('name', 'currencySymbol')->first();
+                // Read directly: calling our own API from here ties up a second server process and stalls when several apps open at once.
+                $currency = \App\Models\AdminModel\SystemFlag::where('name', 'currencySymbol')->first();
                     
                     $user_balance   = UserWallet::where('userId', $userId)->value('amount');
                     $astrologer     = AiAstrologer::where('type','master')->first();
