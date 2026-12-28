@@ -3,9 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\AdminModel\AdminGetCommission;
 use App\Models\Astrologer;
-use App\Models\UserModel\UserOrder;
+use App\Services\EarningsReportService;
 use Carbon\Carbon;
 use DateTime;
 use Illuminate\Http\Request;
@@ -114,10 +113,8 @@ class DashboardController extends Controller
                 $totalCourseOrders = DB::table('course_orders')
                 ->count();
 
-                // Get all user orders of type 'aiChat'
-                $userOrder = UserOrder::where('orderType', 'aiChat')->get();
-                $aichatearning = $userOrder->sum('totalPayable');
-                $totalEarning = AdminGetCommission::get()->sum('amount');
+                // Same calculation as the Admin Earnings page
+                $totalEarning = EarningsReportService::adminTotal();
 
 
                 $topAstrologers = DB::table('astrologers')
@@ -151,7 +148,7 @@ class DashboardController extends Controller
                         $astrologer->totalChatRequest = $totalChat;
                     }
                 }
-                $currentDate = Carbon::now();
+                $currentDate = Carbon::now()->startOfMonth(); // from the 31st, subMonth() would skip shorter months
                 $last12Months = [];
                 $last12Months[] = $currentDate->format('Y-m');
                 for ($i = 1; $i <= 11; $i++) {
@@ -159,6 +156,7 @@ class DashboardController extends Controller
                     $last12Months[] = $lastMonth->format('Y-m');
                 }
                 $last12Months = array_reverse($last12Months);
+                $monthlyEarning = EarningsReportService::adminByMonth($last12Months[0]);
                 $call = [];
                 $chat = [];
                 $report = [];
@@ -187,13 +185,6 @@ class DashboardController extends Controller
                         ->wheremonth('created_at', '=', $last12monthofmonth)
                         ->groupBy(DB::raw(MONTHGROUP))
                         ->get();
-                    $monthyCommission = DB::table('admin_get_commissions')
-                        ->selectRaw('month(created_at) as month')
-                        ->selectRaw('sum(amount) as totalEarning')
-                        ->whereyear('created_at', '=', $last12monthyear)
-                        ->wheremonth('created_at', '=', $last12monthofmonth)
-                        ->groupBy(DB::raw(MONTHGROUP))
-                        ->get();
                     $dateObj = DateTime::createFromFormat('!m', $last12monthofmonth);
                     $data = array(
                         'callMonth' => $dateObj->format('M'),
@@ -213,7 +204,7 @@ class DashboardController extends Controller
                     $monthCommission = array(
                         'month' => $dateObj->format('M'),
                         'commissionYear' => $last12monthyear,
-                        'totalEarning' => $monthyCommission && count($monthyCommission) > 0 ? $monthyCommission[0]->totalEarning : 0,
+                        'totalEarning' => round($monthlyEarning[$last12Months[$i]] ?? 0, 2),
                     );
                     array_push($call, $data);
                     array_push($chat, $chatData);

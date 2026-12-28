@@ -121,6 +121,17 @@ class AdminEarningPagesTest extends TestCase
         ], $split);
     }
 
+    public function test_dashboard_total_and_months_match_the_admin_earnings_page(): void
+    {
+        DB::table('consultation_bookings')->where('id', 1)->update(['session_end_time' => '2026-11-20 12:00:00']);
+        $rows = EarningsReportService::adminRows(new Request())->get();
+
+        $this->assertEqualsWithDelta($rows->sum('admin_earning'), EarningsReportService::adminTotal(), 0.001);
+        $this->assertEqualsWithDelta(995.82, EarningsReportService::adminTotal(), 0.001);
+        $this->assertEqualsWithDelta(['2026-11' => 150, '2026-12' => 845.82], EarningsReportService::adminByMonth('2026-01'), 0.001);
+        $this->assertEqualsWithDelta(['2026-12' => 845.82], EarningsReportService::adminByMonth('2026-12'), 0.001);
+    }
+
     public function test_admin_page_shows_deleted_accounts_and_filters(): void
     {
         $this->page('/admin/adminEarnings')->assertSee('Showing 1 to 12 of 12 entries')

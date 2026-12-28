@@ -77,6 +77,21 @@ class EarningsReportService
         return DB::query()->fromSub($rows, 'e');
     }
 
+    /** What the admin earned in total: the same rows as on the Admin Earnings page */
+    public static function adminTotal(): float
+    {
+        return (float) self::rows()->sum('e.admin_earning');
+    }
+
+    /** What the admin earned per month, as ['2026-12' => 1234.5] */
+    public static function adminByMonth(string $from): array
+    {
+        return self::rows()->where('e.earned_at', '>=', $from . '-01 00:00:00')
+            ->selectRaw('SUBSTR(e.earned_at, 1, 7) as ym, SUM(e.admin_earning) as earned')
+            ->groupByRaw('SUBSTR(e.earned_at, 1, 7)')
+            ->pluck('earned', 'ym')->map(fn ($v) => (float) $v)->all();
+    }
+
     /** Rows of the Admin Earnings page with names, filtered as on that page, newest first */
     public static function adminRows(Request $request): Builder
     {
