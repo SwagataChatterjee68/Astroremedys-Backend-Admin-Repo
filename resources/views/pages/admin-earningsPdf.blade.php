@@ -50,23 +50,14 @@
         @foreach ($earnings as $earning)
             <tr>
                 <td>{{ ++$no }}</td>
-                <td>{{ $earning->userName?$earning->userName:'--' }}</td>
+                <td>{{ $earning->userName }}</td>
                 <td>{{ $earning->astrologerName }}</td>
-                <td>{{ $earning->orderType ? $earning->orderType : '--' }}</td>
-                @if($authuser->country=='India')
-
-                <td>{{ $earning->totalMin ? $earning->totalMin.' min' : '--' }}</td>
-                @php
-                $earning->totalPayable=convertusdtoinr( $earning->totalPayable,$earning->inr_usd_conversion_rate?:1);
-                $earning->adminearningAmount=convertusdtoinr(  $earning->adminearningAmount,$earning->inr_usd_conversion_rate?:1);
-            @endphp
-        @endif
-                <td>{{ $earning->totalPayable ? number_format($earning->totalPayable,2) : '--' }}</td>
-                <td>{{  number_format($earning->totalPayable-$earning->adminearningAmount,2) ?? '--'}}</td>
-                <td>{{ $earning->adminearningAmount ? number_format($earning->adminearningAmount,2) : '--' }}</td>
-                <td> {{ date('d-m-Y h:i a', strtotime($earning->updated_at)) ? date('d-m-Y h:i a', strtotime($earning->updated_at)) : '--' }}
-                </td>
-
+                <td>{{ $earning->typeLabel }}</td>
+                <td>{{ $earning->minutes }}</td>
+                <td>{{ number_format($earning->total, 2) }}</td>
+                <td>{{ number_format($earning->astrologer_earning, 2) }}</td>
+                <td>{{ number_format($earning->admin_earning, 2) }}</td>
+                <td>{{ $earning->date }}</td>
             </tr>
         @endforeach
     </table>

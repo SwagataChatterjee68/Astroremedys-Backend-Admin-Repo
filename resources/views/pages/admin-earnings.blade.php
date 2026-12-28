@@ -36,13 +36,9 @@
                 <form action="{{ route('adminEarnings') }}" method="GET" id="dropdownForm">
                 <select name="orderType" id="orderType" class="form-control  box mr-2 ml-5">
                     <option value="">Order Type</option>
-                    <option value="chat" {{ request('orderType') == 'chat' ? 'selected' : '' }}>Chat</option>
-                    <option value="call" {{ request('orderType') == 'call' ? 'selected' : '' }}>Call</option>
-                  {{--  <option value="puja" {{ request('orderType') == 'puja' ? 'selected' : '' }}>Puja</option>
-                    <option value="course" {{ request('orderType') == 'course' ? 'selected' : '' }}>Course</option> --}}
-                    <option value="report" {{ request('orderType') == 'report' ? 'selected' : '' }}>Report</option>
-                    <option value="gift" {{ request('orderType') == 'gift' ? 'selected' : '' }}>Gift</option>
-                    <option value="gift" {{ request('orderType') == 'withdraw' ? 'selected' : '' }}>Withdraw Request</option>
+                    @foreach ($orderTypes as $value => $label)
+                    <option value="{{ $value }}" {{ request('orderType') == $value ? 'selected' : '' }}>{{ $label }}</option>
+                    @endforeach
                 </select>
             </form>
         </div>
@@ -97,7 +93,7 @@
                                         <img class="rounded-full cursor-pointer" src="{{ Str::startsWith($earning->userProfile, ['http://','https://']) ? $earning->userProfile : '/' . $earning->userProfile }}" onerror="this.onerror=null;this.src='/build/assets/images/person.png';" alt="Customer image" onclick="openImage('{{ $earning->userProfile }}')" />
                                     </div>
                                     <div class="ml-4">
-                                        <!-- <div class="font-medium">{{ $earning->user ? $earning->user->name : 'N/A' }}</div> -->
+                                        <div class="font-medium">{{ $earning->userName }}</div>
                                     </div>
                                 </div>
                             </td>
@@ -112,31 +108,25 @@
                                 </div>
                             </td>
                             <td>
-                                <div class="font-medium whitespace-nowrap text-center">{{ $earning->orderType ? $earning->orderType : '--' }}</div>
+                                <div class="font-medium whitespace-nowrap text-center">{{ $earning->typeLabel }}</div>
                             </td>
 
                             <td>
-                                <div class="font-medium whitespace-nowrap text-center">{{ $earning->totalMin ? $earning->totalMin.' min' : '--' }}</div>
+                                <div class="font-medium whitespace-nowrap text-center">{{ $earning->minutes }}</div>
                             </td>
 
-                            @if($authuser->country=='India')
-                                @php
-                                    $earning->totalPayable=convertusdtoinr( $earning->totalPayable,$earning->inr_usd_conversion_rate?:1);
-                                    $earning->adminearningAmount=convertusdtoinr(  $earning->adminearningAmount,$earning->inr_usd_conversion_rate?:1);
-                                @endphp
-                            @endif
                             <td>
-                                <div class="font-medium whitespace-nowrap text-center">{{ $currency->value }}{{ $earning->totalPayable ? number_format($earning->totalPayable,2) : '--' }}</div>
+                                <div class="font-medium whitespace-nowrap text-center">{{ $currency->value }}{{ number_format($earning->total, 2) }}</div>
                             </td>
                             <td>
-                                <div class="font-medium whitespace-nowrap text-center">{{ $currency->value }}{{  number_format($earning->totalPayable-$earning->adminearningAmount,2) ?? '--'}}</div>
+                                <div class="font-medium whitespace-nowrap text-center">{{ $currency->value }}{{ number_format($earning->astrologer_earning, 2) }}</div>
                             </td>
                             <td>
-                                <div class="font-medium whitespace-nowrap text-center">{{ $currency->value }}{{ $earning->adminearningAmount ? number_format($earning->adminearningAmount,2) : '--' }}</div>
+                                <div class="font-medium whitespace-nowrap text-center">{{ $currency->value }}{{ number_format($earning->admin_earning, 2) }}</div>
                             </td>
 
                             <td class="text-center">
-                                {{ date('d-m-Y h:i a', strtotime($earning->updated_at)) ? date('d-m-Y h:i a', strtotime($earning->updated_at)) : '--' }}
+                                {{ $earning->date }}
                             </td>
 
 
@@ -176,7 +166,7 @@
             <ul class="pagination" id="pagination">
                 <li class="page-item {{ $page == 1 ? 'disabled' : '' }}">
                     <a class="page-link"
-                        href="{{ route('adminEarnings', ['page' => $page - 1, 'searchString' => $searchString]) }}">
+                        href="{{ route('adminEarnings', ['page' => $page - 1, 'searchString' => $searchString, 'orderType' => request('orderType'), 'from_date' => $from_date, 'to_date' => $to_date]) }}">
                         <i class="w-4 h-4" data-lucide="chevron-left"></i>
                     </a>
                 </li>
@@ -191,7 +181,7 @@
                 @if ($startPage > 1)
                     <li class="page-item">
                         <a class="page-link"
-                            href="{{ route('adminEarnings', ['page' => 1, 'searchString' => $searchString]) }}">1</a>
+                            href="{{ route('adminEarnings', ['page' => 1, 'searchString' => $searchString, 'orderType' => request('orderType'), 'from_date' => $from_date, 'to_date' => $to_date]) }}">1</a>
                     </li>
                     @if ($startPage > 2)
                         <li class="page-item disabled">
@@ -203,7 +193,7 @@
                 @for ($i = $startPage; $i <= $endPage; $i++)
                     <li class="page-item {{ $page == $i ? 'active' : '' }}">
                         <a class="page-link"
-                            href="{{ route('adminEarnings', ['page' => $i, 'searchString' => $searchString]) }}">{{ $i }}</a>
+                            href="{{ route('adminEarnings', ['page' => $i, 'searchString' => $searchString, 'orderType' => request('orderType'), 'from_date' => $from_date, 'to_date' => $to_date]) }}">{{ $i }}</a>
                     </li>
                 @endfor
 
@@ -215,13 +205,13 @@
                     @endif
                     <li class="page-item">
                         <a class="page-link"
-                            href="{{ route('adminEarnings', ['page' => $totalPages, 'searchString' => $searchString]) }}">{{ $totalPages }}</a>
+                            href="{{ route('adminEarnings', ['page' => $totalPages, 'searchString' => $searchString, 'orderType' => request('orderType'), 'from_date' => $from_date, 'to_date' => $to_date]) }}">{{ $totalPages }}</a>
                     </li>
                 @endif
 
                 <li class="page-item {{ $page == $totalPages ? 'disabled' : '' }}">
                     <a class="page-link"
-                        href="{{ route('adminEarnings', ['page' => $page + 1, 'searchString' => $searchString]) }}">
+                        href="{{ route('adminEarnings', ['page' => $page + 1, 'searchString' => $searchString, 'orderType' => request('orderType'), 'from_date' => $from_date, 'to_date' => $to_date]) }}">
                         <i class="w-4 h-4" data-lucide="chevron-right"></i>
                     </a>
                 </li>
@@ -296,6 +286,9 @@ function Validate(event) {
                     url: "{{ route('printAdminEarnings') }}",
                     data: {
                         "searchString": searchString,
+                        "orderType": @json(request('orderType')),
+                        "from_date": @json($from_date),
+                        "to_date": @json($to_date),
                     },
                     xhrFields: {
                         responseType: 'blob'
@@ -324,6 +317,9 @@ function Validate(event) {
                     url: "{{ route('exportAdminEarningCSV') }}",
                     data: {
                         "searchString": searchString,
+                        "orderType": @json(request('orderType')),
+                        "from_date": @json($from_date),
+                        "to_date": @json($to_date),
                     },
                     xhrFields: {
                         responseType: 'blob'

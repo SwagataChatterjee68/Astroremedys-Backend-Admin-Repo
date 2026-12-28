@@ -46,18 +46,16 @@
 
     @if ($totalRecords > 0)
         <!-- BEGIN: Data List -->
-        <div class="intro-y col-span-12 overflow-auto lg:overflow-visible list-table">
+        <div class="intro-y col-span-12 overflow-auto list-table">
             <table class="table table-report mt-2" aria-label="customer-list">
                 <thead class="sticky-top">
                     <tr>
                         <th class="whitespace-nowrap">#</th>
                         <th class="text-center whitespace-nowrap">{{ ucwords($professionTitle) }}</th>
                         <th class="text-center whitespace-nowrap">Total Earning</th>
-                        <th class="text-center whitespace-nowrap">Chat Earning</th>
-                        <th class="text-center whitespace-nowrap">Call Earning</th>
-                        <th class="text-center whitespace-nowrap">Report Earning</th>
-                        <th class="text-center whitespace-nowrap">Gift Earning</th>
-{{-- <th class="text-center whitespace-nowrap">Puja Earning</th> --}}
+                        @foreach (['Chat', 'Call', 'Consultation', 'Reiki', 'Puja', 'Report', 'Gift'] as $service)
+                        <th class="text-center whitespace-nowrap">{{ $service }}</th>
+                        @endforeach
                         <th class="text-center whitespace-nowrap">Withdrawals</th>
                         <th class="text-center whitespace-nowrap">Balance Amount</th>
                         <th class="text-center whitespace-nowrap">Action</th>
@@ -75,63 +73,10 @@
                        <td class="text-center">
                            {{ $earning->astrologerName }}
                        </td>
-                       <td class="text-center">{{ $currency->value }}
-                           @if ($earning->totalEarning)
-                              {{ number_format($earning->chatEarning + $earning->callEarning + $earning->reportEarning + $earning->giftEarning,2) }}
-                           @else
-                               0
-                           @endif
-                       </td>
-                       <td class="text-center">
-                           {{ $currency->value }}
-                           @if ($earning->chatEarning)
-                               {{ number_format($earning->chatEarning ,2)}}
-                           @else
-                               0
-                           @endif
-                       </td>
-                       {{-- <td class="text-center">
-                           {{ $currency->value }}
-                           @if ($earning->aichatearning)
-                               {{ $earning->aichatearning }}
-                           @else
-                               0
-                           @endif
-                       </td> --}}
-                       <td class="text-center">
-                           {{ $currency->value }}
-                           @if ($earning->callEarning)
-                               {{ number_format($earning->callEarning,2) }}
-                           @else
-                               0
-                           @endif
-                       </td>
-                       <td class="text-center">
-                           {{ $currency->value }}
-                           @if ($earning->reportEarning)
-                               {{ number_format($earning->reportEarning,2)}}
-                           @else
-                               0
-                           @endif
-                       </td>
-
-                       <td class="text-center">
-                           {{ $currency->value }}
-                           @if ($earning->giftEarning)
-                               {{ number_format($earning->giftEarning,2) }}
-                           @else
-                               0
-                           @endif
-                       </td>
-{{-- <td class="text-center">
-                           {{ $currency->value }}
-                           @if ($earning->pujaEarning)
-                               {{ number_format($earning->pujaEarning,2) }}
-                           @else
-                               0
-                           @endif
-                       </td> --}}
-
+                       <td class="text-center">{{ $currency->value }} {{ number_format($earning->totalEarning, 2) }}</td>
+                       @foreach (['chat', 'call', 'consultation', 'reiki', 'puja', 'report', 'gift'] as $service)
+                       <td class="text-center">{{ $currency->value }} {{ number_format($earning->earned[$service] ?? 0, 2) }}</td>
+                       @endforeach
                        <td class="text-center">
                            {{ $currency->value }}
                            @if ($earning->totalWithdrawal)
@@ -189,7 +134,7 @@
                 @if ($startPage > 1)
                     <li class="page-item">
                         <a class="page-link"
-                            href="{{ route('astrologerEarning', ['page' => $page - 1]) }}">1</a>
+                            href="{{ route('astrologerEarning', ['page' => 1]) }}">1</a>
                     </li>
                     @if ($startPage > 2)
                         <li class="page-item disabled">
@@ -201,7 +146,7 @@
                 @for ($i = $startPage; $i <= $endPage; $i++)
                     <li class="page-item {{ $page == $i ? 'active' : '' }}">
                         <a class="page-link"
-                            href="{{ route('astrologerEarning', ['page' => $page - 1]) }}">{{ $i }}</a>
+                            href="{{ route('astrologerEarning', ['page' => $i]) }}">{{ $i }}</a>
                     </li>
                 @endfor
 
@@ -213,13 +158,13 @@
                     @endif
                     <li class="page-item">
                         <a class="page-link"
-                            href="{{ route('astrologerEarning', ['page' => $page - 1]) }}">{{ $totalPages }}</a>
+                            href="{{ route('astrologerEarning', ['page' => $totalPages]) }}">{{ $totalPages }}</a>
                     </li>
                 @endif
 
                 <li class="page-item {{ $page == $totalPages ? 'disabled' : '' }}">
                     <a class="page-link"
-                        href="{{ route('astrologerEarning', ['page' => $page - 1]) }}">
+                        href="{{ route('astrologerEarning', ['page' => $page + 1]) }}">
                         <i class="w-4 h-4" data-lucide="chevron-right"></i>
                     </a>
                 </li>

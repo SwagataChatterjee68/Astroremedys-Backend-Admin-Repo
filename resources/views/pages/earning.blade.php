@@ -45,6 +45,8 @@
                     <option value="chat" {{ request('orderType') == 'chat' ? 'selected' : '' }}>Chat</option>
                     <option value="call" {{ request('orderType') == 'call' ? 'selected' : '' }}>Call</option>
 {{-- <option value="puja" {{ request('orderType') == 'puja' ? 'selected' : '' }}>Puja</option> --}}
+                    <option value="consultation" {{ request('orderType') == 'consultation' ? 'selected' : '' }}>Consultation</option>
+                    <option value="reiki" {{ request('orderType') == 'reiki' ? 'selected' : '' }}>Reiki</option>
                     <option value="course" {{ request('orderType') == 'course' ? 'selected' : '' }}>Course</option>
                     <option value="report" {{ request('orderType') == 'report' ? 'selected' : '' }}>Report</option>
                     <option value="gift" {{ request('orderType') == 'gift' ? 'selected' : '' }}>Gift</option>
@@ -125,7 +127,7 @@
                             <td class="text-center">
                                 {{ $earning->totalMin??'--' }}
                             </td>
-                            @if($earning->orderType=='report' || $earning->orderType=='puja' || $earning->orderType=='course')
+                            @if(in_array($earning->orderType, ['consultation', 'reiki']) || $earning->orderType=='report' || $earning->orderType=='puja' || $earning->orderType=='course')
                             <td class="text-center">
                                 {{ $currency->value }}{{ number_format($earning->totalPayable,2)??'--' }}
                             </td>
