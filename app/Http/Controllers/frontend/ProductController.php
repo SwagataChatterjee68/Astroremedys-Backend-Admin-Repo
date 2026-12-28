@@ -27,7 +27,13 @@ class ProductController extends Controller
 
         $categories = ProductCategory::where('isActive', 1)
             ->orderByRaw('displayOrder IS NULL')->orderBy('displayOrder')->orderBy('id')->get();
-        // Sub categories belong to one category, so they are offered only after a category is chosen
+        // The shop opens on the first category that has sub categories and products. "?all=1" lists every product.
+        if (!$productCategoryId && $searchTerm === '' && !$request->boolean('all')) {
+            $withSubCategories = ProductSubCategory::where('isActive', 1)->pluck('productCategoryId')
+                ->intersect(Product::where('isActive', 1)->distinct()->pluck('productCategoryId'));
+            $productCategoryId = (int) ($categories->whereIn('id', $withSubCategories)->first()->id ?? 0);
+        }
+        // Sub categories belong to one category, so they are offered only when a category is chosen
         $subCategories = !$productCategoryId ? collect() : ProductSubCategory::where('isActive', 1)
             ->where('productCategoryId', $productCategoryId)
             ->orderByRaw('displayOrder IS NULL')->orderBy('displayOrder')->orderBy('id')->get();

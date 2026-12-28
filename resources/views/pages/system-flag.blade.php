@@ -658,6 +658,10 @@
                         } else {
                             spinner.hide();
                         }
+                    },
+                    error: function(xhr) {
+                        spinner.hide();
+                        alert((xhr.responseJSON && xhr.responseJSON.message) || 'The settings could not be saved. Please sign in again and retry.');
                     }
                 });
             });

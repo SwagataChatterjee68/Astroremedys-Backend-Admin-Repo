@@ -35,8 +35,8 @@ $arImg = fn ($path) => empty($path) ? $arUi . '/product.svg' : (Str::startsWith(
     </section>
 
     <section class="ar-sub" aria-label="Selected category">
-        <h2><a href="{{ route('front.getproducts', array_filter(['productCategoryId' => $productCategoryId])) }}">{{ $searchTerm !== '' ? 'Results for “' . Str::limit($searchTerm, 40) . '”' : ($current->name ?? 'All Products') }} <svg width="28" height="12" viewBox="0 0 28 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 6h26M20 1l6 5-6 5"/></svg></a></h2>
-        @if (count($subCategories) > 0)
+        <h2><a href="{{ route('front.getproducts', $productCategoryId ? ['productCategoryId' => $productCategoryId] : ['all' => 1]) }}">{{ $searchTerm !== '' ? 'Results for “' . Str::limit($searchTerm, 40) . '”' : ($current->name ?? 'All Products') }} <svg width="28" height="12" viewBox="0 0 28 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 6h26M20 1l6 5-6 5"/></svg></a></h2>
+        @if ($current)
         <div class="ar-tabs" id="arTabs">
             <a class="{{ $subCategoryId ? '' : 'on' }}" href="{{ route('front.getproducts', array_filter(['productCategoryId' => $productCategoryId])) }}">All</a>
             @foreach ($subCategories as $sub)
@@ -85,7 +85,7 @@ $arImg = fn ($path) => empty($path) ? $arUi . '/product.svg' : (Str::startsWith(
         <div class="ar-empty">
             <h2>No products found</h2>
             <p>Try another category or a different search word.</p>
-            <a class="ar-btn" href="{{ route('front.getproducts') }}">View All Products</a>
+            <a class="ar-btn" href="{{ route('front.getproducts', ['all' => 1]) }}">View All Products</a>
         </div>
         @endif
     </section>

@@ -35,7 +35,7 @@ $refundPage = $footerPages->first(fn ($p) => $p->type && stripos((string) $p->ti
 $waNumber = preg_match('~(?:wa\.me/|phone=)\+?(\d{10,15})~', (string) systemflag('Whatsapp'), $m) ? $m[1] : null;
 @endphp
 <div class="ar">
-    <div class="ar-backbar"><a href="{{ route('front.getproducts') }}">← Back to shop</a></div>
+    <div class="ar-backbar"><a href="{{ route('front.getproducts', ['productCategoryId' => $product->productCategoryId]) }}">← Back to shop</a></div>
     <div class="ar-pwrap">
         <div class="ar-gal">
             <div class="ar-main"><img id="arMain" src="{{ $main }}" onerror="this.onerror=null;this.src='{{ $arUi }}/product.svg';" alt="{{ $product->name }}"></div>

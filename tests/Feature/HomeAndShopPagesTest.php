@@ -161,7 +161,7 @@ class HomeAndShopPagesTest extends TestCase
         $this->product(['name' => 'Emerald 100% Pure', 'productCategoryId' => 32]);
         $this->product(['name' => 'Hidden Thing', 'isActive' => 0]);
 
-        $this->get('/products')->assertOk()->assertSee('Silver Band')->assertSee('Ruby Ring')->assertDontSee('Hidden Thing');
+        $this->get('/products?all=1')->assertOk()->assertSee('Silver Band')->assertSee('Ruby Ring')->assertDontSee('Hidden Thing');
         $this->get('/products?productCategoryId=32')->assertSee('Ruby Ring')->assertSee('Emerald')->assertDontSee('Silver Band');
         $this->get('/products?productCategoryId=32&subCategoryId=1')->assertSee('Ruby Ring')->assertDontSee('Emerald');
         $this->get('/products?s=band')->assertSee('Silver Band')->assertDontSee('Ruby Ring');
@@ -260,9 +260,13 @@ class HomeAndShopPagesTest extends TestCase
         $other = DB::table('product_categories')->insertGetId(['name' => 'Bracelet Test', 'isActive' => 1]);
         DB::table('product_sub_categories')->insert(['name' => 'Blue Sapphire', 'productCategoryId' => $gem, 'isActive' => 1]);
 
-        $this->get('/products')->assertOk()->assertSee('All Products')->assertSee('Silver Band')->assertDontSee('Blue Sapphire')->assertDontSee('id="arTabs"', false);
+        $this->get('/products?all=1')->assertOk()->assertSee('All Products')->assertSee('Silver Band')->assertDontSee('Blue Sapphire')->assertDontSee('id="arTabs"', false);
+        // Without a choice: the first category that has sub categories and products, or everything when there is none
+        $this->get('/products')->assertOk()->assertSee('All Products')->assertSee('Silver Band');
+        $this->product(['name' => 'Sapphire Ring', 'slug' => 'sapphire-ring', 'productCategoryId' => $gem]);
+        $this->get('/products')->assertOk()->assertSee('Blue Sapphire')->assertSee('Sapphire Ring')->assertDontSee('Silver Band')->assertDontSee('All Products');
         $this->get("/products?productCategoryId=$gem")->assertOk()->assertSee('Blue Sapphire')->assertSee('id="arTabs"', false);
-        $this->get("/products?productCategoryId=$other")->assertOk()->assertDontSee('Blue Sapphire')->assertDontSee('id="arTabs"', false);
+        $this->get("/products?productCategoryId=$other")->assertOk()->assertDontSee('Blue Sapphire')->assertSee('id="arTabs"', false);
     }
 
     public function test_style_and_script_addresses_change_with_the_file_content(): void
