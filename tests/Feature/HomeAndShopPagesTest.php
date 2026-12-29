@@ -218,6 +218,11 @@ class HomeAndShopPagesTest extends TestCase
         $this->get('/product/plain')->assertSee('₹ 1,000</del>', false)->assertSee('60% OFF');
         $this->get('/product/wrong')->assertOk()->assertDontSee('% OFF');
         $this->assertSame(1, substr_count($this->get('/products')->getContent(), '<del'));
+
+        // The app gets the same old price, or null
+        $app = collect($this->postJson('/api/getAstromallProduct')->assertOk()->json('recordList'))->pluck('old_price', 'slug');
+        $this->assertEquals(1000, $app['plain']);
+        $this->assertNull($app['wrong']);
     }
 
     public function test_product_page_never_shows_made_up_reviews_or_payment_options(): void

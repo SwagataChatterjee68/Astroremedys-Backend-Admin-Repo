@@ -191,8 +191,7 @@
       if (back) return;
       if (url !== location.href) history.pushState(null, '', url);
       // Chosen from further down the page: go back to the start of the products
-      var nav = document.querySelector('.ar-topnav');
-      var top = over.querySelector('.ar-sub').getBoundingClientRect().top - (nav ? nav.offsetHeight : 0);
+      var top = over.querySelector('.ar-sub').getBoundingClientRect().top - (parseFloat(document.documentElement.style.scrollPaddingTop) || 0);
       if (top < 0) window.scrollBy(0, top);
     }).catch(function () { if (mine === asked) location.href = url; });
   }
@@ -253,16 +252,25 @@
   update();
 })();
 
+/* Height of what stays at the top while scrolling, so nothing ends up behind it */
+(function () {
+  var bar = document.querySelector('.ar-topbar'), nav = document.querySelector('.ar-topnav'), root = document.documentElement;
+  if (!bar || !nav) return;
+  function measure() {
+    var stuck = bar.offsetHeight + (getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0);
+    root.style.setProperty('--bar', bar.offsetHeight + 'px');
+    root.style.setProperty('--stuck', stuck + 'px');
+    root.style.scrollPaddingTop = stuck + 'px';
+  }
+  window.addEventListener('resize', measure);
+  window.addEventListener('load', measure);
+  measure();
+})();
+
 /* Shop banner */
 (function () {
-  var box = document.getElementById('arStick'), nav = document.querySelector('.ar-topnav');
+  var box = document.getElementById('arStick');
   if (!box) return;
-  function place() {
-    // Keyboard focus must not end up behind the menu
-    document.documentElement.style.scrollPaddingTop = (nav ? nav.offsetHeight : 0) + 'px';
-  }
-  window.addEventListener('resize', place);
-  place();
 
   // The strip takes the shape of the first uploaded picture; the space beside it shows the same picture blurred
   box.querySelectorAll('.ar-slide img').forEach(function (img, i) {

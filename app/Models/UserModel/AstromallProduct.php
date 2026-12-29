@@ -66,7 +66,15 @@ class AstromallProduct extends Model
 
     }
 
-    public $appends = ['other_images'];
+    public $appends = ['other_images', 'old_price'];
+
+    /** Actual price for the app, shown crossed out next to "amount". Null when there is no discount. */
+    public function getOldPriceAttribute(): ?float
+    {
+        return (float) ($this->attributes['mrp'] ?? 0) > 0
+            ? \App\Services\ShopProductService::oldPrice($this, (float) $this->amount, systemflag('walletType'))
+            : null;
+    }
 
     public function getOtherImagesAttribute($val)
     {

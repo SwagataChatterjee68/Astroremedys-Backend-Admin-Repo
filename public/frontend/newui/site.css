@@ -20,7 +20,9 @@ body.ar-ui .wrapper{background-color:var(--cream)!important;padding-top:0!import
 /* The old layout hides sideways overflow on both html and body, which stops position:sticky from working */
 body.ar-ui:not(.modal-open){overflow:visible!important}
 .header.ar-head{display:contents}
-.ar-topbar{position:relative;z-index:1010;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px var(--g);background:#fff!important;color:#000;line-height:normal}
+/* This bar stays while scrolling. On a phone the row below it stays too: the menu and the cart are there. site.js sets --bar and --stuck. */
+.ar-ui .ar-topbar{position:sticky!important;top:0;z-index:1010!important}
+.ar-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px var(--g);background:#fff!important;color:#000;line-height:normal}
 .ar-topbar a,.ar-topnav a{color:inherit;text-decoration:none}
 .ar-brand{flex:none;display:flex;align-items:center;gap:7px;font-size:17px;font-weight:600}
 .ar-brand img{width:34px;height:34px;border-radius:50%;object-fit:cover}
@@ -41,7 +43,7 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
 .ar-ui .ar-cart{position:relative;display:grid;place-items:center;width:40px;height:40px;margin:0;padding:0;border:0!important;background:none!important;box-shadow:none!important;color:inherit!important;cursor:pointer}
 .ar-cart b{position:absolute;top:0;right:0;min-width:17px;padding:0 4px;border-radius:9px;background:#d32020;color:#fff!important;font-size:11px;line-height:17px;text-align:center}
 .ar-cart b[hidden]{display:none}
-.ar-topnav{position:sticky;top:0;z-index:1000;display:flex;justify-content:space-between;align-items:center;padding:4px 3px;background:#fff6c9;color:#27324a;line-height:normal}
+.ar-topnav{position:sticky;top:var(--bar,57px);z-index:1000;display:flex;justify-content:space-between;align-items:center;padding:4px 3px;background:#fff6c9;color:#27324a;line-height:normal}
 .ar-topnav summary{list-style:none;cursor:pointer}.ar-topnav summary::-webkit-details-marker{display:none}
 #arNav>summary{display:grid;place-items:center;width:40px;height:40px;border-radius:8px}
 #arNav[open]>summary{background:#fff}
@@ -73,7 +75,7 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
 }
 @media (min-width:1150px){
  #arNav,.ar-topnav .ar-menu>.ar-only-small{display:none}
- .ar-topnav{padding:4px 14px}
+ .ar-topnav{position:relative;top:0;padding:4px 14px}
  .ar-menu,#arNav[open]+.ar-menu{position:static;display:flex;flex:1;width:auto;max-height:none;overflow:visible;justify-content:space-between;align-items:center;padding:0;border:0;background:none}
  .ar-ui .ar-topnav>.ar-cart{display:none}
  .ar-dd{position:relative}
@@ -169,7 +171,7 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
 .ar-long h3{margin-top:18px!important}.ar-long ul{list-style:disc;padding-left:20px!important;margin-top:8px!important;line-height:1.65}.ar-long ol{padding-left:20px}.ar-long li{margin-top:6px}
 
 /* shop */
-/* Only the menu stays while scrolling; the banner scrolls away with the page. It takes at most 45% of the screen height. */
+/* The banner scrolls away with the page. It takes at most 45% of the screen height. */
 .ar-stick{--bh:150px}
 .ar-over{display:flow-root;position:relative;z-index:1;background:var(--cream)}
 .ar-banner{height:var(--bh);display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#2a2262;scrollbar-width:none}
@@ -257,7 +259,7 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
 .ar-rich{margin-top:8px;line-height:1.6;overflow-wrap:anywhere}.ar .ar-rich p{margin:0 0 8px}.ar .ar-rich ul{list-style:disc;padding-left:20px;margin-bottom:8px}.ar .ar-rich h1,.ar .ar-rich h2,.ar .ar-rich h3,.ar .ar-rich h4{font:700 14px/1.4 Inter,Arial,sans-serif;margin:10px 0 6px}
 .ar-rich.ar-short{max-height:150px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
 .ar .ar-readmore{margin:4px 0 0;padding:4px 0;border:0!important;background:none!important;box-shadow:none!important;color:#c2480a!important;font:700 13px Inter,Arial,sans-serif!important;cursor:pointer}
-.ar-rev{max-width:1000px;margin:0 auto;padding:22px 14px 28px;border-top:6px solid #fff;scroll-margin-top:60px}
+.ar-rev{max-width:1000px;margin:0 auto;padding:22px 14px 28px;border-top:6px solid #fff;scroll-margin-top:8px}
 .ar .ar-rev h2{font:600 20px/normal Inter,Arial,sans-serif;margin-bottom:12px}
 .ar .ar-rev h3{margin:20px 0 10px;font:500 15px/1.35 Inter,Arial,sans-serif}
 .ar-score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;padding:16px;border:1px solid #eee3a8;border-radius:16px;background:#fff}
@@ -323,7 +325,7 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
  .ar-backbar{padding:14px var(--g)}
 }
 @media (min-width:760px){
- .ar-pwrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;padding:28px 14px 20px}.ar-gal{position:sticky;top:64px;align-self:start}
+ .ar-pwrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;padding:28px 14px 20px}.ar-gal{position:sticky;top:calc(var(--stuck,68px) + 16px);align-self:start}
  .ar .ar-thumbs button{width:68px;height:64px}
  .ar .ar-ptitle{font-size:24px}.ar-rrow{gap:10px 18px}.ar .ar-reviews{font-size:15px}.ar-faces i{width:30px;height:30px}
  .ar .ar-pprice{font-size:30px}.ar-pprice del{font-size:20px}.ar-pprice em{font-size:17px}
