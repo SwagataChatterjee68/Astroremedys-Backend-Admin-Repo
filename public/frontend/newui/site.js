@@ -257,7 +257,7 @@
   var bar = document.querySelector('.ar-topbar'), nav = document.querySelector('.ar-topnav'), root = document.documentElement;
   if (!bar || !nav) return;
   function measure() {
-    var stuck = bar.offsetHeight + (getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0);
+    var stuck = bar.offsetHeight + nav.offsetHeight;
     root.style.setProperty('--bar', bar.offsetHeight + 'px');
     root.style.setProperty('--stuck', stuck + 'px');
     root.style.scrollPaddingTop = stuck + 'px';
