@@ -31,11 +31,8 @@ body, html {
     }
 }
 
-/* Sticky Global Headers with Golden Yellow Gradient */
+/* Page title bars with Golden Yellow Gradient. They scroll with the page: only the menu stays at the top. */
 .consultation-header-bar, .details-header-bar, .astro-report-header, .pujalist-header-bar, .reiki-header-bar {
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 100 !important;
     backdrop-filter: blur(10px) !important;
     background: linear-gradient(90deg, #FBC02D 0%, #FFA000 100%) !important;
 }

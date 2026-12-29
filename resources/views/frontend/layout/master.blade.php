@@ -58,7 +58,7 @@
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/fonts/fontawesome-webfont.woff2?v=4.7.0"
         type="font/woff2" crossorigin />
 
-    <link rel="stylesheet" href="{{ asset('public/frontend/css/newcss.css') }}">
+    <link rel="stylesheet" href="{{ asset('public/frontend/css/newcss.css') }}?v={{ substr((string) @md5_file(base_path('public/frontend/css/newcss.css')), 0, 10) }}">
 
     <link rel="stylesheet" href="{{ asset('public/frontend/css/app.min.css') }}">
     <link rel="stylesheet" href="{{ asset('public/frontend/css/app.css') }}">

@@ -231,7 +231,7 @@
 
         <!-- Sidebar Section -->
         <div class="col-lg-4 col-12">
-            <div class="sticky-top" style="top: 100px;">
+            <div>
                 <div class="sidebar-widget">
                     <h2 class="widget-title">Explore More</h2>
 

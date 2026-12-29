@@ -7,11 +7,8 @@
         padding-bottom: 80px;
     }
 
-    /* Sticky Header Bar matching Golden Yellow Theme */
+    /* Title Bar matching Golden Yellow Theme */
     .consultation-header-bar {
-        position: sticky;
-        top: 0;
-        z-index: 1000;
         background: linear-gradient(90deg, #FBC02D 0%, #FFA000 100%) !important;
         color: #000000 !important;
         padding: 16px 0;

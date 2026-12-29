@@ -257,7 +257,6 @@
   var nav = document.querySelector('.ar-topnav'), root = document.documentElement;
   if (!nav) return;
   function measure() {
-    root.style.setProperty('--stuck', nav.offsetHeight + 'px');
     root.style.scrollPaddingTop = nav.offsetHeight + 'px';
   }
   window.addEventListener('resize', measure);

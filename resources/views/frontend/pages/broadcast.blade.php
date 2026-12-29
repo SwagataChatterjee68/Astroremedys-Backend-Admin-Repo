@@ -217,10 +217,7 @@
     }
 
     #LongDescription {
-        position: sticky;
-        top: 68px;
         background: #fff;
-        z-index: 2;
 
     }
 

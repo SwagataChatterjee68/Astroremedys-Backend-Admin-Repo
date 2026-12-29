@@ -7,11 +7,8 @@
         padding-bottom: 90px;
     }
 
-    /* Sticky Header Bar - Golden Amber Theme */
+    /* Title Bar - Golden Amber Theme */
     .details-header-bar {
-        position: sticky;
-        top: 0;
-        z-index: 1000;
         background: linear-gradient(90deg, #f5a623 0%, #e6960f 100%);
         color: #ffffff;
         padding: 16px 0;
