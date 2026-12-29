@@ -41,6 +41,34 @@ class BannerController extends Controller
         return $check->fails() ? $check->errors() : null;
     }
 
+    /** Large banner pictures load slowly, so they are saved at most 1600 wide as WEBP. Returns [content, extension]. */
+    private function lighterPicture($file): array
+    {
+        $original = [file_get_contents($file->getRealPath()), $file->getClientOriginalExtension()];
+        try {
+            $size = @getimagesizefromstring($original[0]);
+            if (!$size || $size[0] * $size[1] > 24000000 || !function_exists('imagewebp')) {
+                return $original;
+            }
+            $picture = imagecreatefromstring($original[0]);
+            imagepalettetotruecolor($picture);
+            if ($size[0] > 1600) {
+                $picture = imagescale($picture, 1600, -1, IMG_BICUBIC);
+            }
+            imagealphablending($picture, false);
+            imagesavealpha($picture, true);
+            ob_start();
+            try {
+                $saved = imagewebp($picture, null, 82);
+            } finally {
+                $webp = ob_get_clean();
+            }
+            return $saved && $webp && strlen($webp) < strlen($original[0]) ? [$webp, 'webp'] : $original;
+        } catch (\Throwable) {
+            return $original;
+        }
+    }
+
     public function addBanner()
     {
         return view('pages.banner-list');
@@ -73,11 +101,11 @@ class BannerController extends Controller
 
                 // Get file and read binary content
                 $file = $req->file('bannerImage');
-                $fileContent = file_get_contents($file->getRealPath());
+                [$fileContent, $extension] = $this->lighterPicture($file);
 
                 // Generate unique file name
                 $time = Carbon::now()->timestamp;
-                $fileName = 'banner_' . $banner->id . '_' . $time . '.' . $file->getClientOriginalExtension();
+                $fileName = 'banner_' . $banner->id . '_' . $time . '.' . $extension;
 
                 // Upload to active storage or local
                 $path = StorageHelper::uploadToActiveStorage($fileContent, $fileName, 'banners');
@@ -172,11 +200,11 @@ class BannerController extends Controller
 
                 // Get file content
                 $file = $req->file('bannerImage');
-                $fileContent = file_get_contents($file->getRealPath());
+                [$fileContent, $extension] = $this->lighterPicture($file);
 
                 // Generate unique file name
                 $time = Carbon::now()->timestamp;
-                $fileName = 'banner_' . $banner->id . '_' . $time . '.' . $file->getClientOriginalExtension();
+                $fileName = 'banner_' . $banner->id . '_' . $time . '.' . $extension;
 
                 // Delete old local file if existed
                 if ($banner->bannerImage && Str::contains($banner->bannerImage, 'storage')) {

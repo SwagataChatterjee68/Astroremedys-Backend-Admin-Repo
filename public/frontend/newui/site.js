@@ -112,25 +112,103 @@
 
 /* Shop: category list and sub category bar */
 (function () {
-  var cats = document.getElementById('arCats'), tabs = document.getElementById('arTabs');
-  if (!cats) return; // the sub category bar (tabs) is there only when the category has sub categories
+  var cats = document.getElementById('arCats');
+  if (!cats) return;
   var all = document.getElementById('arAllCats');
   all.addEventListener('click', function () {
     var open = cats.classList.toggle('ar-open');
     all.setAttribute('aria-expanded', open);
     all.textContent = open ? 'Show Less' : 'See All Categories';
   });
-  document.querySelectorAll('.ar-arrows button').forEach(function (b) {
-    b.addEventListener('click', function () { tabs.scrollBy({ left: b.dataset.dir * 180, behavior: 'smooth' }); });
-  });
-  [cats, tabs].filter(Boolean).forEach(function (box) {
-    var on = box.querySelector('.on'), x = null, start = 0, moved = false;
+  function center(box) {
+    var on = box.querySelector('.on');
     if (on) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
+  }
+  function slider(box) {
+    var x = null, start = 0, moved = false;
+    center(box);
     box.addEventListener('pointerdown', function (e) { moved = false; if (e.pointerType === 'mouse') { x = e.clientX; start = box.scrollLeft; } });
     window.addEventListener('pointermove', function (e) { if (x === null) return; if (Math.abs(e.clientX - x) > 4) { moved = true; box.scrollLeft = start - (e.clientX - x); } });
     window.addEventListener('pointerup', function () { x = null; });
     box.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); } }, true);
     box.addEventListener('dragstart', function (e) { e.preventDefault(); });
+  }
+  // The sub category bar is there only when the category has sub categories; it is drawn again with each category
+  function subBar() {
+    var tabs = document.getElementById('arTabs');
+    if (!tabs) return;
+    slider(tabs);
+    document.querySelectorAll('.ar-arrows button').forEach(function (b) {
+      b.addEventListener('click', function () { tabs.scrollBy({ left: b.dataset.dir * 180, behavior: 'smooth' }); });
+    });
+  }
+  slider(cats);
+  subBar();
+
+  // Category, sub category, page and search: only the products change, the rest of the page stays.
+  // If anything goes wrong the link simply opens as a normal page.
+  var over = document.querySelector('.ar-over'), form = document.querySelector('.ar-search form');
+  var seen = {}, asked = 0, shown = location.href.split('#')[0];
+  if (!over || !form || !window.fetch || !window.DOMParser) return;
+
+  function get(url) {
+    if (!seen[url]) {
+      seen[url] = fetch(url, { credentials: 'same-origin' }).then(function (r) {
+        if (!r.ok || r.redirected) throw new Error('page');
+        return r.text();
+      });
+      seen[url].catch(function () { delete seen[url]; });
+      setTimeout(function () { delete seen[url]; }, 120000); // prices and stock must stay fresh
+    }
+    return seen[url];
+  }
+  function draw(html) {
+    var page = new DOMParser().parseFromString(html, 'text/html');
+    var parts = ['.ar-sub', '.ar-list'].map(function (s) { return [over.querySelector(s), page.querySelector('.ar-over ' + s)]; });
+    var now = cats.querySelectorAll('li'), next = page.querySelectorAll('#arCats li');
+    if (now.length !== next.length || parts.some(function (p) { return !p[0] || !p[1]; })) throw new Error('page');
+    var inBar = parts[0][0].contains(document.activeElement);
+    parts.forEach(function (p) { p[0].outerHTML = p[1].outerHTML; });
+    next.forEach(function (li, i) {
+      var on = li.classList.contains('on'), a = now[i].querySelector('a');
+      now[i].classList.toggle('on', on);
+      if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    });
+    center(cats);
+    subBar();
+    form.elements.s.value = page.querySelector('.ar-search input[name=s]').getAttribute('value') || '';
+    document.title = page.title;
+    var tab = inBar && over.querySelector('.ar-tabs .on');
+    if (tab) tab.focus({ preventScroll: true });
+  }
+  function show(url, back) {
+    var mine = ++asked, list = over.querySelector('.ar-list');
+    list.setAttribute('aria-busy', 'true');
+    get(url).then(function (html) {
+      if (mine !== asked) return; // something else was chosen meanwhile
+      draw(html);
+      shown = url;
+      if (back) return;
+      if (url !== location.href) history.pushState(null, '', url);
+      // Chosen from further down the page: go back to the start of the products
+      var nav = document.querySelector('.ar-topnav'), top = over.querySelector('.ar-sub').getBoundingClientRect().top - (nav ? nav.offsetHeight : 0);
+      if (top < 0) window.scrollBy(0, top);
+    }).catch(function () { if (mine === asked) location.href = url; });
+  }
+  over.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target) return;
+    if (a.origin !== location.origin || a.pathname !== new URL(form.action).pathname) return;
+    e.preventDefault();
+    show(a.href);
+  });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    show(form.action + '?' + new URLSearchParams(new FormData(form)));
+  });
+  window.addEventListener('popstate', function () {
+    var url = location.href.split('#')[0];
+    if (url !== shown) show(url, true);
   });
 })();
 
@@ -174,22 +252,13 @@
   update();
 })();
 
-/* Shop banner: shrinks to a slim strip under the menu while scrolling */
+/* Shop banner: stays under the menu while the page slides over it */
 (function () {
   var box = document.getElementById('arStick'), nav = document.querySelector('.ar-topnav');
   if (!box) return;
-  var waiting = false;
-  function draw() {
-    waiting = false;
-    var navH = nav ? nav.offsetHeight : 0, css = getComputedStyle(box);
-    var most = box.offsetHeight - parseFloat(css.getPropertyValue('--bs'));
-    box.style.setProperty('--nav', navH + 'px');
-    box.style.setProperty('--p', Math.max(0, Math.min(most, navH - box.getBoundingClientRect().top)) + 'px');
-  }
-  function ask() { if (!waiting) { waiting = true; requestAnimationFrame(draw); } }
-  window.addEventListener('scroll', ask, { passive: true });
-  window.addEventListener('resize', ask);
-  draw();
+  function place() { box.style.setProperty('--nav', (nav ? nav.offsetHeight : 0) + 'px'); }
+  window.addEventListener('resize', place);
+  place();
 
   // The strip takes the shape of the first uploaded picture; the space beside it shows the same picture blurred
   box.querySelectorAll('.ar-slide img').forEach(function (img, i) {
@@ -197,8 +266,7 @@
       if (!img.naturalWidth) return;
       if (!i) box.style.setProperty('--ratio', img.naturalWidth / img.naturalHeight);
       img.parentNode.style.setProperty('--pic', 'url("' + img.src + '")');
-      img.parentNode.classList.add('on'); // until then the built-in banner stays
-      ask();
+      img.parentNode.classList.add('on'); // until then a plain light strip shows
     }
     img.addEventListener('load', fit);
     fit();

@@ -96,6 +96,24 @@ class WebsiteShopBannerTest extends TestCase
         $this->get('/products')->assertOk()->assertDontSee($banner->bannerImage, false);
     }
 
+    public function test_a_large_banner_is_saved_smaller(): void
+    {
+        $picture = imagecreatetruecolor(2000, 1000);
+        for ($i = 0; $i < 4000; $i++) {
+            imagefilledellipse($picture, random_int(0, 2000), random_int(0, 1000), 60, 60, random_int(0, 0xffffff));
+        }
+        ob_start();
+        imagepng($picture);
+        $png = ob_get_clean();
+        $this->openAdminPage();
+        $this->upload(['bannerImage' => UploadedFile::fake()->createWithContent('big.png', $png)]);
+        $path = DB::table('banners')->value('bannerImage');
+        $this->assertStringEndsWith('.webp', $path);
+        $saved = public_path(preg_replace('#^public/#', '', $path));
+        $this->assertSame([1600, 800], array_slice(getimagesize($saved), 0, 2));
+        $this->assertLessThan(strlen($png), filesize($saved));
+    }
+
     public function test_the_website_banner_does_not_appear_in_the_customer_app(): void
     {
         $this->openAdminPage();

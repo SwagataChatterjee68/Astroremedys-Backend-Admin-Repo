@@ -169,18 +169,23 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
 .ar-long h3{margin-top:18px!important}.ar-long ul{list-style:disc;padding-left:20px!important;margin-top:8px!important;line-height:1.65}.ar-long ol{padding-left:20px}.ar-long li{margin-top:6px}
 
 /* shop */
-/* The banner stays under the menu while scrolling and shrinks from --bh to --bs (site.js sets --p, the pixels it has shrunk) */
-.ar-stick{--bh:150px;--bs:64px;position:sticky;top:calc(var(--nav,48px) - var(--bh) + var(--bs));z-index:900;height:var(--bh);pointer-events:none}
-.ar-stick .ar-banner{position:absolute;left:0;right:0;bottom:0;pointer-events:auto}
-.ar-banner{height:calc(var(--bh,150px) - var(--p,0px));display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#2a2262;scrollbar-width:none}
+/* The banner stays under the menu in its full size; the rest of the page (.ar-over) slides over it while scrolling */
+.ar-stick{--bh:150px;position:sticky;top:var(--nav,48px);z-index:0}
+.ar-over{display:flow-root;position:relative;z-index:1;background:var(--cream)}
+.ar-banner{height:var(--bh);display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#2a2262;scrollbar-width:none}
 .ar-banner::-webkit-scrollbar{display:none}
 .ar-slide{position:relative;flex:0 0 100%;height:100%;overflow:hidden;scroll-snap-align:center}
 .ar-slide::before{content:"";position:absolute;inset:-30px;background:var(--pic) center/cover;filter:blur(18px) brightness(.75)}
 .ar .ar-slide img{position:relative;width:100%;height:100%;object-fit:contain}
-.ar-slide:not(.on),.ar-slide.on~.ar-banner-own{display:none}
+.ar-slide~.ar-banner-own{display:none}
+.ar-banner:has(.ar-slide){background:#f3e7c4}
+.ar-slide:not(.on)::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#fff8 50%,transparent 70%) 0 0/200% 100%;animation:ar-load 1.4s linear infinite}
+.ar .ar-slide:not(.on) img{opacity:0}.ar .ar-slide img{transition:opacity .25s}
+@keyframes ar-load{from{background-position:150% 0}to{background-position:-50% 0}}
+@media(prefers-reduced-motion:reduce){.ar-slide::after{animation:none!important}}
 .ar-stick:has(.ar-slide){--bh:clamp(96px,calc(100vw/var(--ratio,2)),480px)}
 .ar-banner-own{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(16px,6vw,90px);padding:0 var(--g);color:#fff;overflow:hidden}
-.ar .ar-banner-own p{max-width:560px;font:700 min(clamp(20px,3.4vw,40px),calc((var(--bh) - var(--p,0px))*.34))/1.2 Lora,Georgia,serif}.ar-banner-own u{text-decoration-color:var(--y);text-underline-offset:6px}
+.ar .ar-banner-own p{max-width:560px;font:700 min(clamp(20px,3.4vw,40px),calc(var(--bh)*.34))/1.2 Lora,Georgia,serif}.ar-banner-own u{text-decoration-color:var(--y);text-underline-offset:6px}
 .ar .ar-banner-own img{flex:none;align-self:flex-end;height:88%!important;width:auto!important;border-radius:120px 120px 0 0}
 .ar-search{padding:8px var(--g);background:#ffc4a3}
 .ar-search form{display:flex;gap:8px;margin:0;padding:0;background:none!important}
@@ -196,6 +201,7 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
 .ar-thumb{display:block;height:76px;margin-bottom:6px;border-radius:12px;background:#d9d9d9;overflow:hidden}
 .ar .ar-thumb img{width:100%;height:100%!important;object-fit:cover}
 .ar-cats .on .ar-thumb{outline:3px solid var(--y)}
+.ar-list{transition:opacity .15s}.ar-list[aria-busy=true]{opacity:.4;pointer-events:none}
 .ar-sub{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;margin-top:8px;padding:6px var(--g);background:#ffc4a3}
 .ar .ar-sub h2{max-width:46vw;font:600 15px/normal Inter,Arial,sans-serif}.ar-sub h2 a{display:flex;align-items:center;gap:6px}.ar-sub h2 svg{flex:none;width:18px}
 .ar-tabs{display:flex;gap:4px;min-width:0;overflow-x:auto;padding:2px;scrollbar-width:none;cursor:grab;user-select:none;-webkit-user-select:none}
@@ -307,7 +313,7 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
  .ar-price{flex-flow:row wrap;justify-content:space-between;align-items:center}
  .ar-price del{font-size:13px}.ar-price strong{font-size:18px}.ar-tag{font-size:11px}
  .ar .ar-pcard .ar-btn{min-height:44px;font-size:14px!important}
- .ar-stick{--bh:240px;--bs:90px}.ar-ui .ar .ar-search .ar-btn{height:41px;padding:0 20px;border-radius:11px!important}
+ .ar-stick{--bh:240px}.ar-ui .ar .ar-search .ar-btn{height:41px;padding:0 20px;border-radius:11px!important}
  .ar-search{padding:12px var(--g)}.ar-ui .ar .ar-search input[type=search]{max-width:440px;height:41px;padding:0 16px;border-radius:11px!important;font-size:14px!important}
  .ar-head2{padding:24px var(--g) 12px}.ar .ar-head2 h2{font-size:28px}.ar .ar-head2 button{font-size:17px!important}
  .ar .ar-cats{gap:18px;padding:16px var(--g)}.ar-cats li{flex-basis:128px;font-size:13px}.ar-thumb{height:128px}

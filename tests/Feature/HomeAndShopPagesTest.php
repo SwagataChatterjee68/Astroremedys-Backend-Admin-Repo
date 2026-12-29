@@ -276,6 +276,15 @@ class HomeAndShopPagesTest extends TestCase
             ->assertSeeInOrder(['type="search" name="s" value="silver"', '<button type="submit"', 'Search</button>'], false);
     }
 
+    public function test_shop_keeps_the_parts_that_are_replaced_when_a_category_is_chosen(): void
+    {
+        // site.js takes these parts from the new page and leaves the menu, banner and categories in place
+        $this->product(['name' => 'Silver Band', 'slug' => 'silver-band']);
+        foreach (['/products', '/products?productCategoryId=6', '/products?s=nothing-like-this'] as $url) {
+            $this->get($url)->assertOk()->assertSeeInOrder(['class="ar-over"', 'class="ar-search"', 'name="s"', 'id="arCats"', 'class="ar-sub"', 'class="ar-list"'], false);
+        }
+    }
+
     public function test_style_and_script_addresses_change_with_the_file_content(): void
     {
         // The live server gives every file the same date, so a date cannot tell browsers that a file is new
