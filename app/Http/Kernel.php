@@ -16,6 +16,7 @@ class Kernel extends HttpKernel
     protected $middleware = [
         // \App\Http\Middleware\TrustHosts::class,
         \App\Http\Middleware\TrustProxies::class,
+        \App\Http\Middleware\SecurityHeaders::class,
         \Illuminate\Http\Middleware\HandleCors::class,
         \App\Http\Middleware\PreventRequestsDuringMaintenance::class,
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
@@ -44,7 +45,7 @@ class Kernel extends HttpKernel
 
         'api' => [
             // \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
-            \Illuminate\Routing\Middleware\ThrottleRequests::class.':api',
+            \App\Http\Middleware\LimitRequests::class.':api',
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\TranslateResponse::class,
             \App\Http\Middleware\StripSensitiveFields::class,
@@ -60,6 +61,7 @@ class Kernel extends HttpKernel
      */
     protected $middlewareAliases = [
         'api.auth' => \App\Http\Middleware\ApiAuthenticate::class,
+        'astrologer' => \App\Http\Middleware\EnsureAstrologer::class,
         'api.admin' => \App\Http\Middleware\EnsureApiAdmin::class,
         'kundali.owner' => \App\Http\Middleware\EnsureKundaliOwnership::class,
         'cron.secret' => \App\Http\Middleware\CronSecret::class,

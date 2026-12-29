@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\AdminPanelOnly;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,12 @@ class LoginController extends Controller
             } elseif (count($user) == 0) {
                 return response()->json([
                     'error' => ['Invalid Credentials'],
+                ]);
+            }
+            // Customers and astrologers also have a password; the panel is only for admins and team members
+            if (!AdminPanelOnly::isStaff($user[0]->id)) {
+                return response()->json([
+                    'error' => ['Invalid Credential'],
                 ]);
             }
             if ($request->email && $request->password && Auth::attempt(['email' => $request->email, 'password' => $request->password, 'isDelete' => 0])) {

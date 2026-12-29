@@ -691,11 +691,11 @@ Route::post('connectCall', [ExotelController::class, 'connectCall'])->middleware
 Route::post('StatusCallback/{callId?}', [ExotelController::class, 'StatusCallback']);
 
 // Product Recommend
-Route::post('addProductRecommend', [ProductRecommendController::class, 'addProductRecommend'])->name("api.addProductRecommend");
+Route::post('addProductRecommend', [ProductRecommendController::class, 'addProductRecommend'])->name("api.addProductRecommend")->middleware('astrologer');
 Route::post('getProductRecommend', [ProductRecommendController::class, 'getProductRecommend'])->middleware('api.auth');
 
     // Puja Recommend
-    Route::post('addPujaRecommend', [PujaRecommendController::class, 'addPujaRecommend'])->name("api.addPujaRecommend");
+    Route::post('addPujaRecommend', [PujaRecommendController::class, 'addPujaRecommend'])->name("api.addPujaRecommend")->middleware('astrologer');
     Route::post('getPujaRecommend', [PujaRecommendController::class, 'getPujaRecommend'])->middleware('api.auth');
 
     Route::post('getPujaRefund', [PujaController::class, 'getPujaRefund'])->name('getPujaRefund')->middleware('api.auth');
@@ -732,9 +732,9 @@ Route::post('getDocumentList', [AstrologerController::class, 'getDocumentList'])
     Route::post('startPujaCeremony', [AstrologerPujaController::class, 'startPujaCeremony'])->middleware('api.auth');
     Route::post('uploadPujaProof', [AstrologerPujaController::class, 'uploadPujaProof'])->middleware('api.auth');
     Route::post('astrologerPujaList', [AstrologerPujaController::class, 'astrologerPujaList']);
-    Route::post('addAstrologerPuja', [AstrologerPujaController::class, 'addAstrologerPuja']);
-    Route::post('deleteAstrologerPuja', [AstrologerPujaController::class, 'deleteAstrologerPuja']);
-    Route::post('sendPujatoUser', [AstrologerPujaController::class, 'sendPujatoUser'])->name('api.sendPujatoUser');
+    Route::post('addAstrologerPuja', [AstrologerPujaController::class, 'addAstrologerPuja'])->middleware('astrologer:own');
+    Route::post('deleteAstrologerPuja', [AstrologerPujaController::class, 'deleteAstrologerPuja'])->middleware('astrologer:own');
+    Route::post('sendPujatoUser', [AstrologerPujaController::class, 'sendPujatoUser'])->name('api.sendPujatoUser')->middleware('astrologer:own');
 
     // Show Suggested Puja to user
     Route::post('suggestedAstrologerPuja', [AstrologerPujaController::class, 'suggestedAstrologerPuja']);

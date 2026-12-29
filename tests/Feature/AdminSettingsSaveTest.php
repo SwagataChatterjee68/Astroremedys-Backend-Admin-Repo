@@ -19,7 +19,7 @@ class AdminSettingsSaveTest extends TestCase
         parent::setUp();
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:', 'cache.default' => 'array', 'filesystems.r2_enabled' => false]);
         DB::purge('sqlite');
-        foreach (['systemflag' => 'name,value', 'flaggroup' => 'flagGroupName', 'users' => 'name', 'user_roles' => 'userId,roleId',
+        foreach (['systemflag' => 'name,value', 'flaggroup' => 'flagGroupName', 'users' => 'name,email,isDelete,deleted_at', 'user_roles' => 'userId,roleId',
             'permissions' => 'name', 'role_has_permissions' => 'role_id,permission_id'] as $table => $columns) {
             Schema::create($table, function (Blueprint $t) use ($columns) {
                 $t->id();

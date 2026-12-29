@@ -1082,7 +1082,7 @@ class LiveAstroController extends Controller
             ]);
         }
 
-        $schedule = LiveAstro::find($id);
+        $schedule = LiveAstro::where('astrologerId', request()->attributes->get('astrologer_id'))->find($id); // own schedules only
 
         if (!$schedule) {
             return response()->json([
@@ -1104,7 +1104,7 @@ class LiveAstroController extends Controller
 
     public function deleteLiveSchedule($id)
     {
-        $schedule = LiveAstro::find($id);
+        $schedule = LiveAstro::where('astrologerId', request()->attributes->get('astrologer_id'))->find($id); // own schedules only
 
         if (!$schedule) {
             return response()->json([

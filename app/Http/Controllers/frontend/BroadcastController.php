@@ -88,7 +88,9 @@ class BroadcastController extends Controller
             'token' => $token,
             'agoraAppIdValue' => $agoraAppIdValue,
             'puja' => $puja,
-            'roomuid' => $roomuid
+            'roomuid' => $roomuid,
+            // Only the astrologer's page gets a working link to end the puja
+            'endPujaUrl' => $roomuid === 'astrologer' ? url(\Illuminate\Support\Facades\URL::signedRoute('broadcast.endpuja', ['puja_id' => $puja->id], null, false)) : null,
         ]);
     }
 
@@ -100,7 +102,8 @@ class BroadcastController extends Controller
             'puja_id' => 'required|exists:pujas,id',
         ]);
 
-        $puja = Puja::findOrFail($request->puja_id);
+        // From the signed link, not from the sent form
+        $puja = Puja::findOrFail($request->query('puja_id'));
         $puja->isPujaEnded = true;
         $puja->actual_puja_endtime = Carbon::now();
         $puja->save();

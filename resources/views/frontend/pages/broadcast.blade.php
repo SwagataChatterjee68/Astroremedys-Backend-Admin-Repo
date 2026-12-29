@@ -688,7 +688,7 @@
                     confirmButtonText: 'Yes, end it!'
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        axios.post('{{ route("broadcast.endpuja") }}', {
+                        axios.post(@json($endPujaUrl), {
                             puja_id: {{ $puja->id }}
                         })
                         .then(res => {

@@ -82,13 +82,20 @@ class AuthController extends Controller
         //     ]);
         if (Auth::guard('web')->check()) {
             $user = Auth::guard('web')->user();
-            if ($user && !password_verify($request->old, $user->password)) {
+            if (!is_string($request->old) || !password_verify($request->old, (string) $user->password)) {
                 return response()->json([
                     'error' => ["Password doesn't match with old password"],
+                ]);
+            } elseif (!is_string($request->new) || strlen($request->new) < 8) {
+                return response()->json([
+                    'error' => ['New password must have at least 8 characters'],
                 ]);
             } else {
                 $user->password = Hash::make($request->new);
                 $user->update();
+                // Login again with the new password
+                Auth::guard('web')->logout();
+                session()->forget('token');
                 return response()->json([
                     'success' => ['Update Password'],
                 ]);

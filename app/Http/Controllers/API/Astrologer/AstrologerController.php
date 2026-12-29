@@ -27,6 +27,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Request as Req;
@@ -2236,7 +2237,7 @@ class AstrologerController extends Controller
             $id = $skillId[0]->id;
             $counsellor = DB::table('astrologers')
                 ->where(function ($q) use ($id, $skillId) {
-                    $q->whereRaw("find_in_set($id,allSkill)")
+                    $q->whereRaw("find_in_set(?, allSkill)", [$id])
                       ->orWhere('primarySkill', '=', $skillId[0]->id);
                 })
                 ->where('isActive', '=', true)
@@ -2287,7 +2288,7 @@ class AstrologerController extends Controller
             }
             $counsellorCountQuery = DB::table('astrologers')
                 ->where(function ($q) use ($id, $skillId) {
-                    $q->whereRaw("find_in_set($id,allSkill)")
+                    $q->whereRaw("find_in_set(?, allSkill)", [$id])
                       ->orWhere('primarySkill', '=', $skillId[0]->id);
                 })
                 ->where('isActive', '=', true)
@@ -3491,7 +3492,7 @@ class AstrologerController extends Controller
                     'order_addresses.country',
                     'order_addresses.pincode',
                     'astromall_products.name as productName'
-                )->addSelect(DB::raw("CONCAT('" . route('order.invoice', '') . "/', order_request.id) as invoice_link"));
+                );
 
                 $orderRequest->orderBy('order_request.id', 'DESC');
                 if ($req->startIndex >= 0 && $req->fetchRecord) {
@@ -3499,6 +3500,10 @@ class AstrologerController extends Controller
                     $orderRequest->take($req->fetchRecord);
                 }
                 $orderRequest = $orderRequest->get();
+                foreach ($orderRequest as $order) {
+                    // Signed, so nobody can open another customer's invoice by changing the number
+                    $order->invoice_link = url(URL::signedRoute('order.invoice', ['id' => $order->id], null, false));
+                }
 
                 $giftList = AstrologerGift::join('gifts', 'gifts.id', 'astrologer_gifts.giftId')
                     ->join('astrologers', 'astrologers.id', '=', 'astrologer_gifts.astrologerId')

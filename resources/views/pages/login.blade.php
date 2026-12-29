@@ -115,11 +115,16 @@ jQuery.ajaxSetup({
        url:"{{ route('loginApi') }}",
        data:{email:email, password:password},
        success:function(data){
-            if(jQuery.isEmptyObject(data.error)){
+            if(typeof data !== 'object'){ // expired page: the answer is the general error page
+                printErrorMsg({password: ['Login failed. Please refresh the page and try again.']});
+            }else if(jQuery.isEmptyObject(data.error)){
                 location.href = data.first;
             }else{
                 printErrorMsg(data.error);
             }
+       },
+       error:function(xhr){
+            printErrorMsg((xhr.responseJSON || {}).error || {password: ['Login failed. Please refresh the page and try again.']});
        }
     });
 

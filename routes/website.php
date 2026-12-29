@@ -259,8 +259,8 @@ Route::middleware(['web'])->prefix($professionTitle)->group(function () use($pro
     Route::get('/kundali-report', [KundaliController::class, 'kundaliReport'])->name('front.kundaliReportSlug');
 
 Route::get('/astro/schedules', [LiveAstroController::class, 'scheduleListweb'])->name('astro.schedules');
-Route::post('/schedule/update/{id}', [LiveAstroController::class, 'updateLiveSchedule'])->name('schedule.update');
-Route::post('/schedule/delete/{id}', [LiveAstroController::class, 'deleteLiveSchedule'])->name('schedule.delete');
+Route::post('/schedule/update/{id}', [LiveAstroController::class, 'updateLiveSchedule'])->name('schedule.update')->middleware('astrologer');
+Route::post('/schedule/delete/{id}', [LiveAstroController::class, 'deleteLiveSchedule'])->name('schedule.delete')->middleware('astrologer');
 
 
 
@@ -274,7 +274,7 @@ Route::post('/schedule/delete/{id}', [LiveAstroController::class, 'deleteLiveSch
 
     Route::get('/broadcast/create/{puja_id}', [BroadcastController::class, 'create'])->name('broadcast.create');
     Route::get('/broadcast/view/{roomId}/{userid}', [BroadcastController::class, 'view'])->name('broadcast.view');
-    Route::post('/broadcast/endpuja', [BroadcastController::class, 'endPujabyAstrologer'])->name('broadcast.endpuja');
+    Route::post('/broadcast/endpuja', [BroadcastController::class, 'endPujabyAstrologer'])->name('broadcast.endpuja')->middleware('signed:relative');
 
 
     Route::get('puja-update-commission', [BroadcastController::class, 'pujaUpdateCommission'])->name('pujaUpdateCommission');

@@ -99,7 +99,7 @@ define('EXPRESSION', '/(?=[A-Z])/');
                                 $capital = preg_split(EXPRESSION, Request::segment(2));
                                 $header = implode(' - ', $capital);
                                 ?>
-                                <a href="/proxxample/{{ (Request::segment(2) == 'user-chat-monitoring') ? 'chat-monitoring' : Request::segment(2) }}"> {{ $header }}</a>
+                                <a href="{{ url('/admin/' . Request::segment(2)) }}"> {{ $header }}</a>
                             @else
                              <a href="{{ url('/admin/' . Request::segment(2)) }}">
                                 {{ ucfirst(str_replace('-', ' ', Request::segment(2))) }}
@@ -167,7 +167,7 @@ define('EXPRESSION', '/(?=[A-Z])/');
                         </a>
                     </li>
                     <li>
-                        <a onclick="document.getElementById('change-modal').reset();"class="dropdown-item hover:bg-white/5 changepassword"
+                        <a onclick="document.getElementById('change-password').reset();" class="dropdown-item hover:bg-white/5 changepassword"
                             href="javascript:;" data-tw-toggle="modal" data-tw-target="#change-modal">
                             <i data-lucide="toggle-right" class="w-4 h-4 mr-2"></i> Change Password
                         </a>
@@ -196,7 +196,7 @@ define('EXPRESSION', '/(?=[A-Z])/');
                     <div class="input">
                         <div>
                             <label for="name" class="form-label">Old Password</label>
-                            <input id="old" name="old" type="text" class="form-control"
+                            <input id="old" name="old" type="password" autocomplete="current-password" class="form-control"
                                 placeholder="Old Password" required>
                             <div class="text-danger print-oldPassword-error-msg mb-2" style="display:none">
                                 <ul></ul>
@@ -206,8 +206,8 @@ define('EXPRESSION', '/(?=[A-Z])/');
                     <div class="input mt-3">
                         <div>
                             <label for="name" class="form-label">New Password</label>
-                            <input id="new" name="new" type="password" class="form-control"
-                                placeholder="New Password" required>
+                            <input id="new" name="new" type="password" autocomplete="new-password" class="form-control"
+                                placeholder="New Password (at least 8 characters)" minlength="8" required>
                             <div class="text-danger print-newpassword-error-msg mb-2" style="display:none">
                                 <ul></ul>
                             </div>
@@ -240,15 +240,16 @@ define('EXPRESSION', '/(?=[A-Z])/');
                 processData: false,
                 contentType: false,
                 success: function(data) {
-                    if (jQuery.isEmptyObject(data.error)) {
-                        toastr.options = {
-                            "closeButton": true,
-                            "progressBar": true
-                        }
-                        location.href = "/proxxample/login"
+                    // An expired page answers with the general error page, which is not a success
+                    if (data && data.success) {
+                        alert('Password changed. Please login with the new password.');
+                        location.href = "/admin/login";
                     } else {
-                        printErrorMsg(data.error);
+                        showChangePasswordError((data && data.error) || ['Password was not changed. Please refresh the page and try again.']);
                     }
+                },
+                error: function(xhr) {
+                    showChangePasswordError([(xhr.responseJSON || {}).message || 'Password was not changed. Please refresh the page and try again.']);
                 }
             });
 
@@ -256,12 +257,13 @@ define('EXPRESSION', '/(?=[A-Z])/');
 
        
 
-        function printErrorMsg(msg) {
+        // Own name: many pages have a printErrorMsg of their own that would replace this one
+        function showChangePasswordError(msg) {
             jQuery(".print-oldPassword-error-msg").find("ul").html('');
             jQuery.each(msg, function(key, value) {
                 if (!key) {
                     jQuery(".print-oldPassword-error-msg").css('display', 'block');
-                    jQuery(".print-oldPassword-error-msg").find("ul").append('<li>' + value + '</li>');
+                    jQuery(".print-oldPassword-error-msg").find("ul").append(jQuery('<li>').text(value));
                 }
             });
         }
