@@ -1447,8 +1447,8 @@
             z-index: 200060 !important;
         }
 </style>
-@hasSection('ar_ui')
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" rel="stylesheet">
+@hasSection('ar_ui')
     <script>
         // A picture that fails to load is tried once more before the placeholder is shown
         function arRetry(img, placeholder) {
@@ -1457,12 +1457,12 @@
             setTimeout(function () { img.src = img.src + (img.src.indexOf('?') < 0 ? '?' : '&') + 'retry=1'; }, 1200);
         }
     </script>
-    <link rel="stylesheet" href="{{ asset('public/frontend/newui/site.css') }}?v={{ substr((string) @md5_file(base_path('public/frontend/newui/site.css')), 0, 10) }}">
 @endif
+    <link rel="stylesheet" href="{{ asset('public/frontend/newui/site.css') }}?v={{ substr((string) @md5_file(base_path('public/frontend/newui/site.css')), 0, 10) }}">
 
 </head>
 
-<body class="english country-in Is-Offer @hasSection('ar_ui') ar-ui @endif">
+<body class="english country-in Is-Offer ar-ui @hasSection('ar_ui') ar-page @endif">
     @include('frontend.layout.header')
 
     <div class="wrapper">

@@ -254,13 +254,11 @@
 
 /* Height of what stays at the top while scrolling, so nothing ends up behind it */
 (function () {
-  var bar = document.querySelector('.ar-topbar'), nav = document.querySelector('.ar-topnav'), root = document.documentElement;
-  if (!bar || !nav) return;
+  var nav = document.querySelector('.ar-topnav'), root = document.documentElement;
+  if (!nav) return;
   function measure() {
-    var stuck = bar.offsetHeight + nav.offsetHeight;
-    root.style.setProperty('--bar', bar.offsetHeight + 'px');
-    root.style.setProperty('--stuck', stuck + 'px');
-    root.style.scrollPaddingTop = stuck + 'px';
+    root.style.setProperty('--stuck', nav.offsetHeight + 'px');
+    root.style.scrollPaddingTop = nav.offsetHeight + 'px';
   }
   window.addEventListener('resize', measure);
   window.addEventListener('load', measure);

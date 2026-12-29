@@ -207,6 +207,20 @@ class HomeAndShopPagesTest extends TestCase
         $this->get('/product/not-there')->assertRedirect('404');
     }
 
+    public function test_other_pages_have_the_same_header_menu_cart_and_footer(): void
+    {
+        foreach (['/contact' => null, '/blog' => 'front.getBlog', '/products' => 'front.getproducts'] as $url => $current) {
+            $html = $this->get($url)->assertOk()->assertSee('class="ar-topbar"', false)->assertSee('id="arCart"', false)->assertDontSee('id="navbarNav"', false)->getContent();
+            $this->assertSame(1, substr_count($html, 'newui/site.js'), $url);
+            $this->assertSame(1, substr_count($html, 'class="ar-foot"'), $url);
+            $this->assertSame(1, substr_count($html, 'All Rights Reserved'), $url);
+            $this->assertSame($current ? 1 : 0, substr_count($html, 'aria-current="page">'), $url);
+            if ($current) {
+                $this->assertStringContainsString('href="' . route($current) . '" class="ar-now"', $html);
+            }
+        }
+    }
+
     public function test_product_page_shows_the_old_price_only_when_the_admin_typed_a_higher_one(): void
     {
         $this->product(['slug' => 'plain', 'amount' => '399']);

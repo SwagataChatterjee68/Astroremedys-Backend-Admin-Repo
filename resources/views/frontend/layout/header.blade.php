@@ -605,9 +605,7 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
 
 
 
-@php $arHead = $__env->hasSection('ar_ui'); @endphp
-<div class="header {{ $arHead ? 'ar-head' : '' }}">
-@if ($arHead)
+<div class="header ar-head">
     <header class="ar-topbar">
         <a class="ar-brand" href="{{ route('front.home') }}"><img src="/{{ $logo->value }}" alt="{{ $appName->value }} home"><span class="ar-wide notranslate">{{ $appName->value }}</span></a>
         <a class="ar-talk" href="{{ route('front.talkList') }}">Talk to {{ $professionTitle }}<svg width="28" height="12" viewBox="0 0 28 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 6h26M20 1l6 5-6 5"/></svg></a>
@@ -615,85 +613,6 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
         <div class="ar-actions">
             <button type="button" class="ar-cart ar-cart-top" aria-label="Cart"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10l2.5-8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><b hidden>0</b></button>
             <div id="google_translate_button" class="ar-lang"></div>
-@else
-    <nav class="navbar navbar-expand-lg navbar-light top-navbar" style="z-index: 100500; position: relative; overflow: visible;">
-        <div class="container d-flex justify-content-between align-items-center flex-nowrap">
-            <!-- Left Side: Toggle Button + Logo + Subtext -->
-            <div class="d-flex align-items-center flex-nowrap top-nav-left-group">
-                <button class="navbar-toggler ml-0 ml-md-2 p-1" type="button" data-toggle="collapse" data-target="#navbarNav"
-                    aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-
-                <a class="text-decoration-none" href="{{ route('front.home') }}">
-                    <div class="d-flex align-items-center ml-1 ml-md-2 flex-nowrap">
-
-                        <img src="/{{ $logo->value }}" alt="{{ $appName->value }}" class="img-fluid top-logo-img" width="50"
-                            height="50">
-
-                        <div class="astroway-logo-ntext ml-1 ml-md-2">
-                            <span class="astroway-logo-text notranslate font-weight-bold" style="font-family: 'Playfair Display', serif;">{{ $appName->value }}</span>
-                            {{-- <span class="astroway-logo-subtext notranslate">Consult Online {{ $professionTitle }}s
-                            Anytime</span> --}}
-                        </div>
-
-                    </div>
-                </a>
-            </div>
-
-            <div class="btn-groups d-none d-lg-flex mr-md-3">
-                <a href="{{ route('front.talkList') }}" id="callPg" class="btn btn-chat-astro other-country enhanced-header-btn"><img
-                        src="{{ asset('public/frontend/astrowaycdn/dashaspeaks/web/content/astroway/images/call.svg') }}"
-                        alt="call" class="mr-2"> Talk To {{ $professionTitle }}</a>
-                <a href="{{ $playstore->value ?? '#' }}" target="_blank" id="downloadAppPg" class="btn btn-chat-astro enhanced-header-btn"><i
-                        class="fa-brands fa-google-play mr-2"></i> Download {{ $appName->value }} App</a>
-            </div>
-
-            <style>
-                .enhanced-header-btn,
-                .btn-chat-astro {
-                    background: linear-gradient(90deg, #FBC02D 0%, #FFA000 100%) !important;
-                    color: #1a1a1a !important;
-                    border: none !important;
-                    border-radius: 30px !important;
-                    padding: 9px 22px !important;
-                    font-weight: 700 !important;
-                    font-size: 13.5px !important;
-                    box-shadow: 0 4px 14px rgba(251, 192, 45, 0.35) !important;
-                    transition: all 0.25s ease !important;
-                    display: inline-flex !important;
-                    align-items: center !important;
-                    justify-content: center !important;
-                    gap: 6px !important;
-                    text-decoration: none !important;
-                    white-space: nowrap !important;
-                }
-
-                .enhanced-header-btn:hover,
-                .btn-chat-astro:hover {
-                    transform: translateY(-2px) !important;
-                    background: linear-gradient(90deg, #FFA000 0%, #FBC02D 100%) !important;
-                    box-shadow: 0 8px 20px rgba(255, 160, 0, 0.45) !important;
-                    color: #000000 !important;
-                }
-
-                .enhanced-header-btn img,
-                .btn-chat-astro img {
-                    filter: brightness(0) !important;
-                    width: 18px !important;
-                    height: 18px !important;
-                }
-
-                .enhanced-header-btn i,
-                .btn-chat-astro i {
-                    color: #1a1a1a !important;
-                }
-            </style>
-
-            <div class="d-flex align-items-center header-action-group">
-
-                <div id="google_translate_button" class="d-none d-md-block header-lang-box"></div>
-@endif
 
                 @if (authcheck())
 
@@ -938,25 +857,15 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
                 </li>
 
                 {{-- End --}}
-                @elseif ($arHead)
-                <a class="ar-signin" href="#" role="button" data-toggle="modal" data-target="#loginSignUp" aria-label="Sign in"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span class="ar-wide">Sign in</span></a>
                 @else
-                <a class="btn p-0 d-flex align-items-center justify-content-center top-signin-btn" data-toggle="modal" data-target="#loginSignUp" style="cursor: pointer; text-decoration: none;">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
-                        viewBox="0 0 31 31.001" class="mr-1">
-                        <path id="Path_22197" data-name="Path 22197"
-                            d="M-1542.569-660.735a15.4,15.4,0,0,0-10.96-4.54,15.4,15.4,0,0,0-10.96,4.54,15.4,15.4,0,0,0-4.54,10.96,15.4,15.4,0,0,0,4.54,10.96,15.4,15.4,0,0,0,10.96,4.54,15.4,15.4,0,0,0,10.96-4.54,15.4,15.4,0,0,0,4.54-10.96A15.4,15.4,0,0,0-1542.569-660.735Zm-18.529,22.2a1.407,1.407,0,0,1,.058-.37,7.822,7.822,0,0,1,8.253-6.134,7.787,7.787,0,0,1,7.043,6.061.694.694,0,0,1,.021.279,13.477,13.477,0,0,1-7.806,2.48A13.475,13.475,0,0,1-1561.1-638.538Zm2.805-13.283a4.915,4.915,0,0,1,4.932-4.9,4.914,4.914,0,0,1,4.89,4.938,4.9,4.9,0,0,1-4.932,4.89A4.9,4.9,0,0,1-1558.293-651.821Zm14.155,11.807c-.047-.121-.1-.26-.148-.425a9.72,9.72,0,0,0-5.4-5.721,6.706,6.706,0,0,0,3.021-5.721,6.469,6.469,0,0,0-2-4.705,6.7,6.7,0,0,0-9.414-.021,6.5,6.5,0,0,0-1.994,5.449,6.659,6.659,0,0,0,3,4.994,10.164,10.164,0,0,0-5.644,6.344,13.518,13.518,0,0,1-4.367-9.956,13.568,13.568,0,0,1,13.552-13.552,13.568,13.568,0,0,1,13.552,13.552A13.514,13.514,0,0,1-1544.138-640.014Z"
-                            transform="translate(1569.03 665.275)" />
-                    </svg>
-                    <span class="loginSignUp">Sign In</span>
-                </a>
+                <a class="ar-signin" href="#" role="button" data-toggle="modal" data-target="#loginSignUp" aria-label="Sign in"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span class="ar-wide">Sign in</span></a>
                 @endif
-@if ($arHead)
         </div>
     </header>
     @php
         $arTypes = DB::table('astrologer_types')->where('isActive', 1)->pluck('name');
-        $arShop = request()->routeIs('front.getproducts', 'front.getproductDetails');
+        // Marks the page the visitor is on
+        $arNow = fn (...$routes) => request()->routeIs(...$routes) ? 'class="ar-now" aria-current="page"' : '';
     @endphp
     <nav class="ar-topnav" aria-label="Main menu">
         <details id="arNav"><summary aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary></details>
@@ -964,14 +873,14 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
             <details class="ar-dd"><summary>Kundali<i></i></summary><div>
                 <a href="{{ route('front.getkundali') }}">Janam Kundli</a>
                 <a href="{{ route('front.kundaliMatch') }}">Kundli Matching</a></div></details>
-            <a href="{{ route('front.getPanchang') }}">Panchang</a>
-            <a href="{{ route('front.pujaCategory') }}">Puja</a>
-            <a href="{{ route('front.horoScope') }}">Horoscope</a>
+            <a href="{{ route('front.getPanchang') }}" {!! $arNow('front.getPanchang') !!}>Panchang</a>
+            <a href="{{ route('front.pujaCategory') }}" {!! $arNow('front.pujaCategory', 'front.pujaList', 'front.pujaDetails') !!}>Puja</a>
+            <a href="{{ route('front.horoScope') }}" {!! $arNow('front.horoScope', 'front.dailyHoroscope') !!}>Horoscope</a>
             <details class="ar-dd"><summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg>Categories<i></i></summary><div>
                 @foreach ($arTypes as $arType)
                 <a href="{{ route('front.consultationDetails') }}?service={{ urlencode($arType) }}">{{ $arType }}</a>
                 @endforeach</div></details>
-            <a href="{{ route('front.getproducts') }}" @if ($arShop) class="ar-now" aria-current="page" @endif>Shop</a>
+            <a href="{{ route('front.getproducts') }}" {!! $arNow('front.getproducts', 'front.getproductDetails') !!}>Shop</a>
             <details class="ar-dd"><summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f36b0a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 13h3v5H4zM17 13h3v5h-3zM20 18c0 2-3 3-6 3"/></svg>Astro Service<i></i></summary><div>
                 <a href="{{ route('front.consultationServices') }}">Consultation with Experts</a>
                 <a href="{{ route('front.pujaCategory') }}">Pooja</a>
@@ -980,180 +889,11 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
             <details class="ar-dd"><summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d9480f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5"/></svg>Education &amp; Reports<i></i></summary><div>
                 <a href="{{ route('front.astroEducation') }}">Astro Education &amp; Courses</a>
                 <a href="{{ route('front.reportList') }}">Get {{ $professionTitle }} Report</a></div></details>
-            <a href="{{ route('front.getBlog') }}">Blog</a>
+            <a href="{{ route('front.getBlog') }}" {!! $arNow('front.getBlog', 'front.getBlogDetails') !!}>Blog</a>
             <a class="ar-only-small" href="{{ $playstore->value ?? '#' }}" target="_blank" rel="noopener">Download App</a>
         </div>
         <button type="button" class="ar-cart" aria-label="Cart"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10l2.5-8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><b hidden>0</b></button>
     </nav>
-@else
-            </div>
-        </div>
-    </nav>
-    <nav class="navbar navbar-expand-lg navbar-light" style="z-index: 10010; position: relative;">
-        <div class="container">
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav mx-auto align-items-center justify-content-between w-100">
-
-                    <!-- 1. Kundali -->
-                    <li class="nav-item dropdown px-1">
-                        <a class="nav-link dropdown-toggle font-weight-bold nav-link-premium" href="#"
-                            id="matchingDropdown" role="button" data-toggle="dropdown" aria-haspopup="true"
-                            aria-expanded="false">
-                            <img src="/{{ $freekundali->value }}" alt="" height="22" width="22" class="nav-icon mr-1">
-                            Kundali
-                        </a>
-                        <div class="dropdown-menu premium-dropdown shadow-lg border-0" aria-labelledby="matchingDropdown">
-                            <a class="dropdown-item py-2" href="{{ route('front.kundaliMatch') }}">Kundali Matching</a>
-                            <div class="dropdown-divider"></div>
-                            <a class="dropdown-item py-2" href="{{ route('front.getkundali') }}">Free Janam Kundali</a>
-                        </div>
-                    </li>
-
-                    <!-- 2. Panchang -->
-                    <li class="nav-item px-1">
-                        <a class="nav-link font-weight-bold nav-link-premium"
-                            href="{{ route('front.getPanchang') }}"><img src="/{{ $panchang->value }}"
-                                alt="" height="22" width="22" class="nav-icon mr-1"> Panchang</a>
-                    </li>
-
-                    <!-- 3. Puja -->
-                    <li class="nav-item px-1">
-                        <a class="nav-link font-weight-bold nav-link-premium"
-                            href="{{ route('front.pujaCategory') }}"><img src="/{{ $puja->value }}" alt=""
-                                height="22" width="22" class="nav-icon mr-1"> Puja</a>
-                    </li>
-
-                    <!-- 4. Horoscope -->
-                    <li class="nav-item px-1">
-                        <a class="nav-link font-weight-bold nav-link-premium"
-                            href="{{ route('front.horoScope') }}"><img src="/{{ $daily_horoscope->value }}"
-                                alt="" height="22" width="22" class="nav-icon mr-1"> Horoscope</a>
-                    </li>
-
-                    <!-- 5. Categories -->
-                    <li class="nav-item dropdown px-1">
-                        <a class="nav-link dropdown-toggle font-weight-bold nav-link-premium" href="#"
-                            id="categoriesDropdown" role="button" data-toggle="dropdown" aria-haspopup="true"
-                            aria-expanded="false">
-                            <img src="{{ asset('public/frontend/homeimage/horoscope2.svg') }}" alt="" height="22" width="22" class="nav-icon mr-1">
-                            Categories
-                        </a>
-                        <div class="dropdown-menu premium-dropdown shadow-lg border-0" aria-labelledby="categoriesDropdown" style="max-height: 450px; overflow-y: auto; min-width: 240px;">
-                            @php
-                                $headerAstroTypes = DB::table('astrologer_types')->where('isActive', 1)->get();
-                            @endphp
-
-                            @foreach($headerAstroTypes as $hType)
-                                <a class="dropdown-item py-2" href="{{ route('front.consultationDetails') }}?service={{ urlencode($hType->name) }}">{{ $hType->name }}</a>
-                            @endforeach
-                        </div>
-                    </li>
-
-                    <!-- 6. Shop -->
-                    <li class="nav-item px-1">
-                        <a class="nav-link font-weight-bold nav-link-premium"
-                            href="{{ route('front.getproducts') }}"><img src="/{{ $shop->value }}" alt=""
-                                height="22" width="22" class="nav-icon mr-1"> Shop</a>
-                    </li>
-
-                    <!-- 7. Astro Service -->
-                    <li class="nav-item dropdown px-1">
-                        <a class="nav-link dropdown-toggle font-weight-bold nav-link-premium" href="#"
-                            id="astroServiceDropdown" role="button" data-toggle="dropdown" aria-haspopup="true"
-                            aria-expanded="false">
-                            <i class="fa-solid fa-headset mr-1 nav-icon" style="color: #ff6b00;"></i>
-                            Astro Service
-                        </a>
-                        <div class="dropdown-menu premium-dropdown shadow-lg border-0 p-3" aria-labelledby="astroServiceDropdown" style="min-width: 320px; max-height: 480px; overflow-y: auto;">
-                            <div class="px-2 pb-2 font-weight-bold text-uppercase color-red" style="font-size: 11px; letter-spacing: 1px;">Astro Services</div>
-
-                            <!-- Consultation with Experts -->
-                            <a class="dropdown-item py-2 px-3 d-flex align-items-center rounded mb-2 border" href="{{ route('front.consultationServices') }}" style="background: #eef7ff; transition: all 0.2s ease;">
-                                <div class="icon-box mr-3 text-center" style="width: 38px; height: 38px; min-width: 38px; background: #ffffff; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #0288d1; box-shadow: 0 2px 6px rgba(0,0,0,0.08);">
-                                    <i class="fa-solid fa-headset font-16"></i>
-                                </div>
-                                <div class="w-100">
-                                    <div class="font-weight-bold text-dark font-14">Consultation with Experts</div>
-                                    <small class="text-muted font-11">Talk or Chat with Top Astrologers</small>
-                                </div>
-                            </a>
-
-                            <!-- Pooja -->
-                            <a class="dropdown-item py-2 px-3 d-flex align-items-center rounded mb-2 border" href="{{ route('front.pujaCategory') }}" style="background: #fdf0f5; transition: all 0.2s ease;">
-                                <div class="icon-box mr-3 text-center" style="width: 38px; height: 38px; min-width: 38px; background: #ffffff; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #d81b60; box-shadow: 0 2px 6px rgba(0,0,0,0.08);">
-                                    <i class="fa-solid fa-gopuram font-16"></i>
-                                </div>
-                                <div class="w-100">
-                                    <div class="font-weight-bold text-dark font-14">Pooja</div>
-                                    <small class="text-muted font-11">Book Sacred Pujas & Rituals</small>
-                                </div>
-                            </a>
-
-                            <!-- Reiki -->
-                            <a class="dropdown-item py-2 px-3 d-flex align-items-center rounded border mb-2" href="{{ route('front.talkList') }}?s=Reiki" style="background: #fff8e1; transition: all 0.2s ease;">
-                                <div class="icon-box mr-3 text-center" style="width: 38px; height: 38px; min-width: 38px; background: #ffffff; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #f57c00; box-shadow: 0 2px 6px rgba(0,0,0,0.08);">
-                                    <i class="fa-solid fa-hands-praying font-16"></i>
-                                </div>
-                                <div class="w-100">
-                                    <div class="font-weight-bold text-dark font-14">Reiki</div>
-                                    <small class="text-muted font-11">Energy Healing & Meditation</small>
-                                </div>
-                            </a>
-
-                            <!-- Get Astrologer Report -->
-                            <a class="dropdown-item py-2 px-3 d-flex align-items-center rounded border" href="{{ route('front.reportList') }}" style="background: #f0fdf4; transition: all 0.2s ease;">
-                                <div class="icon-box mr-3 text-center" style="width: 38px; height: 38px; min-width: 38px; background: #ffffff; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #16a34a; box-shadow: 0 2px 6px rgba(0,0,0,0.08);">
-                                    <i class="fa-solid fa-file-lines font-16"></i>
-                                </div>
-                                <div class="w-100">
-                                    <div class="font-weight-bold text-dark font-14">Get Astrologer Report</div>
-                                    <small class="text-muted font-11">Detailed Written Consultation Reports</small>
-                                </div>
-                            </a>
-                        </div>
-                    </li>
-
-                    <!-- 8. Education and Reports Dropdown -->
-                    <li class="nav-item dropdown px-1">
-                        <a class="nav-link dropdown-toggle font-weight-bold nav-link-premium" href="#"
-                            id="reportsEducationDropdown" role="button" data-toggle="dropdown" aria-haspopup="true"
-                            aria-expanded="false">
-                            <img src="{{ asset('public/frontend/homeimage/education.svg') }}" alt=""
-                                height="22" width="22" class="nav-icon mr-1"> Education & Reports
-                        </a>
-                        <div class="dropdown-menu premium-dropdown shadow-lg border-0" aria-labelledby="reportsEducationDropdown" style="min-width: 240px;">
-                            <a class="dropdown-item py-2 font-weight-600" href="{{ route('front.reportList') }}">
-                                <i class="fa-solid fa-file-lines mr-2 text-warning font-14"></i> Get Astrologer Report
-                            </a>
-                            <div class="dropdown-divider"></div>
-                            <a class="dropdown-item py-2 font-weight-600" href="{{ route('front.astroEducation') }}">
-                                <i class="fa-solid fa-graduation-cap mr-2 text-primary font-14"></i> Astro Education & Courses
-                            </a>
-                        </div>
-                    </li>
-
-                    <!-- 10. Blog -->
-                    <li class="nav-item px-1">
-                        <a class="nav-link font-weight-bold nav-link-premium"
-                            href="{{ route('front.getBlog') }}"><img src="/{{ $blog->value }}" alt=""
-                                height="22" width="22" class="nav-icon mr-1"> Blog</a>
-                    </li>
-
-                    <li class="nav-item d-lg-none mb-3 mt-3 text-center w-100">
-                        <div class="d-flex flex-column justify-content-center align-items-center w-100">
-                            <a href="{{ route('front.talkList') }}" id="callPg"
-                                class="btn btn-chat-astro other-country enhanced-header-btn mb-2 w-75"><img
-                                    src="{{ asset('public/frontend/astrowaycdn/dashaspeaks/web/content/astroway/images/call.svg') }}"
-                                    alt="call" class="mr-2"> Talk To {{ $professionTitle }}</a>
-                            <a href="{{ $playstore->value ?? '#' }}" target="_blank" id="downloadAppPg" class="btn btn-chat-astro enhanced-header-btn w-75"><i
-                                    class="fa-brands fa-google-play mr-2"></i> Download {{ $appName->value }} App</a>
-                        </div>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </nav>
-@endif
 </div>
 
 <style>
