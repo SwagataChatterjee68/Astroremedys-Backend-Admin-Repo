@@ -54,14 +54,9 @@
                             <!-- Product Category and USD Amount Fields (each occupying col-span-6) -->
                             <div class="sm:grid grid-cols-12 gap-2 mt-3">
 
-                                <div class="col-span-6">
-                                    <label for="amount" class="form-label">Amount (INR)</label>
-                                    <input type="text" id="amount" name="amount" class="form-control"
-                                        placeholder="Amount" value="{{ $product['amount'] }}" required
-                                        onkeydown="numbersOnly(event)">
-                                </div>
+                                @include('pages.product-price-fields', ['amount' => $product['amount'], 'mrp' => $product['mrp'] ?? null])
 
-                                <div class="col-span-6">
+                                <div class="{{ Schema::hasColumn('astromall_products', 'mrp') ? 'col-span-4' : 'col-span-6' }}">
                                     <label for="delivery_charge" class="form-label">Delivery Charge</label>
                                     <input type="text" id="delivery_charge" name="delivery_charge" class="form-control"
                                         placeholder="Delivery Charge" value="{{ $product['delivery_charge'] ?? 0 }}"
@@ -69,15 +64,6 @@
                                     <input type="hidden" id="usd_amount" name="usd_amount" value="{{ $product['usd_amount'] ?? 0 }}">
                                 </div>
                             </div>
-
-                            @if (Schema::hasColumn('astromall_products', 'mrp'))
-                            <!-- Old price, shown crossed out on the website -->
-                            <div class="mt-3">
-                                <label for="mrp" class="form-label">Old Price / MRP (INR, optional)</label>
-                                <input type="text" id="mrp" name="mrp" class="form-control"
-                                    placeholder="Leave empty if there is no discount" value="{{ $product['mrp'] ?? '' }}" onkeydown="numbersOnly(event)">
-                            </div>
-                            @endif
 
                             <!-- Best Selling Checkbox -->
                             <div class="mt-3 flex items-center">

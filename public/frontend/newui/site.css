@@ -141,8 +141,8 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
 .ar .ar-pcard h3{margin:8px 3px 6px;font:500 13px/1.35 Inter,Arial,sans-serif;color:#000;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ar-price{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin:auto 3px 8px}
 .ar .ar-price p{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
-.ar-price del{color:#767676;font-size:11px}
-.ar-price strong{color:#008a0e;font-size:15px;font-weight:700;white-space:nowrap}
+.ar-price del{color:#8c8c8c;font-size:12px;font-weight:400}
+.ar-price strong{color:#006b1b;font-size:19px;font-weight:700;white-space:nowrap}
 .ar-price strong img{display:inline-block!important}
 .ar-tag{padding:3px 7px;border-radius:6px;background:#d5ffcb;font-size:10px;white-space:nowrap}
 .ar .ar-ic{flex:none;display:inline-block;vertical-align:-2px}
@@ -169,9 +169,8 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
 .ar-long h3{margin-top:18px!important}.ar-long ul{list-style:disc;padding-left:20px!important;margin-top:8px!important;line-height:1.65}.ar-long ol{padding-left:20px}.ar-long li{margin-top:6px}
 
 /* shop */
-/* The whole banner stays under the menu, always in one size; the rest of the page (.ar-over) scrolls beneath it.
-   At most 45% of the screen height, so the products stay visible. */
-.ar-stick{--bh:150px;position:sticky;top:var(--nav,48px);z-index:900}
+/* Only the menu stays while scrolling; the banner scrolls away with the page. It takes at most 45% of the screen height. */
+.ar-stick{--bh:150px}
 .ar-over{display:flow-root;position:relative;z-index:1;background:var(--cream)}
 .ar-banner{height:var(--bh);display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#2a2262;scrollbar-width:none}
 .ar-banner::-webkit-scrollbar{display:none}
@@ -235,7 +234,7 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
 .ar .ar-pprice{display:flex;align-items:baseline;gap:10px;margin:10px 0 6px;font-size:26px;font-weight:700;line-height:1.2;white-space:nowrap}
 .ar .ar-pprice{margin-bottom:16px}
 .ar-pprice img{display:inline-block!important}
-.ar-pprice del{font-size:16px;font-weight:400;color:#767676}.ar-pprice em{font-size:14px;font-style:normal;color:#2e7d12}
+.ar .ar-pprice>span:first-child{color:#006b1b}.ar-pprice del{order:-1;font-size:16px;font-weight:400;color:#8c8c8c}.ar-pprice em{font-size:14px;font-style:normal;color:#2e7d12}
 .ar-energ{position:relative;overflow:hidden;margin-left:2px;padding:5px 10px;border-radius:8px;background:linear-gradient(90deg,#0b7a2a,#22b84c,#0b7a2a);color:#fff;font-size:12px;font-weight:600;box-shadow:0 0 8px #22b84c88}
 .ar-energ::after{content:"";position:absolute;top:0;bottom:0;left:-50%;width:40%;background:linear-gradient(100deg,transparent,#ffffffaa,transparent);animation:ar-shine 2.4s ease-in-out infinite}
 @keyframes ar-shine{60%,100%{left:120%}}
@@ -312,7 +311,7 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
  .ar-pcard{padding:7px 7px 9px;border-width:4px;border-radius:24px}.ar-photo{border-width:3px;border-radius:16px}
  .ar .ar-pcard h3{font-size:15px;-webkit-line-clamp:2}
  .ar-price{flex-flow:row wrap;justify-content:space-between;align-items:center}
- .ar-price del{font-size:13px}.ar-price strong{font-size:18px}.ar-tag{font-size:11px}
+ .ar-price del{font-size:14px}.ar-price strong{font-size:23px}.ar-tag{font-size:11px}
  .ar .ar-pcard .ar-btn{min-height:44px;font-size:14px!important}
  .ar-stick{--bh:240px}.ar-ui .ar .ar-search .ar-btn{height:41px;padding:0 20px;border-radius:11px!important}
  .ar-search{padding:12px var(--g)}.ar-ui .ar .ar-search input[type=search]{max-width:440px;height:41px;padding:0 16px;border-radius:11px!important;font-size:14px!important}

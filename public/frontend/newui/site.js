@@ -191,8 +191,8 @@
       if (back) return;
       if (url !== location.href) history.pushState(null, '', url);
       // Chosen from further down the page: go back to the start of the products
-      var nav = document.querySelector('.ar-topnav'), stick = document.getElementById('arStick');
-      var top = over.querySelector('.ar-sub').getBoundingClientRect().top - (nav ? nav.offsetHeight : 0) - (stick ? stick.offsetHeight : 0);
+      var nav = document.querySelector('.ar-topnav');
+      var top = over.querySelector('.ar-sub').getBoundingClientRect().top - (nav ? nav.offsetHeight : 0);
       if (top < 0) window.scrollBy(0, top);
     }).catch(function () { if (mine === asked) location.href = url; });
   }
@@ -253,15 +253,13 @@
   update();
 })();
 
-/* Shop banner: stays under the menu while the page scrolls beneath it */
+/* Shop banner */
 (function () {
   var box = document.getElementById('arStick'), nav = document.querySelector('.ar-topnav');
   if (!box) return;
   function place() {
-    var navH = nav ? nav.offsetHeight : 0;
-    box.style.setProperty('--nav', navH + 'px');
-    // Keyboard focus must not end up behind the menu and banner
-    document.documentElement.style.scrollPaddingTop = navH + box.offsetHeight + 'px';
+    // Keyboard focus must not end up behind the menu
+    document.documentElement.style.scrollPaddingTop = (nav ? nav.offsetHeight : 0) + 'px';
   }
   window.addEventListener('resize', place);
   place();
@@ -273,7 +271,6 @@
       if (!i) box.style.setProperty('--ratio', img.naturalWidth / img.naturalHeight);
       img.parentNode.style.setProperty('--pic', 'url("' + img.src + '")');
       img.parentNode.classList.add('on'); // until then a plain light strip shows
-      place();
     }
     img.addEventListener('load', fit);
     fit();

@@ -47,12 +47,8 @@
 
                         <!-- Product Amount and Delivery Charge (each occupying col-span-6) -->
                         <div class="sm:grid grid-cols-12 gap-2 mt-3">
-                            <div class="col-span-6">
-                                <label for="amount" class="form-label">Amount (INR)</label>
-                                <input type="text" id="amount" name="amount" class="form-control"
-                                    placeholder="Enter Amount In INR" required onkeydown="numbersOnly(event)">
-                            </div>
-                            <div class="col-span-6">
+                            @include('pages.product-price-fields')
+                            <div class="{{ Schema::hasColumn('astromall_products', 'mrp') ? 'col-span-4' : 'col-span-6' }}">
                                 <label for="delivery_charge" class="form-label">Delivery Charge</label>
                                 <input type="text" id="delivery_charge" name="delivery_charge" class="form-control"
                                     placeholder="Enter Delivery Charge" onkeydown="numbersOnly(event)">
@@ -60,15 +56,6 @@
                             </div>
                         </div>
                         
-                        @if (Schema::hasColumn('astromall_products', 'mrp'))
-                        <!-- Old price, shown crossed out on the website -->
-                        <div class="mt-3">
-                            <label for="mrp" class="form-label">Old Price / MRP (INR, optional)</label>
-                            <input type="text" id="mrp" name="mrp" class="form-control"
-                                placeholder="Leave empty if there is no discount" onkeydown="numbersOnly(event)">
-                        </div>
-                        @endif
-
                         <!-- Best Selling Checkbox -->
                         <div class="mt-3 flex items-center">
                             <input id="is_best_selling" class="form-check-input border" type="checkbox" name="is_best_selling" value="1">
