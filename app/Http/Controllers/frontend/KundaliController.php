@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\UserModel\Kundali;
 use App\Models\ReportPlan;
 use App\Models\ReportProduct;
+use App\Models\ReportPurchase;
 use App\Models\UserModel\UserReport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -18,79 +19,15 @@ use Symfony\Component\HttpFoundation\Session\Session;
 class KundaliController extends Controller
 {
     
-     public function getPanchang(Request $request)
-{
-    Artisan::call('cache:clear');
-
-    $panchangDate = $request->panchangDate ?: Carbon::now();
-
-    $api_key = DB::table('systemflag')->where('name', 'vedicAstroAPI')->first();
-    
-    $reqLat = $request->latitude;
-    $reqLon = $request->longitude;
-    
-    if ($reqLat && $reqLon) {
-        $latitude = (float) $reqLat;
-        $longitude = (float) $reqLon;
-        $reqTz = $request->timezone;
-        
-        if (is_numeric($reqTz)) {
-            $tzOffset = (float) $reqTz;
-            $timezoneStr = timezone_name_from_abbr("", (int)($tzOffset * 3600), 0) ?: 'Asia/Kolkata';
-            try {
-                $time = Carbon::now($timezoneStr)->format('H:i');
-            } catch (\Exception $e) {
-                $time = Carbon::now('Asia/Kolkata')->format('H:i');
-            }
-        } else if (is_string($reqTz) && $reqTz !== '') {
-            try {
-                $time = Carbon::now($reqTz)->format('H:i');
-                $tzOffset = $this->getTimezoneOffset($reqTz);
-            } catch (\Exception $e) {
-                $time = Carbon::now('Asia/Kolkata')->format('H:i');
-                $tzOffset = 5.5;
-            }
-        } else {
-            $time = Carbon::now('Asia/Kolkata')->format('H:i');
-            $tzOffset = 5.5;
-        }
-    } else {
-        $ip = $request->ip();
-        if ($ip === '127.0.0.1' || $ip === '::1' || !$ip) {
-            $ip = '103.238.108.209';
-        }
-        
-        $geoResponse = Http::get("http://ip-api.com/json/{$ip}");
-        $geoData = $geoResponse->json();
-        $latitude = $geoData['lat'] ?? 28.6139;
-        $longitude = $geoData['lon'] ?? 77.2090;
-        $timezone = $geoData['timezone'] ?? 'Asia/Kolkata';
-        
-        $time = Carbon::now($timezone)->format('H:i');
-        $tzOffset = $this->getTimezoneOffset($timezone);
-    }
-
-    $date = date('d/m/Y');
-    if ($request->panchangDate) {
-        $date = date('d/m/Y', strtotime($request->panchangDate));
-    }
-
-    // Convert old-style date/time/tz to ISO 8601 required by Vedika v2
-    $datetime  = \App\Services\VedikaApiService::toISO8601($date, $time, $tzOffset);
-
-    $vedikaService = new \App\Services\VedikaApiService();
-    $getPanchang = $vedikaService->panchang($datetime, $latitude, $longitude);
-
-// dd($getPanchang);
-    return view('frontend.pages.panchang', [
-        'getPanchang' => $getPanchang,
-    ]);
-}
-    
-     private function getTimezoneOffset($timezone)
+    public function getPanchang(Request $request, \App\Services\PanchangPageService $panchang)
     {
-        $time = new \DateTime('now', new \DateTimeZone($timezone));
-        return $time->getOffset() / 3600; // Convert seconds to hours
+        if ($request->filled('panchangDate') && !$panchang->date($request->input('panchangDate'))) {
+            return redirect()->route('front.getPanchang');
+        }
+
+        return view('frontend.pages.panchang', [
+            'getPanchang' => $panchang->forRequest($request),
+        ]);
     }
 
     public function getkundali(Request $request)
@@ -326,6 +263,64 @@ class KundaliController extends Controller
         return response()->json($response->json(), $response->status());
     }
 
+    /** Saved in report_purchases like a purchase made in the app, so both show it. */
+    private function buyReportProduct(ReportProduct $product, int $userId, int $quantity)
+    {
+        $total = (float) $product->price * $quantity;
+        $title = 'Remedies PDF: ' . $product->title . ($quantity > 1 ? ' (Qty: ' . $quantity . ')' : '');
+
+        $error = DB::transaction(function () use ($product, $userId, $total, $title) {
+            // One purchase at a time per customer, so a double click is not charged twice
+            DB::table('users')->where('id', $userId)->lockForUpdate()->first();
+            $bought = ReportPurchase::where('user_id', $userId)->where('report_product_id', $product->id)
+                ->where('payment_status', 'success')->exists();
+            if ($bought) {
+                return ['status' => 400, 'message' => 'You have already purchased this report. Please check My Reports.'];
+            }
+
+            if ($total > 0) {
+                $debit = \App\Services\WalletBalanceService::debitCashbackFirst($userId, $total, 'remedies_pdf', (int) $product->id, $title);
+                if (empty($debit['ok'])) {
+                    return [
+                        'status' => 400,
+                        'insufficient_wallet' => true,
+                        'amount' => $total,
+                        'message' => 'Insufficient wallet balance (Required: ₹' . number_format($total, 2) . '). Redirecting to recharge...',
+                    ];
+                }
+                DB::table('wallettransaction')->insert([
+                    'userId' => $userId,
+                    'amount' => $total,
+                    'isCredit' => false,
+                    'orderId' => $product->id,
+                    'transactionType' => $title,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            ReportPurchase::create([
+                'user_id' => $userId,
+                'report_product_id' => $product->id,
+                'amount_paid' => $total,
+                'payment_status' => 'success',
+            ]);
+
+            return null;
+        });
+        if ($error) {
+            return response()->json($error, 400);
+        }
+
+        return response()->json([
+            'status' => 200,
+            'message' => 'Payment successful! "' . $product->title . '" purchased.',
+            // A bundle opens from My Reports, where every file is listed
+            'pdf_file' => count($product->pdf_file_path) === 1 ? asset($product->pdf_file_path[0]) : null,
+            'type' => 'report',
+        ], 200);
+    }
+
     public function orderReportPlan(Request $request)
     {
         if (!authcheck()) {
@@ -404,12 +399,8 @@ class KundaliController extends Controller
             if (!$product) {
                 return response()->json(['status' => 404, 'message' => 'Report product not found.'], 404);
             }
-            $amount = (float) $product->price * $quantity;
-            $planTitle = $product->title;
-            $planDuration = 'PDF Report';
-            $reportTypeStr = 'Remedies';
-            $planDbId = $product->id;
-            $attachedFile = !empty($product->pdf_file_path) ? $product->pdf_file_path : null;
+
+            return $this->buyReportProduct($product, (int) $userId, $quantity);
         } else {
             $plan = ReportPlan::where('id', $planId)->where('isActive', 1)->where('isDelete', 0)->first();
             if (!$plan) {

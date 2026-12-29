@@ -98,38 +98,7 @@ class HoroscopeController extends Controller
         if(!astroauthcheck())
             return redirect()->route('front.astrologerlogin');
 
-        Artisan::call('cache:clear');
-        $api_key=DB::table('systemflag')->where('name','vedicAstroAPI')->first();
-        $ip = $request->ip();
-            if ($ip === '127.0.0.1' || $ip === '::1' || !$ip) {
-                $ip = '103.238.108.209';
-            }
-
-        $geoResponse = Http::get("http://ip-api.com/json/{$ip}");
-        $geoData = $geoResponse->json();
-
-
-
-
-        $latitude = $geoData['lat'];
-        $longitude = $geoData['lon'];
-        $timezone = $geoData['timezone'];
-
-        $date = date('d/m/Y');
-            if($request->panchangDate){
-                $date = date('d/m/Y',strtotime($request->panchangDate));
-            }
-        $time = now($timezone)->format('h:i');
-
-
-
-        // Convert old-style date/time/tz to ISO 8601 required by Vedika v2
-        $tzOffset  = $this->getTimezoneOffset($timezone);
-        $datetime  = \App\Services\VedikaApiService::toISO8601($date, $time, $tzOffset);
-
-        $vedikaService = new \App\Services\VedikaApiService();
-        $getPanchang = $vedikaService->panchang($datetime, $latitude, $longitude);
-
+        $getPanchang = (new \App\Services\PanchangPageService())->forRequest($request);
 
         return view('frontend.astrologers.pages.panchang', [
             'getPanchang' => $getPanchang,

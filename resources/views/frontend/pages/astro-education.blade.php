@@ -337,12 +337,14 @@
     $token = $session->get('token');
     $userWalletAmount = 0;
     $purchasedPlanIds = [];
-    $purchasedProductIds = [];
     $purchasedCourseIds = [];
     $purchasedReportFiles = [];
 
+    $purchasedProductIds = [];
     if (authcheck()) {
         $userId = authcheck()['id'];
+        $purchasedProductIds = \App\Models\ReportPurchase::where('user_id', $userId)->where('payment_status', 'success')
+            ->pluck('report_product_id')->map(fn ($id) => (int) $id)->all();
         $userWalletAmount = (float) (DB::table('user_wallets')->where('userId', $userId)->value('amount') ?? 0);
         
         $myReports = DB::table('user_reports')
@@ -401,17 +403,18 @@
             'image' => !empty($p->image) ? asset($p->image) : asset('public/frontend/images/kundli-reports/kundli_1yr.svg'),
             'type' => 'kundli',
             'isPurchased' => $isBought,
-            'pdf_file' => $file ? asset($file) : null
+            'pdf_file' => $isBought && $file ? asset($file) : null
         ];
     });
 
     $prodKundli = $allProducts->filter(function($prod) {
         $t = strtolower($prod->title ?? '');
         return (strpos($t, 'remed') === false && strpos($t, 'vastu') === false && strpos($t, 'switch') === false && strpos($t, 'milan') === false && strpos($t, 'match') === false && strpos($t, 'course') === false);
-    })->map(function($prod) use ($purchasedPlanIds, $purchasedReportFiles) {
+    })->map(function($prod) use ($purchasedProductIds) {
         $prodKey = 'product_' . $prod->id;
-        $isBought = in_array($prodKey, $purchasedPlanIds) || in_array((string)$prod->id, $purchasedPlanIds);
-        $file = $purchasedReportFiles[(string)$prod->id] ?? ($prod->pdf_file_path ?? null);
+        $isBought = in_array((int) $prod->id, $purchasedProductIds, true);
+        // A product can hold many PDFs; a bundle opens from My Reports, where all of them are listed
+        $file = count($prod->pdf_file_path) === 1 ? $prod->pdf_file_path[0] : null;
         return [
             'id' => $prodKey,
             'title' => $prod->title,
@@ -421,7 +424,7 @@
             'image' => !empty($prod->image) ? asset($prod->image) : asset('public/frontend/images/kundli-reports/kundli_5yr.svg'),
             'type' => 'kundli',
             'isPurchased' => $isBought,
-            'pdf_file' => $file ? asset($file) : null
+            'pdf_file' => $isBought && $file ? asset($file) : null
         ];
     });
 
@@ -440,17 +443,18 @@
             'image' => !empty($p->image) ? asset($p->image) : asset('public/frontend/images/kundli-reports/matchmaking_report_cover.svg'),
             'type' => 'matchmaking',
             'isPurchased' => $isBought,
-            'pdf_file' => $file ? asset($file) : null
+            'pdf_file' => $isBought && $file ? asset($file) : null
         ];
     });
 
     $prodMatchmaking = $allProducts->filter(function($prod) {
         $t = strtolower($prod->title ?? '');
         return (strpos($t, 'milan') !== false || strpos($t, 'match') !== false || strpos($t, 'couple') !== false);
-    })->map(function($prod) use ($purchasedPlanIds, $purchasedReportFiles) {
+    })->map(function($prod) use ($purchasedProductIds) {
         $prodKey = 'product_' . $prod->id;
-        $isBought = in_array($prodKey, $purchasedPlanIds) || in_array((string)$prod->id, $purchasedPlanIds);
-        $file = $purchasedReportFiles[(string)$prod->id] ?? ($prod->pdf_file_path ?? null);
+        $isBought = in_array((int) $prod->id, $purchasedProductIds, true);
+        // A product can hold many PDFs; a bundle opens from My Reports, where all of them are listed
+        $file = count($prod->pdf_file_path) === 1 ? $prod->pdf_file_path[0] : null;
         return [
             'id' => $prodKey,
             'title' => $prod->title,
@@ -460,7 +464,7 @@
             'image' => !empty($prod->image) ? asset($prod->image) : asset('public/frontend/images/kundli-reports/kundli_milan.svg'),
             'type' => 'matchmaking',
             'isPurchased' => $isBought,
-            'pdf_file' => $file ? asset($file) : null
+            'pdf_file' => $isBought && $file ? asset($file) : null
         ];
     });
 
@@ -479,17 +483,18 @@
             'image' => !empty($p->image) ? asset($p->image) : asset('public/frontend/images/kundli-reports/vedic_remedies_guidance.svg'),
             'type' => 'remedies',
             'isPurchased' => $isBought,
-            'pdf_file' => $file ? asset($file) : null
+            'pdf_file' => $isBought && $file ? asset($file) : null
         ];
     });
 
     $prodRemedies = $allProducts->filter(function($prod) {
         $t = strtolower($prod->title ?? '');
         return (strpos($t, 'remed') !== false || strpos($t, 'vastu') !== false || strpos($t, 'switch') !== false);
-    })->map(function($prod) use ($purchasedPlanIds, $purchasedReportFiles) {
+    })->map(function($prod) use ($purchasedProductIds) {
         $prodKey = 'product_' . $prod->id;
-        $isBought = in_array($prodKey, $purchasedPlanIds) || in_array((string)$prod->id, $purchasedPlanIds);
-        $file = $purchasedReportFiles[(string)$prod->id] ?? ($prod->pdf_file_path ?? null);
+        $isBought = in_array((int) $prod->id, $purchasedProductIds, true);
+        // A product can hold many PDFs; a bundle opens from My Reports, where all of them are listed
+        $file = count($prod->pdf_file_path) === 1 ? $prod->pdf_file_path[0] : null;
         return [
             'id' => $prodKey,
             'title' => $prod->title,
@@ -499,7 +504,7 @@
             'image' => !empty($prod->image) ? asset($prod->image) : asset('public/frontend/images/kundli-reports/remedies_book.svg'),
             'type' => 'remedies',
             'isPurchased' => $isBought,
-            'pdf_file' => $file ? asset($file) : null
+            'pdf_file' => $isBought && $file ? asset($file) : null
         ];
     });
 

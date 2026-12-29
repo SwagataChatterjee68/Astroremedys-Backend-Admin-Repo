@@ -937,6 +937,7 @@ class PaymentController extends Controller
               $reportTypeStr = 'Remedies';
               $planDbId = null;
               $attachedFile = null;
+              $product = null;
 
               if (is_string($planId) && (str_starts_with($planId, 'static_') || str_starts_with($planId, 'product_'))) {
                   $staticId = (int) str_replace(['static_', 'product_'], '', $planId);
@@ -946,7 +947,6 @@ class PaymentController extends Controller
                       $planDuration = 'PDF Report';
                       $reportTypeStr = 'Remedies';
                       $planDbId = $product->id;
-                      $attachedFile = !empty($product->pdf_file_path) ? $product->pdf_file_path : null;
                   }
               } else {
                   $plan = \App\Models\ReportPlan::where('id', $planId)->first();
@@ -959,6 +959,15 @@ class PaymentController extends Controller
                   }
               }
 
+              if ($product) {
+                  // Ready-made PDFs are kept in report_purchases, like the ones bought in the app
+                  \App\Models\ReportPurchase::create([
+                      'user_id' => $payment->userId,
+                      'report_product_id' => $product->id,
+                      'amount_paid' => $totalPayable,
+                      'payment_status' => 'success',
+                  ]);
+              } else {
               \App\Models\UserModel\UserReport::create([
                   'userId' => $payment->userId,
                   'firstName' => $user->name ?? 'Valued Customer',
@@ -983,6 +992,7 @@ class PaymentController extends Controller
                   'created_at' => Carbon::now(),
                   'updated_at' => Carbon::now()
               ]);
+              }
           }
 
           // Automatically process puja orders when paid online

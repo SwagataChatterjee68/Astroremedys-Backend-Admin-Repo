@@ -38,9 +38,9 @@ class SystemFlag extends Model
 
         $crsmb = $val;
         if($this->name=='currencySymbol') {
-            if (authcheck() || Auth::guard('api')->user()) {
-                $authCountryCode = isset(authcheck()['countryCode'])?authcheck()['countryCode']:Auth::guard('api')->user()->countryCode;
-                $crsmb = viewerUsesRupees($authCountryCode) ? '₹' : '$';
+            if ($viewer = authcheck() ?: Auth::guard('api')->user()) {
+                // Some accounts have no country code saved
+                $crsmb = viewerUsesRupees($viewer->countryCode) ? '₹' : '$';
             } elseif (astroauthcheck() || Auth::guard('api')->user()) {
                 $crsmb = '₹';
             }

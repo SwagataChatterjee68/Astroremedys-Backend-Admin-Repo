@@ -237,6 +237,19 @@ class ReportController extends Controller
             ->orderBy('user_reports.id', 'DESC')
             ->get();
 
+        // Ready-made PDFs (remedies etc.) bought on the website or in the app
+        $purchases = \App\Models\ReportPurchase::with('reportProduct')
+            ->where('user_id', $userId)->where('payment_status', 'success')->get()
+            ->filter(fn ($p) => $p->reportProduct)
+            ->map(fn ($p) => (object) [
+                'displayTitle' => $p->reportProduct->title,
+                'reportFile' => $p->reportProduct->pdf_file_path[0] ?? null,
+                'files' => $p->reportProduct->pdf_file_path,
+                'reportRate' => $p->amount_paid,
+                'created_at' => (string) $p->created_at,
+            ]);
+        $directReports = $directReports->concat($purchases)->sortByDesc('created_at')->values();
+
         $getUserById = null;
         $getProfile = null;
         $currency = null;

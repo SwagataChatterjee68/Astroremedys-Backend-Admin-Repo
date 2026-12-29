@@ -167,7 +167,18 @@
                                     </td>
 
                                     <td class="text-center">
-                                        @if(!empty($reportdata->reportFile))
+                                        @if(count($reportdata->files ?? []) > 1)
+                                            <details>
+                                                <summary class="btn-view-modern" style="cursor:pointer; list-style:none;">
+                                                    <i class="fa-solid fa-file-pdf"></i> View {{ count($reportdata->files) }} PDFs
+                                                </summary>
+                                                <div class="mt-2" style="max-height:220px; overflow-y:auto;">
+                                                    @foreach($reportdata->files as $file)
+                                                        <a href="{{ asset($file) }}" target="_blank" class="d-block py-1">Part {{ $loop->iteration }}</a>
+                                                    @endforeach
+                                                </div>
+                                            </details>
+                                        @elseif(!empty($reportdata->reportFile))
                                             <a href="{{ Str::startsWith($reportdata->reportFile, ['http://', 'https://']) ? $reportdata->reportFile : '/' . $reportdata->reportFile }}" target="_blank" class="btn-view-modern">
                                                 <i class="fa-solid fa-file-pdf"></i> View PDF
                                             </a>
