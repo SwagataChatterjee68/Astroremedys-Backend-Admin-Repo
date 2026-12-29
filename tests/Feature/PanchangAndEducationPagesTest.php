@@ -97,6 +97,16 @@ class PanchangAndEducationPagesTest extends TestCase
         $this->get('/panchang?panchangDate[]=x')->assertRedirect(route('front.getPanchang'));
     }
 
+    public function test_calendar_has_the_right_days_without_the_php_calendar_extension(): void
+    {
+        // The live server does not have ext-calendar
+        foreach (['frontend/pages', 'frontend/astrologers/pages'] as $dir) {
+            $this->assertStringNotContainsString('cal_days_in_month', file_get_contents(resource_path("views/$dir/panchang.blade.php")));
+        }
+        Http::fake(['*' => Http::response($this->panchang())]);
+        $this->get('/panchang?panchangDate=2028-02-10')->assertOk()->assertSee('panchangDate=2028-02-29')->assertDontSee('panchangDate=2028-02-30');
+    }
+
     public function test_panchang_shows_a_message_when_the_provider_fails(): void
     {
         Http::fake(['*' => Http::response(['error' => 'Subscription inactive'], 402)]);

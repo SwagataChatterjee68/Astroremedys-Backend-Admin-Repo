@@ -71,7 +71,7 @@ $tomorrowActive = request('panchangDate') === date('Y-m-d', strtotime('+1 day'))
                                                         @php
                                                         $year = date('Y');
                                                         $month = date('m');
-                                                        $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
+                                                        $daysInMonth = (int) date('t', strtotime("$year-$month-01"));
                                                     @endphp
                                                     @for ($day = 1; $day <= $daysInMonth; $day++)
                                                             @php

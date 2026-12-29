@@ -407,7 +407,7 @@ $displayDateFormatted = date('l, d F Y', strtotime($selectedDate));
                         @php
                         $year = date('Y', strtotime($selectedDate));
                         $month = date('m', strtotime($selectedDate));
-                        $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
+                        $daysInMonth = (int) date('t', strtotime("$year-$month-01"));
                         @endphp
                         @for ($day = 1; $day <= $daysInMonth; $day++)
                             @php
