@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use App\Models\ReportProduct;
 use App\Models\UserModel\ReportType;
 use Illuminate\Support\Facades\Auth;
@@ -64,6 +65,7 @@ class ReportProductController extends Controller
                 'title' => 'required|string|max:255',
                 'description' => 'nullable|string',
                 'price' => 'required|numeric|min:0',
+                'mrp' => 'nullable|numeric|gt:price',
                 'pdf_file' => 'required|array|min:1',
                 'pdf_file.*' => 'required|mimes:pdf|max:30720', // 30MB limit per file
                 'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:5120', // 5MB limit
@@ -103,7 +105,7 @@ class ReportProductController extends Controller
                 }
             }
 
-            ReportProduct::create([
+            $product = new ReportProduct([
                 'title' => $request->title,
                 'description' => $request->description,
                 'price' => $request->price,
@@ -112,6 +114,10 @@ class ReportProductController extends Controller
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now(),
             ]);
+            if (Schema::hasColumn('report_products', 'mrp')) {
+                $product->mrp = $request->mrp;
+            }
+            $product->save();
 
             return redirect()->route('report-products-list')->with('success', 'Report Product added successfully!');
         } catch (\Exception $e) {
@@ -143,6 +149,7 @@ class ReportProductController extends Controller
                 'title' => 'required|string|max:255',
                 'description' => 'nullable|string',
                 'price' => 'required|numeric|min:0',
+                'mrp' => 'nullable|numeric|gt:price',
                 'pdf_file' => 'nullable|array',
                 'pdf_file.*' => 'nullable|mimes:pdf|max:30720',
                 'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:5120',
@@ -208,6 +215,9 @@ class ReportProductController extends Controller
                 }
             }
 
+            if (Schema::hasColumn('report_products', 'mrp')) {
+                $product->mrp = $request->mrp;
+            }
             $product->update([
                 'title' => $request->title,
                 'description' => $request->description,

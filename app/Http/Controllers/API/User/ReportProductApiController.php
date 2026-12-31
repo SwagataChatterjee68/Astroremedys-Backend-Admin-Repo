@@ -185,49 +185,25 @@ class ReportProductApiController extends Controller
                         ], 400);
                     }
 
-                    // Verify Razorpay Payment
-                    $paymentModeFlag = DB::table('systemflag')->where('name', 'PaymentMode')->value('value');
-                    
-                    if (strtolower($paymentModeFlag) == 'sandbox' || strtolower($paymentModeFlag) == 'test') {
-                        $razorpaykeyId = DB::table('systemflag')->where('name', 'razorpayTestingkeyId')->value('value');
-                        $razorpaySecretkey = DB::table('systemflag')->where('name', 'razorpayTestingSecretkey')->value('value');
-                    } else {
-                        $razorpaykeyId = DB::table('systemflag')->where('name', 'razorpayLivekeyId')->value('value');
-                        $razorpaySecretkey = DB::table('systemflag')->where('name', 'razorpayLiveSecretkey')->value('value');
-                        
-                        // Fallback
-                        if (!$razorpaykeyId || !$razorpaySecretkey) {
-                            $razorpaykeyId = DB::table('systemflag')->where('name', 'razorpayTestingkeyId')->value('value');
-                            $razorpaySecretkey = DB::table('systemflag')->where('name', 'razorpayTestingSecretkey')->value('value');
-                        }
-                    }
-
-                    if (!$razorpaykeyId || !$razorpaySecretkey) {
-                        throw new \Exception('Razorpay keys not configured.');
-                    }
-
-                    $api = new \Razorpay\Api\Api($razorpaykeyId, $razorpaySecretkey);
-                    $payment = $api->payment->fetch($req->razorpay_payment_id);
-                    
-                    if ($payment->status !== 'captured' && $payment->status !== 'authorized') {
-                        return response()->json([
-                            'error' => true,
-                            'message' => 'Razorpay payment is not successful.',
-                            'status' => 400,
-                        ], 400);
-                    }
-
-                    $paidAmount = $payment->amount / 100;
-                    // Resolve total price for Razorpay verification
+                    // Razorpay is asked, and one payment buys one thing only
                     $totalPrice = ($requestedAmount !== null && $requestedAmount >= $product->price)
                         ? $requestedAmount
                         : ($product->price * $quantity);
-                    if ((float)$paidAmount < $totalPrice) {
-                        return response()->json([
-                            'error' => true,
-                            'message' => 'Paid amount is less than the total report cost (price × quantity).',
-                            'status' => 400,
-                        ], 400);
+                    $paymentId = (string) $req->razorpay_payment_id;
+                    $refused = \App\Services\OnlinePaymentService::locked($paymentId, function () use ($paymentId, $totalPrice, $userId, $product) {
+                        $check = \App\Services\OnlinePaymentService::verify('report', $paymentId);
+                        if (!$check['ok']) {
+                            return $check['message'];
+                        }
+                        if ($check['paid'] < round($totalPrice, 2)) {
+                            return 'Paid amount is less than the total report cost (price × quantity).';
+                        }
+                        \App\Services\OnlinePaymentService::record('report', (int) $userId, $paymentId, $check['paid'], (int) $product->id);
+
+                        return '';
+                    }) ?? 'Payment verification is already in progress. Please retry shortly.';
+                    if ($refused !== '') {
+                        return response()->json(['error' => true, 'message' => $refused, 'status' => 400], 400);
                     }
                 } else {
                     // Resolve total price: use requested amount if valid, else price × quantity

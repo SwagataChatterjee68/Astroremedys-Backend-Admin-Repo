@@ -13,7 +13,7 @@ class RichText
     /** Keeps the formatting; attributes, scripts and every other tag are dropped. */
     public static function html(?string $text): HtmlString
     {
-        $text = self::withoutScripts($text);
+        $text = preg_replace('/<(\/?)h1\b/i', '<$1h2', self::withoutScripts($text));
         if (!preg_match('/<(' . self::TAGS . ')\b/i', $text)) {
             return new HtmlString(nl2br(e(trim(strip_tags($text)), false)));
         }

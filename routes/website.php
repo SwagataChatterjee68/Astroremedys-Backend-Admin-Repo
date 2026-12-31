@@ -176,7 +176,15 @@ Route::post('storeSubscriptionIdForAstro', [AstrologerHomeController::class, 'st
     Route::get('about-us', [FrontendPageManagementController::class, 'aboutus'])->name('front.aboutus');
     Route::get('contact', [FrontendPageManagementController::class, 'contactUS'])->name('front.contact');
     Route::post('savecontactUS', [FrontendPageManagementController::class, 'SavecontactUS'])->name('front.store.contact');
-    Route::get('astro-education', [FrontendPageManagementController::class, 'astroEducation'])->name('front.astroEducation');
+    Route::get('astro-education', [\App\Http\Controllers\frontend\ReportStoreController::class, 'index'])->name('front.astroEducation');
+    Route::controller(\App\Http\Controllers\frontend\ReportStoreController::class)->middleware('web')->prefix('astro-education')->group(function () {
+        Route::get('report/{key}', 'show')->name('front.report');
+        Route::get('report/{key}/details', 'details')->name('front.reportDetails');
+        Route::post('report/{key}/details', 'saveDetails')->name('front.reportSaveDetails');
+        Route::get('report/{key}/payment', 'payment')->name('front.reportPayment');
+        Route::post('report/{key}/payment', 'pay')->name('front.reportPay');
+        Route::get('order/{ref}', 'order')->name('front.reportOrder');
+    });
     Route::get('astrology-report', [FrontendPageManagementController::class, 'astrologyReport'])->name('front.astrologyReport');
     Route::get('consultation-services', [FrontendPageManagementController::class, 'consultationServices'])->name('front.consultationServices');
     Route::get('consultation-details/{slug?}', [FrontendPageManagementController::class, 'consultationDetails'])->name('front.consultationDetails');

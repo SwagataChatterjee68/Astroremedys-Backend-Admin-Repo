@@ -386,6 +386,9 @@ $phonepeCallbackUrl = getAppUrl(getArrayItem($phonepeConfigData, 'callbackUrl'))
         });
 
         //submit checkout form
+        @if (in_array(request('method'), ['upi', 'card', 'netbanking'], true))
+        $('#paymentOption-razorpay').prop('checked', true);
+        @endif
         $('#lwPaymentForm').on('submit', function(e) {
             // Prevent form
             e.preventDefault();
@@ -718,7 +721,7 @@ $phonepeCallbackUrl = getAppUrl(getArrayItem($phonepeConfigData, 'callbackUrl'))
                     razorpayKeyId = configItem['razorpayLivekeyId'];
                 }
 
-                var razorpayAmount = (Number(amount)).toFixed(2) * 100,
+                var razorpayAmount = Math.round(Number(amount) * 100),
 
                     razorpayPaymentId = null,
                     options = {
@@ -768,6 +771,9 @@ $phonepeCallbackUrl = getAppUrl(getArrayItem($phonepeConfigData, 'callbackUrl'))
 
                                         $('body').html("<form action='" + razorpayCallbackUrl + "' method='post'><input type='hidden' name='response' value='" + JSON.stringify(response) + "'><input type='hidden' name='paymentOption' value='razorpay'></form>");
                                         $('body form').submit();
+                                    } else {
+                                        $('#lwValidationMessage').html('<div class="alert alert-danger" role="alert">Your payment could not be confirmed. If money was deducted, please contact support with payment ID ' + $('<i>').text(razorpayPaymentId).html() + '.</div>');
+                                        $(".lw-show-till-loading").hide();
                                     }
                                 }
                             });
@@ -778,6 +784,9 @@ $phonepeCallbackUrl = getAppUrl(getArrayItem($phonepeConfigData, 'callbackUrl'))
                         "prefill": {
                             "name": userDetails['payer_name'], // add user name
                             "email": userDetails['payer_email'], // add user email
+                            @if (in_array(request('method'), ['upi', 'card', 'netbanking'], true))
+                            "method": @json(request('method')), // chosen on the report payment page
+                            @endif
                         },
                         "theme": {
                             "color": configItem['themeColor'], // add widget theme color

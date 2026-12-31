@@ -28,6 +28,8 @@ use App\Components\Payment\PagseguroResponse;
 // use App\Models\Course;
 // use App\Models\CourseOrder;
 use App\Models\UserModel\User;
+use App\Service\RazorpayService;
+use App\Services\OnlinePaymentService;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Http;
@@ -35,6 +37,12 @@ use Illuminate\Support\Facades\Log;
 
 class PaymentController extends Controller
 {
+   /**
+    * Gateways whose payments the server checks with the gateway itself. The other branches of
+    * paymentsresponse() believe what the browser sends, so they stay closed until they do the same.
+    */
+   private const CHECKED_GATEWAYS = ['razorpay', 'phonepe'];
+
 
    public function payment(Request $req)
    {
@@ -73,12 +81,19 @@ class PaymentController extends Controller
    public function paymentsresponse(Request $request)
    {
 
-      $requestData = $_REQUEST;
-      $payload = @file_get_contents('php://input');
-      Log::info("Payment callback received (paymentsresponse)", ['requestData' => $requestData, 'payload' => $payload]);
+      $requestData = $request->all();
+      $payload = $request->getContent();
 
       // Get Config Data
       $configData = configItem();
+
+      $gateway = ($requestData['payment_source'] ?? null) === 'payu' ? 'payumoney' : ($requestData['paymentOption'] ?? '');
+      Log::info("Payment callback received (paymentsresponse)", ['gateway' => $gateway, 'pay_id' => $requestData['payid'] ?? $requestData['pay_id'] ?? null]);
+      if (!in_array($gateway, self::CHECKED_GATEWAYS, true) || empty($configData['payments']['gateway_configuration'][$gateway]['enable'])) {
+         Log::warning('Payment callback refused: gateway is off or not checked by the server', ['gateway' => $gateway]);
+
+         return redirect()->to(getAppUrl('payment-failed'));
+      }
 
 
       if (isset($requestData['payment_source']) && $requestData['payment_source']=='payu'){
@@ -479,32 +494,7 @@ class PaymentController extends Controller
          // Check Razorpay payment process
       } elseif ($requestData['paymentOption'] == 'razorpay') {
 
-         $orderId = $requestData['orderId'];
-         $pay_id = $requestData['payid'];
-
-         $requestData = json_decode($requestData['response'], true);
-
-         // Check if razorpay status exist and status is success
-         if (isset($requestData['status']) and $requestData['status'] == 'captured') {
-            // prepare payment data
-            $paymentResponseData = [
-                  'status'   => true,
-                  'rawData'   => $requestData,
-                  'data'     => $this->preparePaymentData($orderId, $requestData['amount'] / 100, $requestData['id'], 'razorpay', $pay_id)
-            ];
-            // send data to payment response
-            return redirect()->to($this->payment_Response($paymentResponseData));
-            // razorpay status is failed
-         } else {
-            // prepare payment data for failed payment
-            $paymentResponseData = [
-                  'status'   => false,
-                  'rawData'   => $requestData,
-                  'data'     => $this->preparePaymentData($orderId, $requestData['amount'], $requestData['id'], 'razorpay',$pay_id)
-            ];
-            // send data to payment response
-            return redirect()->to($this->payment_Response($paymentResponseData));
-         }
+         return redirect()->to($this->razorpayResult($requestData));
       } elseif ($requestData['paymentOption'] == 'authorize-net') {
          $orderId = $requestData['order_id'];
 
@@ -726,6 +716,46 @@ class PaymentController extends Controller
    }
 
 
+   /**
+    * Finish a Razorpay payment. Only the payment id is taken from the browser;
+    * status and amount come from Razorpay (same test / live keys as the payment page).
+    */
+   private function razorpayResult(array $requestData): string
+   {
+      $response = json_decode((string) ($requestData['response'] ?? ''), true);
+      $paymentId = is_array($response) && is_string($response['id'] ?? null) ? $response['id'] : '';
+      $payId = (int) ($requestData['payid'] ?? 0);
+
+      return OnlinePaymentService::locked($paymentId, function () use ($requestData, $paymentId, $payId) {
+         $payment = Payment::find($payId);
+         if ($payment && $payment->paymentStatus === 'success' && $paymentId !== '' && $payment->paymentReference === $paymentId) {
+            return getAppUrl('payment-success'); // the same page sent twice; nothing is given again
+         }
+         if (!$payment || $payment->paymentStatus !== 'pending') {
+            Log::warning('Razorpay callback refused: no pending payment', ['pay_id' => $payId, 'payment_id' => $paymentId]);
+
+            return getAppUrl('payment-failed');
+         }
+
+         $check = OnlinePaymentService::verify('website', $paymentId, app(RazorpayService::class)->api());
+         if (!$check['ok']) {
+            // Razorpay could not be reached: the money may be there, so do not call it failed
+            return getAppUrl(!empty($check['retry']) ? 'payment-pending' : 'payment-failed');
+         }
+         if ($check['status'] !== 'captured') {
+            Log::warning('Razorpay callback refused: not captured', ['pay_id' => $payId, 'payment_id' => $paymentId]);
+
+            return getAppUrl('payment-failed');
+         }
+
+         return $this->payment_Response([
+            'status' => true,
+            'data' => $this->preparePaymentData((string) ($requestData['orderId'] ?? ''), $check['paid'], $paymentId, 'razorpay', $payId),
+         ]);
+      }) ?? getAppUrl('payment-pending');
+   }
+
+
    /*
  * This payment used for get Success / Failed data for any payment method.
  *
@@ -767,19 +797,37 @@ class PaymentController extends Controller
               return getAppUrl('payment-success');
           }
 
-          $user = \App\Models\User::find($payment->userId);
-          $logtoken = \Illuminate\Support\Facades\Auth::guard('api')->login($user);
+          if (round((float) $paymentResponseData['data']['amount'], 2) + 0.01 < round((float) $payment->amount, 2)) {
+              Log::warning('Payment refused: paid less than the amount due', ['pay_id' => $payment->id, 'paid' => $paymentResponseData['data']['amount'], 'due' => $payment->amount]);
+
+              return getAppUrl('payment-failed');
+          }
+
+          // Never log anybody in here: knowing a payment number does not make you its owner
           $session = new Session();
-          $session->set('token', $logtoken);
           $session->remove('phonepe_merchant_order_id');
 
           Log::info("Updating payment record to success", ['id' => $payment->id, 'pay_id' => $pay_id]);
-          $payment->update([
+          // Two callbacks at the same moment: only the one that changes the row goes on
+          $changed = Payment::where('id', $payment->id)->where('paymentStatus', 'pending')->update([
               'paymentMode' => $paymentResponseData['data']['payment_gateway'],
               'paymentReference' => $paymentResponseData['data']['payment_reference_id'],
               'paymentStatus' => 'success',
               'orderId' => $paymentResponseData['data']['order_id'],
           ]);
+          if (!$changed) {
+              return getAppUrl('payment-success');
+          }
+          $payment->refresh();
+          $session->set('paid_id', $payment->id); // for paymentsuccess()
+
+          // A PDF report paid online is an order, not a wallet recharge
+          $reportRef = app(\App\Services\ReportOrderService::class)->fromPayment($payment);
+          if ($reportRef) {
+              session()->forget('report_details');
+              $session->remove('pay_id');
+              return route('front.reportOrder', $reportRef);
+          }
 
           $gst_percent = DB::table('systemflag')->where('name', 'Gst')->first();
           $gst_val = $gst_percent ? floatval($gst_percent->value) : 0;
@@ -848,7 +896,8 @@ class PaymentController extends Controller
           }
 
           // Automatically process course orders when paid online
-          if ($payment->payment_for == 'course' && !empty($payment->payment_order_info)) {
+          // (the course price is checked here, because the amount was sent by the browser)
+          if ($payment->payment_for == 'course' && !empty($payment->payment_order_info) && $this->coursePaid($payment)) {
               $orderInfo = $payment->payment_order_info;
               $totalPayable = $payment->amount;
               $astrologerId = $orderInfo['astrologerId'] ?? 0;
@@ -922,76 +971,6 @@ class PaymentController extends Controller
                       'created_at' => Carbon::now(),
                       'updated_at' => Carbon::now()
                   ]);
-              }
-          }
-
-          // Automatically process report plan / PDF orders when paid online
-          if ($payment->payment_for == 'report_plan' && !empty($payment->payment_order_info)) {
-              $orderInfo = is_array($payment->payment_order_info) ? $payment->payment_order_info : json_decode($payment->payment_order_info, true);
-              $planId = $orderInfo['plan_id'] ?? null;
-              $totalPayable = $payment->amount;
-
-              $user = DB::table('users')->where('id', $payment->userId)->first();
-              $planTitle = $orderInfo['title'] ?? 'Report Plan';
-              $planDuration = 'Standard Plan';
-              $reportTypeStr = 'Remedies';
-              $planDbId = null;
-              $attachedFile = null;
-              $product = null;
-
-              if (is_string($planId) && (str_starts_with($planId, 'static_') || str_starts_with($planId, 'product_'))) {
-                  $staticId = (int) str_replace(['static_', 'product_'], '', $planId);
-                  $product = \App\Models\ReportProduct::where('id', $staticId)->first();
-                  if ($product) {
-                      $planTitle = $product->title;
-                      $planDuration = 'PDF Report';
-                      $reportTypeStr = 'Remedies';
-                      $planDbId = $product->id;
-                  }
-              } else {
-                  $plan = \App\Models\ReportPlan::where('id', $planId)->first();
-                  if ($plan) {
-                      $planTitle = $plan->title;
-                      $planDuration = $plan->plan;
-                      $reportTypeStr = ucfirst($plan->report_type);
-                      $planDbId = $plan->id;
-                      $attachedFile = !empty($plan->pdf_file) ? $plan->pdf_file : null;
-                  }
-              }
-
-              if ($product) {
-                  // Ready-made PDFs are kept in report_purchases, like the ones bought in the app
-                  \App\Models\ReportPurchase::create([
-                      'user_id' => $payment->userId,
-                      'report_product_id' => $product->id,
-                      'amount_paid' => $totalPayable,
-                      'payment_status' => 'success',
-                  ]);
-              } else {
-              \App\Models\UserModel\UserReport::create([
-                  'userId' => $payment->userId,
-                  'firstName' => $user->name ?? 'Valued Customer',
-                  'lastName' => '',
-                  'contactNo' => $user->contactNo ?? '',
-                  'whatsapp_no' => $user->contactNo ?? null,
-                  'email' => $user->email ?? null,
-                  'gender' => 'Male',
-                  'birthDate' => now()->format('Y-m-d'),
-                  'birthTime' => '12:00',
-                  'birthPlace' => 'India',
-                  'country' => 'India',
-                  'occupation' => 'N/A',
-                  'maritalStatus' => 'Single',
-                  'answerLanguage' => 'English',
-                  'comments' => 'Report: ' . $planTitle . ' (' . $planDuration . ') | Type: ' . $reportTypeStr,
-                  'reportType' => $planDbId,
-                  'reportFile' => $attachedFile,
-                  'reportRate' => $totalPayable,
-                  'isActive' => 1,
-                  'isDelete' => 0,
-                  'created_at' => Carbon::now(),
-                  'updated_at' => Carbon::now()
-              ]);
               }
           }
 
@@ -1097,11 +1076,6 @@ class PaymentController extends Controller
               ->first();
 
           if ($payment) {
-              $user = \App\Models\User::find($payment->userId);
-              \Illuminate\Support\Facades\Auth::guard('api')->login($user);
-              $session = new Session();
-              $session->set('token', $logtoken); // keep token
-
               $payment->update([
                   'paymentMode' => $paymentResponseData['data']['payment_gateway'],
                   'paymentReference' => $paymentResponseData['data']['payment_reference_id'],
@@ -1125,6 +1099,18 @@ class PaymentController extends Controller
           $session->remove('phonepe_merchant_order_id');
           return getAppUrl('payment-failed');
       }
+  }
+
+  /** The payment covers the course price; if not, the money simply stays in the wallet. */
+  private function coursePaid(Payment $payment): bool
+  {
+      $price = DB::table('courses')->where('id', (int) ($payment->payment_order_info['course_id'] ?? 0))->value('course_price');
+      $ok = $price !== null && (float) $payment->amount + 1 >= (float) $price;
+      if (!$ok) {
+          Log::warning('Course not given: paid less than its price', ['pay_id' => $payment->id]);
+      }
+
+      return $ok;
   }
 
 /*
@@ -1162,19 +1148,16 @@ public function preparePaymentData($orderId, $amount, $txnId, $paymentGateway, $
 
    public function paymentfailed()
    {
-      $payment = Payment::where('userId',authcheck()['id'])
-         ->where('payment_for','topupchat')->latest()->first();
-
-      $paymentcall = Payment::where('userId',authcheck()['id'])
-      ->where('payment_for','topupcall')->latest()->first();
-
-      return view('payment.payment-failed',compact('payment','paymentcall'));
+      return view('payment.payment-failed');
    }
 
    public function paymentsuccess(Request $req)
    {
-         $payment = Payment::where('userId',authcheck()['id'])
-         ->where('payment_for','topupchat')->latest()->first();
+         // Only the payment just finished in this browser counts, and only once
+         $session = new Session();
+         $paid = Payment::where('paymentStatus', 'success')->find((int) $session->remove('paid_id'));
+         $payment = $paid && $paid->payment_for === 'topupchat' ? $paid : null;
+         $paymentcall = $paid && $paid->payment_for === 'topupcall' ? $paid : null;
 
          if($payment && $payment->chatId){
             $addchatminute = Http::withoutVerifying()->post(url('/') . '/api/updatechatMinute', [
@@ -1182,9 +1165,6 @@ public function preparePaymentData($orderId, $amount, $txnId, $paymentGateway, $
                'chatId' => $payment->chatId,
                ])->json();
          }
-
-         $paymentcall = Payment::where('userId',authcheck()['id'])
-         ->where('payment_for','topupcall')->latest()->first();
 
          if($paymentcall && $paymentcall->callId){
             $addchatminute = Http::withoutVerifying()->post(url('/') . '/api/updatecallMinute', [

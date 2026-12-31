@@ -286,6 +286,7 @@ $techAppConfig = [
                 ]
             ],
             'phonepe' => [
+                'privateItems' => ['phonepeSaltKey'], // never sent to the browser
                 'enable'                    => false,
                 'testMode'                  => true, //test mode or product mode (boolean, true or false)
                 'gateway'                   => 'Phonepe', //payment gateway name

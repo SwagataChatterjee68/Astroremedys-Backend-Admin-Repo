@@ -264,16 +264,6 @@ class PageManagementController extends Controller
         return view('frontend.pages.allpagesdata', compact('page'));
     }
 
-    public function astroEducation(Request $request)
-    {
-        try {
-            $courses = \App\Models\Course::with('category')->where('isActive', 1)->get();
-            return view('frontend.pages.astro-education', compact('courses'));
-        } catch (\Exception $e) {
-            return view('frontend.pages.astro-education', ['courses' => collect([])]);
-        }
-    }
-
     public function astrologyReport(Request $request)
     {
         try {

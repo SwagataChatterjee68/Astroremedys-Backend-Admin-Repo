@@ -23,9 +23,10 @@ class OnlinePaymentService
 
     /**
      * Ask Razorpay about a payment.
-     * Returns ['ok' => true, 'paid' => rupees] or ['ok' => false, 'message' => string].
+     * Returns ['ok' => true, 'paid' => rupees, 'status' => captured|authorized] or ['ok' => false, 'message' => string];
+     * 'retry' => true means Razorpay gave no answer. $api: the Razorpay client, when the caller already has one.
      */
-    public static function verify(string $service, string $paymentId): array
+    public static function verify(string $service, string $paymentId, ?object $api = null): array
     {
         $refuse = function (string $message, string $reason) use ($service, $paymentId) {
             Log::warning(ucfirst($service) . ' payment refused', ['payment_id' => $paymentId, 'reason' => $reason]);
@@ -37,18 +38,21 @@ class OnlinePaymentService
             return $refuse('Payment could not be verified.', 'not a Razorpay payment id');
         }
 
-        [$keyId, $keySecret] = self::razorpayKeys();
-        if (!$keyId || !$keySecret) {
-            return $refuse('Razorpay credentials are not configured.', 'no keys');
+        if (!$api) {
+            [$keyId, $keySecret] = self::razorpayKeys();
+            if (!$keyId || !$keySecret) {
+                return $refuse('Razorpay credentials are not configured.', 'no keys');
+            }
+            $api = app(\Razorpay\Api\Api::class, ['key' => $keyId, 'secret' => $keySecret]);
         }
 
         try {
-            $payment = (new \Razorpay\Api\Api($keyId, $keySecret))->payment->fetch($paymentId);
+            $payment = $api->payment->fetch($paymentId);
         } catch (\Throwable $e) {
             return $refuse(
                 "Your payment could not be verified right now. If money was deducted, please contact support with payment ID {$paymentId}.",
                 $e->getMessage()
-            );
+            ) + ['retry' => !$e instanceof \Razorpay\Api\Errors\BadRequestError];
         }
 
         if (!in_array((string) $payment->status, ['captured', 'authorized'], true)) {
@@ -64,7 +68,24 @@ class OnlinePaymentService
             return $refuse('Duplicate payment: this payment ID has already been processed.', 'already used');
         }
 
-        return ['ok' => true, 'paid' => round(((int) $payment->amount) / 100, 2)];
+        return ['ok' => true, 'paid' => round(((int) $payment->amount) / 100, 2), 'status' => (string) $payment->status];
+    }
+
+    /** Run $work while nobody else uses this payment id. Returns null when it stays busy. */
+    public static function locked(string $paymentId, callable $work): mixed
+    {
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            return $work();
+        }
+        $key = self::lockKey($paymentId);
+        if ((int) (DB::select('SELECT GET_LOCK(?, 5) as acquired', [$key])[0]->acquired ?? 0) !== 1) {
+            return null;
+        }
+        try {
+            return $work();
+        } finally {
+            DB::select('SELECT RELEASE_LOCK(?)', [$key]);
+        }
     }
 
     /** Remember the payment, so it cannot buy anything else (reports look here too). */

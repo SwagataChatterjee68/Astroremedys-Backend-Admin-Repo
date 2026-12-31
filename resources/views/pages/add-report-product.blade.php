@@ -45,6 +45,13 @@
                             <label for="price" class="form-label">Price (₹)</label>
                             <input type="number" step="0.01" name="price" id="price" class="form-control w-full" value="{{ $product->price ?? old('price', 0) }}" placeholder="Enter price" required>
                         </div>
+                        @if(Schema::hasColumn('report_products', 'mrp'))
+                        <div class="col-span-12 sm:col-span-6">
+                            <label for="mrp" class="form-label">Actual Price (₹)</label>
+                            <input type="number" step="0.01" min="0" name="mrp" id="mrp" class="form-control w-full" value="{{ $product->mrp ?? old('mrp') }}" placeholder="e.g. 99">
+                            <div class="form-help">Shown crossed out on the website. Leave empty if there is no discount.</div>
+                        </div>
+                        @endif
                         <div class="col-span-12 sm:col-span-6">
                             <label for="image" class="form-label">Upload Image</label>
                             <input type="file" name="image" id="image" class="form-file-control w-full" accept="image/*">

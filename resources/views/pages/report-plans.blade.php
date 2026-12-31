@@ -145,6 +145,7 @@
                                             data-plan-report-type="{{ $plan->report_type ?? 'kundli' }}"
                                             data-plan-duration="{{ $plan->plan }}"
                                             data-plan-price="{{ $plan->price }}"
+                                            data-plan-mrp="{{ $plan->mrp }}"
                                             data-plan-description="{{ $plan->description ?? '' }}"
                                             data-plan-pdf="{{ $plan->pdf_file ?? '' }}"
                                             onclick="editbtn(this)">
@@ -246,6 +247,17 @@
                                     <input type="number" step="0.01" min="0" name="price" class="form-control" placeholder="499" required>
                                 </div>
                             </div>
+
+                            @if(Schema::hasColumn('report_plans', 'mrp'))
+                            <div class="col-span-12 sm:col-span-6 mt-3">
+                                <label class="form-label font-medium">Actual Price (₹ INR)</label>
+                                <div class="input-group">
+                                    <div class="input-group-text">₹</div>
+                                    <input type="number" step="0.01" min="0" name="mrp" class="form-control" placeholder="e.g. 99">
+                                </div>
+                                <div class="form-help">Shown crossed out on the website. Leave empty if there is no discount.</div>
+                            </div>
+                            @endif
 
                             <!-- Plan / Duration with Dropdown Presets & Manual Text Input -->
                             <div class="col-span-12 sm:col-span-6 mt-3">
@@ -357,6 +369,17 @@
                                     <input type="number" step="0.01" min="0" name="price" id="eprice" class="form-control" required>
                                 </div>
                             </div>
+
+                            @if(Schema::hasColumn('report_plans', 'mrp'))
+                            <div class="col-span-12 sm:col-span-6 mt-3">
+                                <label class="form-label font-medium">Actual Price (₹ INR)</label>
+                                <div class="input-group">
+                                    <div class="input-group-text">₹</div>
+                                    <input type="number" step="0.01" min="0" name="mrp" id="emrp" class="form-control" placeholder="e.g. 99">
+                                </div>
+                                <div class="form-help">Shown crossed out on the website. Leave empty if there is no discount.</div>
+                            </div>
+                            @endif
 
                             <!-- Plan / Duration -->
                             <div class="col-span-12 sm:col-span-6 mt-3">
@@ -475,6 +498,7 @@
             $('#ereport_type').val(planData.planReportType || 'kundli');
             $('#eplan').val(plan);
             $('#eprice').val(planData.planPrice || '');
+            $('#emrp').val(planData.planMrp || '');
             $('#edit_description').val(description);
             
             setTimeout(() => {

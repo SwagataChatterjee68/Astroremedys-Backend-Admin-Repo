@@ -52,6 +52,12 @@ class RazorpayService
         }
     }
 
+    /** The client with the test or live keys of the payment page. */
+    public function api()
+    {
+        return $this->razorpayAPI;
+    }
+
     /**
 
      * @param  string $ordderData - Order ID
@@ -67,8 +73,14 @@ class RazorpayService
             // fetch a payment data using razorpay Payment Id
             $payment  = $this->razorpayAPI->payment->fetch($request['razorpayPaymentId']);
 
-            // Captures a payment request
-            $paymentRecieved  = $this->razorpayAPI->payment->fetch($request['razorpayPaymentId'])->capture(array('amount' =>  base64_decode($request['razorpayAmount'])));
+            // Take the money only when it covers the amount due; the browser does not decide the amount
+            $due = \App\Models\UserModel\Payment::where('paymentStatus', 'pending')->find((int) ($request['pay_id'] ?? 0));
+            if (!$due || (int) $payment->amount < (int) round((float) $due->amount * 100)) {
+                throw new Exception('The payment does not match the amount due.');
+            }
+
+            // Captures a payment request (Razorpay may have captured it already)
+            $paymentRecieved = $payment->status === 'captured' ? $payment : $payment->capture(array('amount' => (int) $payment->amount));
 
             //return payment request array
             // return $paymentRecieved;

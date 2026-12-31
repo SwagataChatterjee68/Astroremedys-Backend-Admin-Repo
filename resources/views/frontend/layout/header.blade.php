@@ -887,7 +887,7 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
                 <a href="{{ route('front.talkList') }}?s=Reiki">Reiki</a>
                 <a href="{{ route('front.reportList') }}">Get {{ $professionTitle }} Report</a></div></details>
             <details class="ar-dd"><summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d9480f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5"/></svg>Education &amp; Reports<i></i></summary><div>
-                <a href="{{ route('front.astroEducation') }}">Astro Education &amp; Courses</a>
+                <a href="{{ route('front.astroEducation') }}">Astrology PDF Reports</a>
                 <a href="{{ route('front.reportList') }}">Get {{ $professionTitle }} Report</a></div></details>
             <a href="{{ route('front.getBlog') }}" {!! $arNow('front.getBlog', 'front.getBlogDetails') !!}>Blog</a>
             <a class="ar-only-small" href="{{ $playstore->value ?? '#' }}" target="_blank" rel="noopener">Download App</a>

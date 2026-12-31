@@ -50,6 +50,11 @@ class PaymentController extends Controller
                 ], 400);
             }
 
+            // Pujas and shop orders make their own payment, with the price worked out by the server
+            if ($req->payment_for && !in_array($req->payment_for, ['wallet', 'topupchat', 'topupcall', 'course'], true)) {
+                return response()->json(['error' => 'Invalid payment type', 'status' => 400], 400);
+            }
+
             $inr_usd_conv_rate = DB::table('systemflag')->where('name', 'UsdtoInr')->select('value')->first();
 
             $isRupeeAccount = accountUsesRupees($id);
@@ -72,6 +77,8 @@ class PaymentController extends Controller
                 } else {
                     $cashbackAmount = 0;
                 }
+            } else {
+                $cashbackAmount = 0; // only recharge packages give cashback
             }
 
             // Create a new payment record

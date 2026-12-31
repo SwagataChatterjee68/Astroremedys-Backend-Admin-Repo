@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ReportPlan;
 use App\Models\UserModel\UserReport;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Validator;
@@ -71,6 +72,7 @@ class ReportPlanController extends Controller
                     'report_type' => 'required|string|max:100',
                     'plan' => 'required|string|max:255',
                     'price' => 'required|numeric|min:0',
+                    'mrp' => 'nullable|numeric|gt:price',
                     'image' => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:5120',
                     'pdf_file' => 'nullable|mimes:pdf|max:20480',
                     'description' => 'nullable|string',
@@ -109,6 +111,9 @@ class ReportPlanController extends Controller
 
                 $plan->image = $path;
                 $plan->pdf_file = $pdfPath;
+                if (Schema::hasColumn('report_plans', 'mrp')) {
+                    $plan->mrp = $req->mrp;
+                }
                 $plan->save();
 
                 return redirect()->route('report-plans-list')->with('success', 'Report Plan added successfully for ' . ucfirst($plan->report_type) . '!');
@@ -130,6 +135,7 @@ class ReportPlanController extends Controller
                     'report_type' => 'required|string|max:100',
                     'plan' => 'required|string|max:255',
                     'price' => 'required|numeric|min:0',
+                    'mrp' => 'nullable|numeric|gt:price',
                     'image' => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:5120',
                     'pdf_file' => 'nullable|mimes:pdf|max:20480',
                     'description' => 'nullable|string',
@@ -178,6 +184,9 @@ class ReportPlanController extends Controller
                 $plan->report_type = strtolower(trim($req->report_type));
                 $plan->plan = $req->plan;
                 $plan->price = $req->price;
+                if (Schema::hasColumn('report_plans', 'mrp')) {
+                    $plan->mrp = $req->mrp;
+                }
                 $plan->description = $req->description;
                 $plan->save();
 

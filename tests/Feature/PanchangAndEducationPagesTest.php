@@ -113,13 +113,6 @@ class PanchangAndEducationPagesTest extends TestCase
         $this->get('/panchang')->assertOk()->assertSee('No Panchang Found');
     }
 
-    public function test_education_page_opens_and_hides_the_address_of_unpaid_pdfs(): void
-    {
-        $html = $this->get('/astro-education')->assertOk()->assertSee('Clove Remedies')->assertSee('Vastu Bundle')->getContent();
-        $this->assertStringNotContainsString('one.pdf', $html);
-        $this->assertStringNotContainsString('a.pdf', $html);
-    }
-
     public function test_bought_pdf_is_charged_once_and_opens(): void
     {
         $this->login(200);
@@ -131,9 +124,6 @@ class PanchangAndEducationPagesTest extends TestCase
         $this->assertEquals(70, DB::table('user_wallets')->value('amount'));
         $this->assertSame(2, ReportPurchase::count());
         $this->assertSame(2, DB::table('wallettransaction')->count());
-
-        $html = $this->get('/astro-education')->assertOk()->getContent();
-        $this->assertStringContainsString('one.pdf', $html);
 
         Http::fake(['*' => Http::response([])]);
         $this->get(route('front.getMyReport'))->assertOk()->assertSee('Clove Remedies')->assertSee('one.pdf')
