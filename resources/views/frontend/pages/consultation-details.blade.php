@@ -255,7 +255,14 @@
         <!-- About Service Card -->
         <div class="info-card">
             <h2 class="card-heading">About This {{ str_contains(strtolower($serviceName), 'healing') ? 'Healing Service' : 'Service' }}</h2>
-            <p class="card-body-text">{{ $serviceInfo['about'] }}</p>
+            <div class="card-body-text rich-text">{{ \App\Support\RichText::html($serviceInfo['about']) }}</div>
+            <style>
+                .rich-text ul, .rich-text ol { padding-left: 1.2rem; margin: 0 0 1rem; }
+                .rich-text ul { list-style: disc; }
+                .rich-text li { margin-bottom: .4rem; }
+                .rich-text p { margin-bottom: .8rem; }
+                .rich-text h2, .rich-text h3, .rich-text h4 { font-size: 1.1rem; font-weight: 700; margin: 1rem 0 .5rem; }
+            </style>
 
             <div class="trust-footer">
                 <i class="fa-solid fa-circle-check"></i>

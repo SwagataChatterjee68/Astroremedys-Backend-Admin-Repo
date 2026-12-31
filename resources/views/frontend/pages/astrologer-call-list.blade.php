@@ -1309,8 +1309,8 @@ $token = $session->get('token');
                             <div>
                                 <div class="service-card-header">
                                     <div class="service-icon-box">
-                                        @if(!empty($srv->image) && file_exists(base_path($srv->image)))
-                                            <img src="{{ asset($srv->image) }}" alt="{{ $srvTitle }}">
+                                        @if(\App\Helpers\MediaStorage::has($srv->image)) {{-- uploads are kept in R2, not on the server --}}
+                                            <img src="{{ Str::startsWith($srv->image, ['http://', 'https://']) ? $srv->image : asset($srv->image) }}" alt="{{ $srvTitle }}" onerror="this.outerHTML='<i class=&quot;fa-solid {{ $srvIcon }}&quot;></i>'">
                                         @else
                                             <i class="fa-solid {{ $srvIcon }}"></i>
                                         @endif
@@ -1320,7 +1320,7 @@ $token = $session->get('token');
                                         <div class="service-title">{{ $srvTitle }}</div>
                                     </div>
                                 </div>
-                                <p class="service-desc">{{ $srvDesc }}</p>
+                                <p class="service-desc">{{ \App\Support\RichText::summary($srvDesc) }}</p>
                             </div>
                             <div class="service-card-footer">
                                 <span class="service-price-tag"><i class="fa-solid fa-user-check mr-1" style="color:#d97706;"></i> Top Experts</span>

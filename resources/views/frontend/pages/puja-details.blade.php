@@ -202,9 +202,9 @@ function changeImage(el) {
     <!-- About -->
     <div id="about" class="section active">
       <h2>About Puja</h2>
-      <p class="text-justify">
-        {{ $puja->long_description ?? 'Detailed description about the Puja will appear here.' }}
-      </p>
+      <div class="text-justify">
+        {{ \App\Support\RichText::html($puja->long_description ?? 'Detailed description about the Puja will appear here.') }}
+      </div>
     </div>
 
     <!-- Benefits -->

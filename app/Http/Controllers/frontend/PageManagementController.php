@@ -438,6 +438,12 @@ class PageManagementController extends Controller
                 'about' => 'This specialized consultation service connects you with certified experts and experienced practitioners for personalized guidance, clarity, and effective remedies tailored to your life situation.'
             ];
 
+            // The description written in the admin panel comes first
+            $written = \App\Models\ReikiService::where('isActive', 1)->where('title', $serviceName)->value('about_description');
+            if (trim(strip_tags((string) $written)) !== '') {
+                $serviceInfo['about'] = $written;
+            }
+
             $astrologersQuery = DB::table('astrologers')
                 ->where('isActive', 1)
                 ->where('isVerified', 1)
