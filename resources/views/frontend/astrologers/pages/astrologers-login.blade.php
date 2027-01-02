@@ -171,20 +171,6 @@
                             </div>
                         </div>
 
-                        <!-- Continue With Gmail Button -->
-                        <div class="container mt-4 mb-3">
-                            <div class="row">
-                                <div class="col-md-12">
-                                    <button
-                                        class="btn btn-danger w-100 d-flex align-items-center justify-content-center"
-                                        id="googleLoginBtn">
-                                        <i class="fa-solid fa-envelope mr-2"></i>
-                                        <span>Continue With Gmail</span>
-                                    </button>
-                                </div>    
-                            </div>
-                        </div>
-
                         <!-- Terms and Conditions -->
                         <div class="form-group">
                             <div class="col-md-11 list-inline-item ml-md-3 ml-sm-0">
@@ -451,40 +437,3 @@ function editMobileNumber() {
     firebase.initializeApp(firebaseConfig);
 </script>
 
-  <script>
-    document.getElementById('googleLoginBtn').addEventListener('click', async function () {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        firebase.auth().signInWithPopup(provider)
-        .then(async (result) => {
-            const idToken = await result.user.getIdToken();
-
-            $.ajax({
-                url: '{{ route("front.verifyOTLAstro") }}',
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') || ''
-                },
-                data: {
-                    fromWeb: 1,
-                    isGoogleLogin: 1,
-                    idToken: idToken, // verified on the server (Phase 2A)
-                    name: result.user?.displayName
-                },
-                success: function (res) {
-                    if (res && res.status == 200) {
-                        window.location.href = res.redirect || '{{ route("front.astrologerindex") }}';
-                    } else {
-                        alert("Login failed: " + ((res && res.message) ? res.message : 'Please try again.'));
-                    }
-                },
-                error: function (e) {
-                    var msg = (e && e.responseJSON && e.responseJSON.message) ? e.responseJSON.message : 'Please try again.';
-                    alert("Login failed: " + msg);
-                }
-            });
-        })
-        .catch((error) => {
-            console.error("Firebase login error:", error);
-        });
-    });
-</script>

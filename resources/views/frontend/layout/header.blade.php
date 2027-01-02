@@ -1522,29 +1522,6 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
         transform: rotate(90deg);
     }
 
-    /* Social Buttons */
-    #googleLoginBtn {
-        border-radius: 30px !important;
-        background: #ffffff !important;
-        color: #444 !important;
-        border: 1px solid #ddd !important;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05) !important;
-        font-weight: 600 !important;
-        padding: 10px !important;
-        transition: all 0.3s ease;
-    }
-
-    #googleLoginBtn:hover {
-        background: #f8f9fa !important;
-        transform: translateY(-2px);
-        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1) !important;
-    }
-
-    #googleLoginBtn i {
-        color: #DB4437;
-        /* Google Red */
-    }
-
     /* Links */
     .login-offer a {
         color: #e65100 !important;
@@ -1704,33 +1681,6 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
                                             <input type="button" id="sendOtpBtn" value="Send OTP" class="font-weight-bold ml-0 w-100 btn btn-chat valid" aria-invalid="false">
                                         </div>
                                     </div>
-                                    <div class="container mt-3 mb-3">
-                                        <div class="row">
-                                            {{-- <div class="col-md-6">
-                                                <button style="font-size: 14px" class="btn btn-success w-100 d-flex align-items-center justify-content-center" onclick="oauth('WHATSAPP')">
-                                                    <i class="fa-brands fa-whatsapp mr-2"></i>
-                                                    <span>WhatsApp Login</span>
-                                                </button>
-                                            </div> --}}
-
-                                            <div class="col-md-12">
-                                                <button
-                                                    class="btn btn-danger w-100 d-flex align-items-center justify-content-center"
-                                                    id="googleLoginBtn">
-                                                    <i class="fa-solid fa-envelope mr-2"></i>
-                                                    <span>Continue With Gmail</span>
-                                                </button>
-                                            </div>
-                                            <!--<div class="col-md-12 mt-2">-->
-                                            <!--    <button-->
-                                            <!--        class="btn btn-success w-100 d-flex align-items-center justify-content-center"-->
-                                            <!--        onclick="oauth('WHATSAPP')">-->
-                                            <!--        <i class="fa-brands fa-whatsapp mr-2" style="font-size: 21px"></i>-->
-                                            <!--        <span>Continue With Whatsapp</span>-->
-                                            <!--    </button>-->
-                                            <!--</div>-->
-                                        </div>
-                                    </div>
                                     <div class="form-group">
                                         <div class="col-md-11 list-inline-item ml-md-3 ml-sm-0">
                                             <p class="text-dark font-13 text-center pb-md-0 pb-2 mb-0">
@@ -1844,15 +1794,6 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
 
                                     <div class="text-center mt-3">
                                         <p class="font-13 mb-2">Already have an account? <a href="javascript:void(0)" id="showSignInFromReg" class="font-weight-bold text-danger">Login</a></p>
-                                        <div class="d-flex align-items-center my-2">
-                                            <hr class="flex-grow-1">
-                                            <span class="px-2 text-muted font-12">or Continue with</span>
-                                            <hr class="flex-grow-1">
-                                        </div>
-                                        <button class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center rounded-pill py-2 googleSignUpBtn">
-                                            <i class="fa-solid fa-envelope text-danger mr-2"></i>
-                                            <span>Continue with Gmail</span>
-                                        </button>
                                     </div>
                                 </div>
                                 </div>
@@ -2618,53 +2559,6 @@ $userWalletAmount = App\Models\UserModel\UserWallet::where('userId', authcheck()
     }
 </script>
 <script>
-    var _googleLoginBtn = document.getElementById('googleLoginBtn');
-    if (_googleLoginBtn) { _googleLoginBtn.addEventListener('click', async function() {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        firebase.auth().signInWithPopup(provider)
-            .then(async (result) => {
-                const idToken = await result.user.getIdToken();
-
-                // Send token to backend
-                console.log(" response 1539 :: ", result.user)
-
-                $.ajax({
-                    url: '{{ route("front.verifyOTL") }}',
-                    method: 'POST',
-                    data: {
-                        fromWeb: 1,
-                        isGoogleLogin: 1,
-                        idToken: idToken, // verified on the server (Phase 2A)
-                        name: result.user?.displayName
-                    },
-                    success: function(res) {
-                        console.log(" res :: ", res)
-                        if (res.status == 200) {
-                            location.reload();
-                        } else {
-                            alert("Login failed: " + res.message);
-                        }
-                    },
-                    error: function(xhr) {
-                        var msg = xhr?.responseJSON?.message || "Google login failed";
-                        alert("Login failed: " + msg);
-                    }
-                });
-            })
-            .catch((error) => {
-                console.error("Firebase login error:", error);
-            });
-    });
-    } // end if (_googleLoginBtn)
-
-    // Handle Google Sign Up button click
-    $(document).on('click', '.googleSignUpBtn', function(e) {
-        e.preventDefault();
-        if (_googleLoginBtn) {
-            _googleLoginBtn.click();
-        }
-    });
-
     // Handle Registration / Login Tab Switcher
     $(document).ready(function() {
         $('#showRegisterTab').click(function(e) {
