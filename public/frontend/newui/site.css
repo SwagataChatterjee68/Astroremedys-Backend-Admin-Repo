@@ -372,7 +372,7 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
 .rp-cover::before{content:"";position:absolute;inset:4%;border:1.500px solid #ffd98a;border-radius:5px}
 .rp-cover svg{width:46%}.rp-cover b{padding:0 12%;font:700 9.500cqw/1.250 Lora,Georgia,serif;overflow-wrap:anywhere}
 .ar .rp-cover img{position:absolute;inset:0;width:100%;height:100%!important;object-fit:contain;background:#fff8e6}
-.rp-c-kundli{--a:#251a4f;--b:#56348a}.rp-c-yearly{--a:#0e535c;--b:#1795a0}.rp-c-love{--a:#751d47;--b:#cf4d7e}.rp-c-career{--a:#6d4300;--b:#d99a12}.rp-c-muhurat{--a:#1f5427;--b:#46a159}.rp-c-numerology{--a:#362a8c;--b:#6e66dd}.rp-c-spiritual{--a:#7a3412;--b:#de6c25}
+.rp-c-kundli{--a:#251a4f;--b:#56348a}.rp-c-yearly{--a:#0e535c;--b:#1795a0}.rp-c-love{--a:#751d47;--b:#cf4d7e}.rp-c-career{--a:#6d4300;--b:#d99a12}.rp-c-muhurat{--a:#1f5427;--b:#46a159}.rp-c-numerology{--a:#362a8c;--b:#6e66dd}.rp-c-spiritual{--a:#1d4b6b;--b:#3b8fc2}.rp-c-remedies{--a:#7a3412;--b:#de6c25}.rp-chips button[hidden]{display:none}
 .rp-badge{display:inline-block;margin:10px 0 6px;padding:3px 9px;border-radius:12px;background:#ffefcf;color:#7a4200;font-size:11px;font-weight:600}
 .ar .rp-card h3{font:700 14px/1.350 Inter,Arial,sans-serif;overflow-wrap:anywhere}
 .ar .rp-card p{margin:6px 0 10px;color:#555;font-size:12px;line-height:1.500}

@@ -67,7 +67,11 @@
                 && words.every(function (w) { return c.dataset.text.indexOf(w) >= 0; });
             c.hidden = !ok; if (ok) shown++;
         });
-        cats.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.cat === cat); });
+        cats.forEach(function (b) {
+            b.setAttribute('aria-pressed', b.dataset.cat === cat);
+            // Only the topics the chosen report type really has
+            b.hidden = !!b.dataset.cat && !!type && !cards.some(function (c) { return c.dataset.type === type && c.dataset.cat === b.dataset.cat; });
+        });
         types.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.type === type); });
         document.getElementById('rpCount').textContent = shown + (type === 'courses' ? ' course' : ' report') + (shown === 1 ? '' : 's');
         document.getElementById('rpNone').hidden = shown > 0;

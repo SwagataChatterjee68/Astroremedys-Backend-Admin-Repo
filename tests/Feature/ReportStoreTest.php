@@ -93,6 +93,26 @@ class ReportStoreTest extends TestCase
         $this->get('/astro-education')->assertOk()->assertSee('Vedic Astrology Course');
     }
 
+    public function test_the_admin_type_decides_where_a_report_is_listed(): void
+    {
+        DB::table('report_plans')->insert([
+            ['id' => 23, 'title' => 'Partner Kundli Matching', 'report_type' => 'kundli', 'plan' => '1 Year', 'price' => '51'],
+            ['id' => 51, 'title' => 'Gemstone Recommendation', 'report_type' => 'kundli', 'plan' => '1 Year', 'price' => '51'],
+        ]);
+        DB::table('report_products')->insert([
+            ['id' => 7, 'title' => 'Magical Remedies with Cloves', 'price' => '50', 'pdf_file_path' => '["public/storage/one.pdf"]', 'is_active' => 1],
+            ['id' => 31, 'title' => 'Money Spell', 'price' => '50', 'pdf_file_path' => '["public/storage/one.pdf"]', 'is_active' => 1],
+        ]);
+        $reports = app(\App\Services\ReportCatalog::class)->all()->keyBy('key');
+        $this->assertSame(['plan-8'], $reports->where('type', 'matchmaking')->keys()->all());
+        $this->assertSame(['plan-6', 'plan-18', 'plan-23', 'plan-51'], $reports->where('type', 'kundli')->keys()->all());
+        // Every ready-made PDF is a remedy, whatever words are in its name, and no Kundli report is among them
+        $this->assertSame(['pdf-5', 'pdf-6', 'pdf-7', 'pdf-31'], $reports->where('category', 'remedies')->keys()->all());
+        $this->assertSame($reports->where('type', 'remedies')->keys()->all(), $reports->where('category', 'remedies')->keys()->all());
+        // A Kundli report about two people still asks for both
+        $this->assertSame(['plan-8', 'plan-23'], $reports->where('needsPartner', true)->keys()->all());
+    }
+
     public function test_report_page_uses_the_admin_description(): void
     {
         $this->get('/astro-education/report/plan-6')->assertOk()->assertSee('Twelve houses')->assertSee('Dasha &amp; yoga', false)->assertSee('Closing words.')

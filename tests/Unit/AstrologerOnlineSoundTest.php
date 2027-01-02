@@ -19,6 +19,7 @@ class AstrologerOnlineSoundTest extends TestCase
             'database.default' => 'sqlite',
             'database.connections.sqlite.database' => ':memory:',
             'cache.default' => 'array',
+            'cache.stores.notification_cooldown' => ['driver' => 'array'],
             'astrologer_online.enabled' => true,
             'astrologer_online.live_enabled' => true,
             'astrologer_online.device_fanout' => false,

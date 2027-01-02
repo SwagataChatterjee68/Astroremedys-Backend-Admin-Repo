@@ -19,14 +19,15 @@ class ReportCatalog
     public const CATEGORIES = [
         'kundli' => 'Kundli & Birth Chart',
         'yearly' => 'Yearly & Monthly',
-        'love' => 'Love & Marriage',
-        'career' => 'Career & Money',
+        'love' => 'Love, Marriage & Child',
+        'career' => 'Career, Money & Education',
         'muhurat' => 'Muhurat',
         'numerology' => 'Numerology',
-        'spiritual' => 'Spiritual & Remedies',
+        'spiritual' => 'Health & Spiritual',
+        'remedies' => 'Remedies',
     ];
 
-    /** The first match decides, so the narrower words come first. */
+    /** Topic of a Kundli report. Words match from their start; the first match decides, so the narrower ones come first. */
     private const WORDS = [
         'numerology' => 'numerolog|name correction|name suggestion|mobile number',
         'muhurat' => 'muhurat|muhurta',
@@ -61,16 +62,17 @@ class ReportCatalog
     private function plan(ReportPlan $plan): array
     {
         $name = $this->englishName($plan->title, $plan->description);
-        $category = $this->category($name, 'kundli');
-        $matching = $plan->report_type === 'matchmaking' || preg_match('/match|compatib|milan/i', $name);
+        // The type chosen in the admin panel decides where a report is listed, never its name
+        $matchmaking = $plan->report_type === 'matchmaking';
 
         return $this->common($plan) + [
             'key' => 'plan-' . $plan->id,
             'personal' => true,
-            'category' => $plan->report_type === 'matchmaking' ? 'love' : $category,
-            'type' => $matching ? 'matchmaking' : 'kundli',
+            'category' => $matchmaking ? 'love' : $this->category($name),
+            'type' => $matchmaking ? 'matchmaking' : 'kundli',
             'badge' => $plan->plan ?: 'PDF Report',
-            'needsPartner' => (bool) $matching,
+            // Some Kundli reports are about two people and cannot be made without the partner's birth details
+            'needsPartner' => $matchmaking || (bool) preg_match('/\b(match|compatib|milan)/i', $name),
             'files' => [],
         ];
     }
@@ -80,7 +82,7 @@ class ReportCatalog
         return $this->common($product) + [
             'key' => 'pdf-' . $product->id,
             'personal' => false,
-            'category' => $this->category($this->englishName($product->title, $product->description), 'spiritual'),
+            'category' => 'remedies',
             'type' => 'remedies',
             'badge' => 'PDF Report',
             'needsPartner' => false,
@@ -105,15 +107,15 @@ class ReportCatalog
         ];
     }
 
-    private function category(string $name, string $default): string
+    private function category(string $name): string
     {
         foreach (self::WORDS as $category => $words) {
-            if (preg_match('/' . $words . '/i', $name)) {
+            if (preg_match('/\b(' . $words . ')/i', $name)) {
                 return $category;
             }
         }
 
-        return $default;
+        return 'kundli';
     }
 
     /** Bengali and Hindi descriptions start with the English name in brackets. */

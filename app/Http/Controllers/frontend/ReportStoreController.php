@@ -38,7 +38,7 @@ class ReportStoreController extends Controller
             return redirect()->route('front.astroEducation');
         }
         $others = $this->catalog->all()->where('key', '!=', $key)->where('language', $report['language']);
-        $related = $others->where('category', $report['category'])->concat($others->where('category', '!=', $report['category']))->take(4);
+        $related = $others->sortBy(fn ($r) => [$r['category'] !== $report['category'], $r['type'] !== $report['type']])->take(4);
         [$inside, $about] = ReportCatalog::inside($report['description']);
         $user = authcheck();
 
