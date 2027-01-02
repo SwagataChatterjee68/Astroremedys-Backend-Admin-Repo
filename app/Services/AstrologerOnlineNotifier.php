@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Redis;
  *  3. broadcasts only when the request is authenticated as that same astrologer: an astrologer JWT (app) or the
  *     website astrologer session (astroauthcheck). Unauthenticated status updates still work but never broadcast;
  *  4. after commit, claims a per-astrologer cooldown key (Redis SET NX EX on the default connection, which
- *     cache:clear does not flush) and sends ONE message to the FCM topic;
+ *     cache:clear does not flush) and sends ONE push per phone: to the device tokens, or to the FCM topic;
  *  5. never lets a notification problem affect the status update or the API response.
  * Logs never contain tokens or credentials.
  */
@@ -209,10 +209,7 @@ class AstrologerOnlineNotifier
                 'android_channel' => $notification['android_channel_id'],
                 'title' => $notification['title'],
             ]);
-            $result = self::$topicSender
-                ? call_user_func(self::$topicSender, $topic, $notification)
-                : \App\Services\FCMService::sendToTopic($topic, $notification);
-            self::fanoutToCustomerDevices($notification, $astrologerId);
+            $result = self::deliver($topic, $notification, $astrologerId);
             self::debug('FCM response', [
                 'astrologerId' => $astrologerId,
                 'topic' => $topic,
@@ -294,10 +291,7 @@ class AstrologerOnlineNotifier
             ];
             $topic = (string) config('astrologer_online.topic', 'astrologer_online');
 
-            $result = self::$topicSender
-                ? call_user_func(self::$topicSender, $topic, $notification)
-                : \App\Services\FCMService::sendToTopic($topic, $notification);
-            self::fanoutToCustomerDevices($notification, $astrologerId);
+            $result = self::deliver($topic, $notification, $astrologerId);
 
             if (!empty($result['ok'])) {
                 Log::log(self::successLevel(), 'Astrologer live broadcast sent', [
@@ -323,14 +317,27 @@ class AstrologerOnlineNotifier
         }
     }
 
+    /**
+     * One push per phone. The Customer app is subscribed to the topic AND has a device token, so sending both ways
+     * showed the same notification twice: use the device tokens, or the topic when device_fanout is off.
+     */
+    private static function deliver(string $topic, array $notification, int $astrologerId): array
+    {
+        if (config('astrologer_online.device_fanout', true)) {
+            self::fanoutToCustomerDevices($notification, $astrologerId);
+            return ['ok' => true];
+        }
+        return self::$topicSender
+            ? call_user_func(self::$topicSender, $topic, $notification)
+            : \App\Services\FCMService::sendToTopic($topic, $notification);
+    }
+
     /** Test seam: callable(Collection $devices, array $notification). Null = FCMService::send. */
     public static $deviceSender = null;
 
     /**
-     * Also deliver the push straight to every active Customer device token (the same way call/chat pushes reach
-     * them), because the released Customer app does not subscribe to the topic yet. Runs after the HTTP response
-     * is sent, so the astrologer's toggle / Go Live stays fast. Disable with ASTRO_ONLINE_DEVICE_FANOUT=false once
-     * the Customer app subscribes to the topic (otherwise subscribed phones get it twice). Never throws.
+     * Deliver the push straight to every active Customer device token (the same way call/chat pushes reach them).
+     * Runs after the HTTP response is sent, so the astrologer's toggle / Go Live stays fast. Never throws.
      */
     private static function fanoutToCustomerDevices(array $notification, int $astrologerId): void
     {
@@ -377,8 +384,9 @@ class AstrologerOnlineNotifier
         try {
             return (bool) Redis::connection('default')->set($key, 1, 'EX', $ttl, 'NX');
         } catch (\Throwable $e) {
-            Log::warning('Astrologer online broadcast: Redis unavailable, using cache store for cooldown', ['error' => class_basename($e)]);
-            return \Illuminate\Support\Facades\Cache::add($key, 1, $ttl);
+            Log::warning('Astrologer online broadcast: Redis unavailable, using file store for cooldown', ['error' => class_basename($e)]);
+            // Not the default store: the website runs cache:clear on many pages, which would end the cooldown early.
+            return \Illuminate\Support\Facades\Cache::store('notification_cooldown')->add($key, 1, $ttl);
         }
     }
 
@@ -387,7 +395,7 @@ class AstrologerOnlineNotifier
         try {
             Redis::connection('default')->del($key);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Cache::forget($key);
+            \Illuminate\Support\Facades\Cache::store('notification_cooldown')->forget($key);
         }
     }
 

@@ -15,10 +15,12 @@ return [
     // data.body.notificationType (41 is not used by any other backend notification).
     'notification_type' => (int) env('ASTRO_ONLINE_NOTIFICATION_TYPE', 41),
 
-    // Also send the online push when the Astrologer app is reopened: first heartbeat after more than
-    // app.astrologer_online_timeout seconds of silence while chatStatus or callStatus is Online
-    // (AstrologerController::heartbeat). Off until explicitly enabled.
+    // Also send the online push when the Astrologer app is opened again after a long break: first heartbeat after
+    // more than resume_after_minutes of silence while chatStatus or callStatus is Online
+    // (AstrologerController::heartbeat). Minimising or reopening the app within that time sends nothing.
     'notify_on_resume' => filter_var(env('ASTRO_ONLINE_NOTIFY_ON_RESUME', false), FILTER_VALIDATE_BOOLEAN),
+
+    'resume_after_minutes' => (int) env('ASTRO_ONLINE_RESUME_AFTER_MINUTES', 360),
 
     // At most one broadcast per astrologer within this window.
     'cooldown_minutes' => (int) env('ASTRO_ONLINE_COOLDOWN_MINUTES', 30),
@@ -29,8 +31,8 @@ return [
     'live_notification_type' => (int) env('ASTRO_LIVE_NOTIFICATION_TYPE', 42),
     'live_cooldown_minutes' => (int) env('ASTRO_LIVE_COOLDOWN_MINUTES', 10),
 
-    // Also send both pushes directly to every active Customer device token (FCMService::send), because the
-    // released Customer app does not subscribe to the topic. Set to false once it does (avoids duplicates).
+    // true: send both pushes to every active Customer device token (FCMService::send). false: send them to the
+    // topic instead. Never both: phones subscribed to the topic would show the notification twice.
     'device_fanout' => filter_var(env('ASTRO_ONLINE_DEVICE_FANOUT', true), FILTER_VALIDATE_BOOLEAN),
 
     // Android channel created by the Customer app (same channel as Consultation/Reiki notifications).

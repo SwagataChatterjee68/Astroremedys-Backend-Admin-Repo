@@ -54,6 +54,12 @@ return [
             'path' => storage_path('framework/cache/data'),
         ],
 
+        // Push cooldowns (AstrologerOnlineNotifier) when Redis is down; not emptied by cache:clear.
+        'notification_cooldown' => [
+            'driver' => 'file',
+            'path' => storage_path('framework/cache/notification_cooldown'),
+        ],
+
         'memcached' => [
             'driver' => 'memcached',
             'persistent_id' => env('MEMCACHED_PERSISTENT_ID'),

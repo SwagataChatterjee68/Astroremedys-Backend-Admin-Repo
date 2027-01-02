@@ -417,6 +417,8 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
 .ar-ui .rp-form input:not([type=checkbox]),.ar-ui .rp-form select{display:block;width:100%;min-width:0;height:44px;margin:4px 0 0;padding:0 12px;border:1px solid #c9c9c9!important;border-radius:10px!important;background-color:#fff!important;box-shadow:none!important;color:#000!important;font:400 16px Inter,Arial,sans-serif!important}
 .ar-ui .rp-form input:disabled{background:#f1f1f1!important;color:#888!important}
 .rp-form .rp-check{display:flex;align-items:center;gap:8px;padding-top:18px}.ar-ui .rp-check input{flex:none;width:18px;height:18px;margin:0;accent-color:#d98a00}
+.rp-place{position:relative}.ar .rp-place ul{position:absolute;inset:100% 0 auto;z-index:20;max-height:264px;margin:4px 0 0;padding:4px;overflow-y:auto;border:1px solid #eadb80;border-radius:12px;background:#fff;box-shadow:0 10px 24px #00000026;list-style:none}.ar .rp-place ul[hidden]{display:none}
+.rp-place li{padding:11px 10px;border-radius:8px;font-size:14px;font-weight:400;line-height:1.35;cursor:pointer}.rp-place li:hover,.rp-place li[aria-selected=true]{background:#fff4c4}
 .rp-err{padding:10px 12px;border-radius:10px;background:#ffe9e6;color:#a31b0b;font-size:13px}
 .ar .rp-line{margin-top:14px;padding-bottom:5px;border-bottom:1px solid #e6e6e6}
 .ar .rp-total{display:flex;justify-content:space-between;margin:10px 0 20px;font-weight:700}

@@ -1454,13 +1454,13 @@ class AstrologerController extends Controller
             }
 
             // Resume detection (ASTRO_ONLINE_NOTIFY_ON_RESUME): the app does not call addStatus/addCallStatus when it
-            // is reopened, so "back online" = first heartbeat after more than app.astrologer_online_timeout seconds
-            // of silence. The conditional UPDATE is atomic (InnoDB row lock + re-checked WHERE): of several
+            // is reopened, so "back online" = first heartbeat after more than resume_after_minutes (6 hours) of
+            // silence; minimising the app for a few minutes is not a new visit. The conditional UPDATE is atomic (InnoDB row lock + re-checked WHERE): of several
             // concurrent heartbeats only one can move last_seen_at from stale to fresh, so only one sees $resumed.
             $resumed = false;
             if (config('astrologer_online.notify_on_resume', false)) {
                 try {
-                    $timeout = max(1, (int) config('app.astrologer_online_timeout', 180));
+                    $timeout = max(1, (int) config('astrologer_online.resume_after_minutes', 360)) * 60;
                     $resumed = DB::table('astrologers')
                         ->where('id', $astrologer->id)
                         ->where(function ($q) use ($timeout) {
