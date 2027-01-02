@@ -360,7 +360,7 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
 .rp-types svg{width:20px;fill:none;stroke:#a85b00;stroke-width:1.8;stroke-linejoin:round}
 .rp-types span{font:400 12px/1.5 Inter,Arial,sans-serif;color:#555}.rp-types b{display:block;font-size:14px;color:#000}
 .ar-ui .ar .rp-search,.ar-ui .rp input.rp-search{display:block;width:100%;height:46px;margin:20px 0 10px;padding:0 14px;border:1px solid #d9d9d9!important;border-radius:12px!important;background:#fff!important;box-shadow:none!important;color:#000;font:400 16px Inter,Arial,sans-serif!important}
-.rp-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;border-bottom:2px solid #eee3a8;scrollbar-width:none}.rp-chips::-webkit-scrollbar{display:none}
+.rp-chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 12px;border-bottom:2px solid #eee3a8}
 .ar-ui .rp-chips button{flex:none;margin:0;padding:8px 15px;border:1px solid #eadb80!important;border-radius:20px!important;background:#fff!important;box-shadow:none!important;color:#000!important;font:600 13px/1.3 Inter,Arial,sans-serif!important;cursor:pointer}
 .ar-ui .rp-chips button[aria-pressed=true]{border-color:var(--y)!important;background:var(--y)!important}
 .ar .rp-count{margin:16px 0 10px;font-weight:700}
