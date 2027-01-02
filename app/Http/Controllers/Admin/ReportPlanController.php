@@ -250,23 +250,12 @@ class ReportPlanController extends Controller
      */
     private function addCustomerRequests($plans, $user): void
     {
-        // With an astrologer, reportType is a report_types id, not a plan id.
-        $requests = $user
-            ? UserReport::where('userId', $user->id)
-                ->whereIn('reportType', $plans->pluck('id'))
-                ->where(fn ($q) => $q->whereNull('astrologerId')->orWhere('astrologerId', 0))
-                ->orderByDesc('id')
-                ->toBase()
-                ->get(['reportType', 'reportFile'])
-                ->groupBy('reportType')
-            : collect();
+        $requests = $user ? \App\Services\ReportOrderService::planRequests((int) $user->id) : [];
 
         foreach ($plans as $plan) {
-            $files = $requests->get($plan->id)?->pluck('reportFile');
-            $pending = $files?->contains(fn ($file) => empty($file));
-
-            $plan->setAttribute('requestStatus', $files ? ($pending ? 'pending' : 'completed') : null);
-            $plan->setAttribute('requestFile', $files && !$pending ? $files->first() : null);
+            $request = $requests[$plan->id] ?? null;
+            $plan->setAttribute('requestStatus', $request ? ($request['file'] ? 'completed' : 'pending') : null);
+            $plan->setAttribute('requestFile', $request['file'] ?? null);
         }
     }
 

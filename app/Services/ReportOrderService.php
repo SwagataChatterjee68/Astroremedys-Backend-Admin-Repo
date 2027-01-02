@@ -19,6 +19,45 @@ class ReportOrderService
             ->where('report_product_id', $report['id'])->where('payment_status', 'success')->exists();
     }
 
+    /**
+     * What this customer already has, by report key. 'requested': ordered, the PDF is not uploaded yet.
+     * 'ready': the PDF can be downloaded; the url is the file, or the order page when there are several files.
+     *
+     * @return array<string, array{state: string, url: ?string}>
+     */
+    public function mine(int $userId): array
+    {
+        $mine = [];
+        foreach (self::planRequests($userId) as $id => $request) {
+            $mine['plan-' . $id] = ['state' => $request['file'] ? 'ready' : 'requested', 'url' => $request['file'] ? asset($request['file']) : null];
+        }
+        foreach (ReportPurchase::with('reportProduct')->where('user_id', $userId)->where('payment_status', 'success')->orderBy('id')->get() as $purchase) {
+            $files = $purchase->reportProduct->pdf_file_path ?? [];
+            $mine['pdf-' . $purchase->report_product_id] = [
+                'state' => 'ready',
+                'url' => count($files) === 1 ? asset(reset($files)) : route('front.reportOrder', 'P' . $purchase->id),
+            ];
+        }
+
+        return $mine;
+    }
+
+    /**
+     * Kundli and matchmaking plans this customer ordered: plan id => newest PDF, or null until every ordered PDF is uploaded.
+     *
+     * @return array<int, array{file: ?string}>
+     */
+    public static function planRequests(int $userId): array
+    {
+        // With an astrologer, reportType is a report_types id, not a plan id.
+        return UserReport::where('userId', $userId)
+            ->where(fn ($q) => $q->whereNull('astrologerId')->orWhere('astrologerId', 0))
+            ->orderByDesc('id')->toBase()->get(['reportType', 'reportFile'])
+            ->groupBy('reportType')
+            ->map(fn ($rows) => ['file' => $rows->contains(fn ($r) => empty($r->reportFile)) ? null : $rows->first()->reportFile])
+            ->all();
+    }
+
     /** @return string|null the order reference, or null when the wallet balance is too low */
     public function payFromWallet(array $report, int $userId, array $details): ?string
     {

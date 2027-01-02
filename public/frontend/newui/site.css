@@ -378,6 +378,9 @@ body.ar-ui #google_translate_button.ar-lang select{width:100%!important;height:3
 .ar .rp-card p{margin:6px 0 10px;color:#555;font-size:12px;line-height:1.500}
 .rp-price{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;width:100%;margin-top:auto}
 .rp-price del,.rp-pay del{color:#8c8c8c}.rp-price del{font-size:12px}.rp-price strong{color:#008a0e;font-size:19px;white-space:nowrap}
+.ar .rp-req{display:inline-flex;align-items:center;justify-content:center;min-height:34px;margin-left:auto;padding:0 10px;border:1px solid #1b7a2b;border-radius:8px;background:#eaf7ec;color:#1b7a2b;font-size:12px;font-weight:700;white-space:nowrap}
+.ar .rp-req.rp-buy{display:flex;width:100%;min-height:50px;margin-left:0;border-radius:12px;font-size:16px}.ar .rp-bar .rp-req{min-height:46px;padding:0 24px;border-radius:12px;color:#1b7a2b;font-size:15px}
+.ar .ar-btn.rp-get.rp-get{background:#1b7a2b!important;color:#fff!important}.ar .rp-price .rp-get.ar-btn{padding:0 10px;font-size:12px}
 .ar .rp-price .ar-btn{min-height:34px;margin-left:auto;padding:0 18px;color:#000!important}
 
 .rp-top{display:grid;gap:18px;max-width:1000px;margin:0 auto;padding:12px 12px 20px}

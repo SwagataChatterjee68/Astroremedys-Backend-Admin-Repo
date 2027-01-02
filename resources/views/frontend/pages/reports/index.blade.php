@@ -35,7 +35,12 @@
                 <span class="rp-badge">{{ $report['badge'] }}</span>
                 <h3><a href="{{ route('front.report', $report['key']) }}">{{ $report['title'] }}</a></h3>
                 <p>{{ $report['summary'] }}</p>
-                <div class="rp-price">@if ($report['mrp'])<del>{{ $rupee($report['mrp']) }}</del>@endif<strong>{{ $rupee($report['price']) }}</strong><a class="ar-btn" href="{{ route('front.report', $report['key']) }}">Buy</a></div>
+                <div class="rp-price">@if ($report['mrp'])<del>{{ $rupee($report['mrp']) }}</del>@endif<strong>{{ $rupee($report['price']) }}</strong>
+                    @php $own = $mine[$report['key']] ?? null; @endphp
+                    @if (!$own)<a class="ar-btn" href="{{ route('front.report', $report['key']) }}">Buy</a>
+                    @elseif ($own['state'] === 'requested')<span class="rp-req">✓ Requested</span>
+                    @else<a class="ar-btn rp-get" href="{{ $own['url'] }}" target="_blank" rel="noopener">Download</a>@endif
+                </div>
             </article>
             @endforeach
             @foreach ($courses as $course)

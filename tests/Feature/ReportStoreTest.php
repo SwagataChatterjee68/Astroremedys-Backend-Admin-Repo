@@ -30,7 +30,7 @@ class ReportStoreTest extends TestCase
             'courses' => 'name,description,image,course_price',
             'report_products' => 'title,description,price,mrp,pdf_file_path,image,is_active',
             'report_plans' => 'title,report_type,plan,price,mrp,image,pdf_file,description',
-            'user_reports' => 'userId,firstName,lastName,contactNo,whatsapp_no,email,gender,birthDate,birthTime,birthPlace,country,occupation,maritalStatus,answerLanguage,partnerName,partnerBirthDate,partnerBirthTime,partnerBirthPlace,comments,reportFile,reportType,countryCode,reportRate,createdBy,modifiedBy',
+            'user_reports' => 'astrologerId,userId,firstName,lastName,contactNo,whatsapp_no,email,gender,birthDate,birthTime,birthPlace,country,occupation,maritalStatus,answerLanguage,partnerName,partnerBirthDate,partnerBirthTime,partnerBirthPlace,comments,reportFile,reportType,countryCode,reportRate,createdBy,modifiedBy',
             'report_purchases' => 'user_id,report_product_id,amount_paid,payment_status',
             'wallettransaction' => 'userId,amount,isCredit,orderId,transactionType,inr_usd_conversion_rate',
             'flaggroup' => 'flagGroupName,parentFlagGroupId',
@@ -150,12 +150,46 @@ class ReportStoreTest extends TestCase
         $this->assertStringContainsString('Birth time not known', $row->comments);
         $this->get('/astro-education/order/R1')->assertOk()->assertSee('Thank you, Asha!')->assertSee('Personalized Kundli')->assertSee('+91 9000000000');
 
-        // The same click again finds no details left, so nothing is charged twice
-        $this->post('/astro-education/report/plan-6/payment', ['method' => 'wallet'])->assertRedirect(route('front.reportDetails', 'plan-6'));
+        // The same click again finds the open request, so nothing is charged twice
+        $this->post('/astro-education/report/plan-6/payment', ['method' => 'wallet'])->assertRedirect(route('front.report', 'plan-6'));
         $this->assertSame(49.0, $this->balance());
 
         $this->login(2);
         $this->get('/astro-education/order/R1')->assertRedirect(route('front.astroEducation'));
+    }
+
+    public function test_requested_and_bought_reports_are_not_sold_again(): void
+    {
+        $card = fn (string $key) => substr($html = $this->get('/astro-education')->assertOk()->getContent(), $at = strpos($html, 'report/' . $key . '"'), strpos($html, '</article>', $at) - $at);
+        $request = fn (array $row) => DB::table('user_reports')->insert($row + ['userId' => 1, 'reportType' => '6', 'astrologerId' => null, 'reportFile' => null]);
+        $request([]);
+        $request(['reportType' => '8', 'astrologerId' => 4]); // report type 8 asked from an astrologer, not plan 8
+        DB::table('report_purchases')->insert([
+            ['user_id' => 1, 'report_product_id' => 5, 'amount_paid' => '50', 'payment_status' => 'success'],
+            ['user_id' => 1, 'report_product_id' => 6, 'amount_paid' => '80', 'payment_status' => 'failed'],
+        ]);
+
+        // Nobody signed in, and another customer: everything is for sale and no file is shown
+        $this->assertStringContainsString('>Buy<', $card('plan-6'));
+        $this->login(2);
+        $this->assertStringContainsString('>Buy<', $card('pdf-5'));
+        $this->get('/astro-education/report/pdf-5')->assertSee('Buy now')->assertDontSee('one.pdf');
+
+        $this->login(1, 500);
+        $this->assertStringContainsString('Requested', $card('plan-6'));
+        $this->assertStringNotContainsString('>Buy<', $card('plan-6'));
+        $this->assertStringContainsString('>Buy<', $card('plan-8'));
+        $this->assertStringContainsString('one.pdf', $card('pdf-5'));
+        $this->assertStringContainsString('>Download<', $card('pdf-5'));
+        $this->assertStringContainsString('>Buy<', $card('pdf-6'));
+        $this->get('/astro-education/report/plan-6')->assertOk()->assertSee('Requested')->assertDontSee('Buy now');
+        $this->get('/astro-education/report/plan-6/details')->assertRedirect(route('front.report', 'plan-6'));
+
+        // The PDF is uploaded: download it, or order again for somebody else
+        DB::table('user_reports')->where('reportType', '6')->update(['reportFile' => 'public/storage/mine.pdf']);
+        $this->assertStringContainsString('mine.pdf', $card('plan-6'));
+        $this->get('/astro-education/report/plan-6')->assertOk()->assertSee('Download PDF')->assertSee('Order again')->assertDontSee('Buy now');
+        $this->get('/astro-education/report/plan-6/details')->assertOk();
     }
 
     public function test_wallet_too_low(): void
@@ -196,7 +230,7 @@ class ReportStoreTest extends TestCase
         $this->get('/astro-education/report/pdf-6/details')->assertRedirect(route('front.reportPayment', 'pdf-6'));
         $this->post('/astro-education/report/pdf-6/payment', ['method' => 'wallet'])->assertRedirect(route('front.reportOrder', 'P1'));
         $this->get('/astro-education/order/P1')->assertOk()->assertSee('a.pdf')->assertSee('b.pdf');
-        $this->get('/astro-education/report/pdf-6')->assertOk()->assertSee('Open in My Reports')->assertDontSee('Buy now');
+        $this->get('/astro-education/report/pdf-6')->assertOk()->assertSee('Download PDF')->assertSee('/astro-education/order/P1')->assertDontSee('Buy now');
         $this->get('/astro-education/report/pdf-6/payment')->assertRedirect(route('front.report', 'pdf-6'));
         $this->assertSame(120.0, $this->balance());
     }

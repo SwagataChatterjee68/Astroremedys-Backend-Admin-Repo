@@ -26,7 +26,10 @@ class ReportStoreController extends Controller
         // Courses follow the "Astrology Courses" switch in Admin > App Home Sections
         $showCourses = AppHomeSection::where('app_route', 'course_list')->where('is_active', 1)->exists();
 
+        $user = authcheck();
+
         return view('frontend.pages.reports.index', [
+            'mine' => $user ? $this->orders->mine((int) $user['id']) : [],
             'reports' => $this->catalog->all(),
             'courses' => $showCourses ? Course::where('isActive', 1)->get() : collect(),
         ]);
@@ -45,7 +48,7 @@ class ReportStoreController extends Controller
         return view('frontend.pages.reports.show', [
             'report' => $report, 'related' => $related, 'inside' => $inside, 'about' => $about,
             'loggedIn' => (bool) $user,
-            'owned' => $user && $this->orders->alreadyBought($report, (int) $user['id']),
+            'mine' => $user ? ($this->orders->mine((int) $user['id'])[$key] ?? null) : null,
         ]);
     }
 
@@ -184,7 +187,9 @@ class ReportStoreController extends Controller
         if (!$user) {
             return [$report, null, redirect()->route('front.report', ['key' => $key, 'login' => 1])];
         }
-        if ($this->orders->alreadyBought($report, (int) $user['id'])) {
+        // A ready-made PDF is bought once; a personal report can be ordered again when the last one is ready
+        $mine = $this->orders->mine((int) $user['id'])[$key] ?? null;
+        if ($mine && (!$report['personal'] || $mine['state'] === 'requested')) {
             return [$report, $user, redirect()->route('front.report', $key)];
         }
         $details = session('report_details', []);

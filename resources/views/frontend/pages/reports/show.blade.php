@@ -26,10 +26,14 @@
                 @elseif ($personal)<div><dt>Period</dt><dd>{{ $report['badge'] }}</dd></div>
                 @else<div><dt>Length</dt><dd>1 PDF file</dd></div>@endif
             </dl>
-            @if ($owned)
-            <a class="ar-btn rp-buy" href="{{ route('front.getMyReport') }}">Open in My Reports</a>
-            @else
+            @if (!$mine)
             <a class="ar-btn rp-buy" data-buy href="{{ $buyUrl }}">Buy now</a>
+            @elseif ($mine['state'] === 'requested')
+            <span class="rp-req rp-buy">✓ Requested</span>
+            <p class="rp-small">We are preparing your report and will send it on WhatsApp. You can follow it in <a href="{{ route('front.getMyReport') }}"><u>My Reports</u></a>.</p>
+            @else
+            <a class="ar-btn rp-buy rp-get" href="{{ $mine['url'] }}" target="_blank" rel="noopener">Download PDF</a>
+            @if ($personal)<p class="rp-small"><a href="{{ $buyUrl }}"><u>Order again with other birth details</u></a></p>@endif
             @endif
             <p class="rp-small"><a href="{{ route('front.refundPolicy') }}"><u>Refund policy</u></a></p>
             <ul class="rp-trust">
@@ -102,9 +106,11 @@
         </div>
         @endif
     </div>
-    @unless ($owned)
-    <div class="rp-bar"><span>Price<strong>{{ $rupee($report['price']) }}</strong></span><a class="ar-btn" data-buy href="{{ $buyUrl }}">Buy now</a></div>
-    @endunless
+    <div class="rp-bar"><span>Price<strong>{{ $rupee($report['price']) }}</strong></span>
+        @if (!$mine)<a class="ar-btn" data-buy href="{{ $buyUrl }}">Buy now</a>
+        @elseif ($mine['state'] === 'requested')<span class="rp-req">✓ Requested</span>
+        @else<a class="ar-btn rp-get" href="{{ $mine['url'] }}" target="_blank" rel="noopener">Download PDF</a>@endif
+    </div>
 </div>
 @endsection
 @section('scripts')
